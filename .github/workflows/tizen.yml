@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Testy jednostkowe
-        run: node --test tizen/test/lib.test.js
+        run: node --test tizen/test/lib.test.js tizen/test/i18n.test.js
       - name: Testowy Jellyfin
         run: scripts/jellyfin-test.sh
       - name: Test pilotem w Chrome

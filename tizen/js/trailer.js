@@ -5,13 +5,14 @@ var TRAILER_PAGE = 'https://gekomod.github.io/kinora/trailer.html';
 var youtubeCache = {};
 function searchYoutube(item) {
   if (youtubeCache[item.Id] !== undefined) return Promise.resolve(youtubeCache[item.Id]);
-  var query = item.Name + ' ' + (item.ProductionYear || '') + ' zwiastun';
+  var code = lang(), region = { pl: 'PL', en: 'US', de: 'DE' }[code];
+  var query = item.Name + ' ' + (item.ProductionYear || '') + (code === 'pl' ? ' zwiastun' : ' trailer');
   var titles = [item.Name, item.OriginalTitle];
   var text = function (r) { return r.ok ? r.text() : ''; };
   // Najpierw API strony (bez ekranu zgody na ciasteczka), potem zwykłe wyniki. Żadne nie jest oficjalne.
   return fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20250101.00.00', hl: 'pl', gl: 'PL' } }, query: query })
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20250101.00.00', hl: code, gl: region } }, query: query })
   }).then(text).catch(function () { return ''; }).then(function (page) {
     var id = Lib.pickTrailer(page, titles);
     if (id) return id;
@@ -64,7 +65,7 @@ var HeroTrailer = {
       node = document.createElement('iframe');
       node.setAttribute('allow', 'autoplay; encrypted-media');
       node.setAttribute('tabindex', '-1');
-      node.src = (window.TRAILER_PAGE_TEST || TRAILER_PAGE) + '#v=' + trailer.youtube + (muted ? '&muted=1' : '');
+      node.src = (window.TRAILER_PAGE_TEST || TRAILER_PAGE) + '#v=' + trailer.youtube + (muted ? '&muted=1' : '') + '&l=' + lang();
     }
     node.className = 'trailer';
     box.insertBefore(node, box.querySelector('.fade'));

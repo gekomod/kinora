@@ -15,7 +15,7 @@ const { execFileSync } = require('child_process');
   const shots = path.resolve(process.env.SHOTS || 'screens');
   fs.mkdirSync(shots, { recursive: true });
   const browser = await chromium.launch({ channel: process.env.CHANNEL || undefined, args: ['--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files'] });
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, locale: 'pl-PL' });
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
   await require('./flow')(page, { server, shots, mock });
   console.log('OK');

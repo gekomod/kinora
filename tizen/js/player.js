@@ -58,7 +58,7 @@ function createEngine(url, events) {
   };
 }
 
-var LANGS = { pl: ['pol', 'pl'], en: ['eng', 'en'] };
+var LANGS = { pl: ['pol', 'pl'], en: ['eng', 'en'], de: ['ger', 'deu', 'de'] };
 var TEXT_SUBS = ['subrip', 'srt', 'ass', 'ssa', 'vtt', 'webvtt', 'mov_text', 'text'];
 var Player = null;
 
@@ -108,7 +108,7 @@ Screens.player = function (el, params) {
     if (!ready) return;
     paused = value;
     if (paused) engine.pause(); else engine.play();
-    label(playButton, paused ? 'play' : 'pause', paused ? 'Odtwarzaj' : 'Pauza');
+    label(playButton, paused ? 'play' : 'pause', paused ? T('Odtwarzaj') : T('Pauza'));
     report('progress');
     showOsd();
   }
@@ -131,7 +131,7 @@ Screens.player = function (el, params) {
     subtitle = i;
     cues = [];
     subs.textContent = '';
-    subButton.textContent = 'Napisy: ' + trackName(subStreams, i, 'wyłączone');
+    subButton.textContent = T('Napisy: {0}', trackName(subStreams, i, T('wyłączone')));
     if (i < 0) return;
     fetch(api.subtitleUrl(item.Id, sourceId, subStreams[i].Index)).then(function (r) { return r.ok ? r.text() : ''; }).then(function (text) {
       if (subtitle === i) cues = Lib.parseVtt(text);
@@ -141,7 +141,7 @@ Screens.player = function (el, params) {
     audio = i;
     var tracks = engine.audioTracks();
     if (tracks[i] !== undefined) engine.setAudio(tracks[i]);
-    audioButton.textContent = 'Dźwięk: ' + trackName(audioStreams, i, '—');
+    audioButton.textContent = T('Dźwięk: {0}', trackName(audioStreams, i, '—'));
   }
   function preferred(streams, language) {
     var codes = LANGS[language] || [];
@@ -150,8 +150,8 @@ Screens.player = function (el, params) {
   function fail() {
     if (closed || el.querySelector('.center')) return;
     spinner.remove();
-    var box = add(el, h('<div class="center"><p>Telewizor nie potrafi odtworzyć tego pliku.<br>Kinora nie zleca serwerowi transkodowania.</p></div>'));
-    add(box, btn('Wstecz', back, 'primary', true));
+    var box = add(el, h('<div class="center"><p>' + T('Telewizor nie potrafi odtworzyć tego pliku.') + '<br>' + T('Kinora nie zleca serwerowi transkodowania.') + '</p></div>'));
+    add(box, btn(T('Wstecz'), back, 'primary', true));
     Nav.first();
   }
   function finished() {
@@ -179,16 +179,16 @@ Screens.player = function (el, params) {
 
   var actions = el.querySelector('.actions');
   var playButton = add(actions, btn('', function () { setPaused(!paused); }, 'primary', true));
-  label(playButton, 'pause', 'Pauza');
+  label(playButton, 'pause', T('Pauza'));
   add(actions, btn('−10 s', function () { seekBy(-10); }));
   add(actions, btn('+30 s', function () { seekBy(30); }));
-  var audioButton = add(actions, btn('Dźwięk', function () { if (audioStreams.length) pickAudio((audio + 1) % audioStreams.length); showOsd(); }));
-  var subButton = add(actions, btn('Napisy: wyłączone', function () { pickSubtitle(subtitle + 1 >= subStreams.length ? -1 : subtitle + 1); showOsd(); }));
+  var audioButton = add(actions, btn(T('Dźwięk'), function () { if (audioStreams.length) pickAudio((audio + 1) % audioStreams.length); showOsd(); }));
+  var subButton = add(actions, btn(T('Napisy: {0}', T('wyłączone')), function () { pickSubtitle(subtitle + 1 >= subStreams.length ? -1 : subtitle + 1); showOsd(); }));
 
   Player = {
     close: close,
     suspend: function () { if (engine && ready) { report('progress'); engine.suspend(); } },
-    restore: function () { if (engine && ready) { engine.restore(); paused = true; label(playButton, 'play', 'Odtwarzaj'); showOsd(); } },
+    restore: function () { if (engine && ready) { engine.restore(); paused = true; label(playButton, 'play', T('Odtwarzaj')); showOsd(); } },
     // Zwraca true, gdy klawisz został obsłużony.
     key: function (code) {
       if (el.querySelector('.center')) return false;
@@ -219,7 +219,7 @@ Screens.player = function (el, params) {
     audioStreams = streams.filter(function (s) { return s.Type === 'Audio'; });
     subStreams = streams.filter(function (s) { return s.Type === 'Subtitle' && TEXT_SUBS.indexOf(String(s.Codec).toLowerCase()) >= 0; });
     showLogo(it);
-    osd.querySelector('h2').textContent = it.Type === 'Episode' ? it.SeriesName + ' · S' + it.ParentIndexNumber + ':O' + it.IndexNumber + ' ' + it.Name : it.Name;
+    osd.querySelector('h2').textContent = it.Type === 'Episode' ? it.SeriesName + ' · S' + it.ParentIndexNumber + ':' + T('O') + it.IndexNumber + ' ' + it.Name : it.Name;
     position = params.fromStart || !it.UserData ? 0 : (it.UserData.PlaybackPositionTicks || 0) / Lib.TICKS;
     document.body.classList.add('playing');
     engine = createEngine(api.streamUrl(it.Id, sourceId), {
@@ -229,7 +229,7 @@ Screens.player = function (el, params) {
         spinner.style.display = 'none';
         var s = settings();
         var a = preferred(audioStreams, s.audio);
-        if (a > 0) pickAudio(a); else audioButton.textContent = 'Dźwięk: ' + trackName(audioStreams, 0, '—');
+        if (a > 0) pickAudio(a); else audioButton.textContent = T('Dźwięk: {0}', trackName(audioStreams, 0, '—'));
         pickSubtitle(preferred(subStreams, s.subtitles));
         report('start');
         reportTimer = setInterval(function () { report('progress'); }, 10000);

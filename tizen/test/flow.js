@@ -147,6 +147,18 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await goTo('tab-settings', DOWN);
   await key(OK);
   await see('.option');
+  // Język: z automatycznego (telewizor) przez polski i angielski na niemiecki i z powrotem.
+  const title = () => page.evaluate(() => document.querySelector('main h1').textContent);
+  await goTo('language', DOWN, 4);
+  await key(OK, 2);
+  assert.strictEqual(await title(), 'Settings');
+  await key(OK);
+  assert.strictEqual(await title(), 'Einstellungen');
+  assert.strictEqual(await focused(), 'language', 'fokus zostaje na wyborze języka');
+  await shot('ustawienia-de');
+  await key(OK);
+  assert.strictEqual(await title(), 'Ustawienia');
+  await goTo('Konto', UP, 4);
   await key(DOWN);
   await goTo('Ustaw PIN', DOWN, 4);
   await key(OK);
