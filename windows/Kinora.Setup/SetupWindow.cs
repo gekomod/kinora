@@ -18,10 +18,10 @@ using Path = System.Windows.Shapes.Path;
 
 namespace Kinora.Setup
 {
-    /// <summary>Okno instalatora. Położenia i rozmiary są w pikselach makiety (okno 537×345), K przelicza je na ekran.</summary>
+    /// <summary>Okno instalatora. Położenia i rozmiary są w pikselach makiety (okno 537×345), K powiększa całość.</summary>
     class SetupWindow : Window
     {
-        const double K = 1.34, W = 537, H = 345, Bar = 35, Foot = 284, Edge = 20;
+        const double K = 1, Round = 14 * K, W = 537, H = 345, Bar = 35, Foot = 284, Edge = 20;
         static readonly FontFamily Body = new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Figtree");
         static readonly FontFamily Title2 = new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Montserrat");
 
@@ -56,12 +56,12 @@ namespace Kinora.Setup
                 catch (InvalidDataException) { size = -1; }
 
             var frame = new Grid { Width = W * K, Height = H * K, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            frame.Children.Add(new Border { CornerRadius = new CornerRadius(19), Background = new LinearGradientBrush(C("#0C1019"), C("#161925"), 90), Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 22, ShadowDepth = 0, Opacity = .7 } });
-            var clip = new Grid { Clip = new RectangleGeometry(new Rect(0, 0, W * K, H * K), 19, 19) };
+            frame.Children.Add(new Border { CornerRadius = new CornerRadius(Round), Background = new LinearGradientBrush(C("#0C1019"), C("#0F131C"), 90), Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 22, ShadowDepth = 0, Opacity = .7 } });
+            var clip = new Grid { Clip = new RectangleGeometry(new Rect(0, 0, W * K, H * K), Round, Round) };
             clip.Children.Add(host);
             clip.Children.Add(TitleBar());
             frame.Children.Add(clip);
-            frame.Children.Add(new Border { CornerRadius = new CornerRadius(19), BorderThickness = new Thickness(1.5), IsHitTestVisible = false, BorderBrush = new LinearGradientBrush(C("#7F8396"), C("#54586A"), 90) });
+            frame.Children.Add(new Border { CornerRadius = new CornerRadius(Round), BorderThickness = new Thickness(1.5), IsHitTestVisible = false, BorderBrush = FrameLine() });
             Content = frame;
 
             KeyDown += (_, e) => { if (e.Key == Key.Escape) TryClose(); };
@@ -76,6 +76,12 @@ namespace Kinora.Setup
 
         static Color C(string c) => (Color)ColorConverter.ConvertFromString(c);
         static Brush B(string c) => new SolidColorBrush(C(c));
+
+        /// <summary>Ramka okna: jasna u góry, ciemna po bokach, nieco jaśniejsza u dołu.</summary>
+        static Brush FrameLine() => new LinearGradientBrush(new GradientStopCollection
+        {
+            new GradientStop(C("#9CA0B2"), 0), new GradientStop(C("#666A7C"), .08), new GradientStop(C("#454959"), .4), new GradientStop(C("#454959"), .9), new GradientStop(C("#656976"), 1),
+        }, 90);
 
         void Clear() { page = new Canvas(); host.Children.Clear(); host.Children.Add(page); }
 
@@ -125,24 +131,26 @@ namespace Kinora.Setup
 
         Button Push(string text, string style, double x, double y, double w, double h, Action click)
         {
-            var b = new Button { Content = new TextBlock { Text = text }, Style = (Style)Application.Current.Resources[style], Width = w * K, Height = h * K, Tag = new CornerRadius(9), FontSize = 14.3 * K, FontWeight = FontWeights.SemiBold };
-            if (style == "Ghost") { b.BorderBrush = B("#555969"); b.Background = B("#1C1F2B"); }
+            var b = new Button { Content = new TextBlock { Text = text }, Style = (Style)Application.Current.Resources[style], Width = w * K, Height = h * K, Tag = new CornerRadius(7 * K), FontSize = 14.3 * K, FontWeight = FontWeights.SemiBold };
+            if (style == "Ghost") { b.BorderBrush = B("#575B68"); b.Background = B("#1B1F2B"); }
+            else b.BorderBrush = new LinearGradientBrush(C("#CD85F7"), C("#AE5FE8"), 90);
             b.Click += (_, __) => click();
             return Put(b, x, y);
         }
 
         CheckBox Check(string text, double x, double middle, bool on, Action<bool> changed)
         {
-            var box = new CheckBox { IsChecked = on, Content = new TextBlock { Text = text, FontSize = 14.8 * K / 1.2, FontWeight = FontWeights.Medium }, LayoutTransform = new ScaleTransform(1.2, 1.2) };
+            const double scale = .9 * K;
+            var box = new CheckBox { BorderBrush = B("#DCDFEA"), IsChecked = on, Content = new TextBlock { Text = text, FontSize = 14.8 * K / scale, FontWeight = FontWeights.Medium }, LayoutTransform = new ScaleTransform(scale, scale) };
             box.Click += (_, __) => changed(box.IsChecked == true);
-            return Put(box, x, middle - 14.4 / K);
+            return Put(box, x, middle - 12 * scale / K);
         }
 
-        /// <summary>Dolny pasek z przyciskami, nieco jaśniejszy od treści.</summary>
+        /// <summary>Dolny pasek z przyciskami, oddzielony cienką linią.</summary>
         void Footer(double left = 0)
         {
-            Put(new Rectangle { Width = (W - left) * K, Height = (H - Foot) * K, Fill = B("#50181B27") }, left, Foot);
-            Put(new Rectangle { Width = (W - left) * K, Height = 1, Fill = B("#232734") }, left, Foot);
+            Put(new Rectangle { Width = (W - left) * K, Height = (H - Foot) * K, Fill = B("#0F131D") }, left, Foot);
+            Put(new Rectangle { Width = (W - left) * K, Height = 1, Fill = B("#191D28") }, left, Foot);
         }
 
         Button CancelButton(Action click) => Push(Texts.Cancel, "Ghost", W - Edge - 97, Foot + 12.5, 97, 35, click);
@@ -155,13 +163,13 @@ namespace Kinora.Setup
             Add(new TextBlock { Text = Title, FontSize = 13.6 * K, FontWeight = FontWeights.Medium, Foreground = Brushes.White }, 44, 9.6);
             Button Small(string data, string name, Action click)
             {
-                var b = new Button { Style = (Style)Application.Current.Resources["Button"], Width = 30 * K, Height = 27 * K, Tag = new CornerRadius(8), Content = new Path { Data = Geometry.Parse(data), Stroke = B("#E4E5EC"), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round } };
+                var b = new Button { Style = (Style)Application.Current.Resources["Button"], Width = 30 * K, Height = 27 * K, Tag = new CornerRadius(6 * K), Content = new Path { Data = Geometry.Parse(data), Stroke = B("#E4E5EC"), StrokeThickness = 1.35, LayoutTransform = new ScaleTransform(K, K), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round } };
                 AutomationProperties.SetName(b, name);
                 b.Click += (_, __) => click();
                 return b;
             }
-            Add(Small("M0,8 H19", Texts.Minimize, () => WindowState = WindowState.Minimized), 447, 4);
-            Add(Small("M0,0 L15,15 M15,0 L0,15", Texts.Close, TryClose), 496, 4);
+            Add(Small("M0,6 H14", Texts.Minimize, () => WindowState = WindowState.Minimized), 447, 4);
+            Add(Small("M0,0 L11,11 M11,0 L0,11", Texts.Close, TryClose), 496, 4);
             bar.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
             return bar;
         }
@@ -197,7 +205,7 @@ namespace Kinora.Setup
         {
             Footer(left);
             if (back != null) Push(Texts.Back, "Ghost", 202, Foot + 12.5, 98, 35, back);
-            nextButton = back == null ? Push(Texts.Next, "Solid", 295, Foot + 12, 115, 35.5, next) : Push(Texts.Next, "Solid", 310, Foot + 12, 101, 35.5, next);
+            nextButton = back == null ? Push(Texts.Next, "Solid", 295, Foot + 12.5, 115, 35, next) : Push(Texts.Next, "Solid", 310, Foot + 12.5, 101, 35, next);
             CancelButton(Close);
             nextButton.IsDefault = true;
             var focus = nextButton;
@@ -222,25 +230,25 @@ namespace Kinora.Setup
             Head(Doc, 38, 59, 41, Texts.License, Texts.LicenseHint, 98, 63, 88.5);
             string full;
             using (var reader = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("license.txt")!)) full = reader.ReadToEnd();
-            TextBlock Part(string text, double size, bool bold, double top) => new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.Bold : FontWeights.Medium, Foreground = B(bold ? "#FFFFFF" : "#ECEDF3"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0), LineHeight = size * 1.24 };
-            var text = new StackPanel { Margin = new Thickness(17, 0, 14, 8) };
-            text.Children.Add(Part(Texts.LicenseName, 19.6, true, 0));
-            text.Children.Add(Part(Texts.LicenseGeneral, 19.2, true, 17));
-            text.Children.Add(Part(Texts.LicenseBody, 18.8, false, 0));
-            text.Children.Add(Part(Texts.LicenseFull, 19.2, true, 17));
-            var gpl = Part(full, 12, false, 8);
+            TextBlock Part(string text, double size, bool bold, double top) => new TextBlock { Text = text, FontSize = size * K, FontWeight = bold ? FontWeights.Bold : FontWeights.Medium, Foreground = B(bold ? "#FFFFFF" : "#ECEDF3"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top * K, 0, 0), LineHeight = size * K * 1.24 };
+            var text = new StackPanel { Margin = new Thickness(12.5 * K, 0, 10 * K, 6 * K) };
+            text.Children.Add(Part(Texts.LicenseName, 14.6, true, 0));
+            text.Children.Add(Part(Texts.LicenseGeneral, 14.3, true, 12.5));
+            text.Children.Add(Part(Texts.LicenseBody, 14, false, 0));
+            text.Children.Add(Part(Texts.LicenseFull, 14.3, true, 12.5));
+            var gpl = Part(full, 11, false, 6);
             gpl.FontFamily = new FontFamily("Consolas");
             gpl.TextWrapping = TextWrapping.Wrap;
             text.Children.Add(gpl);
-            var scroll = new ScrollViewer { Content = text, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, Margin = new Thickness(0, 10, 5, 8), Focusable = true, FocusVisualStyle = null };
+            var scroll = new ScrollViewer { Content = text, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, Margin = new Thickness(0, 7.5 * K, 4 * K, 6 * K), Focusable = true, FocusVisualStyle = null };
             // Miejsce na strzałki nad i pod suwakiem.
-            scroll.Loaded += (_, __) => { if (scroll.Template.FindName("PART_VerticalScrollBar", scroll) is FrameworkElement bar) bar.Margin = new Thickness(0, 11, 0, 13); };
+            scroll.Loaded += (_, __) => { if (scroll.Template.FindName("PART_VerticalScrollBar", scroll) is FrameworkElement bar) bar.Margin = new Thickness(0, 7 * K, 0, 9 * K); };
             var box = new Grid { Width = 480 * K, Height = 116 * K };
-            box.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = B("#131722"), BorderBrush = B("#4A4E5E"), BorderThickness = new Thickness(1.4) });
+            box.Children.Add(new Border { CornerRadius = new CornerRadius(7 * K), Background = B("#141923"), BorderBrush = B("#444957"), BorderThickness = new Thickness(1.2) });
             box.Children.Add(scroll);
             foreach (var up in new[] { true, false })
             {
-                var arrow = new Button { Style = (Style)Application.Current.Resources["Button"], Width = 20, Height = 18, Tag = new CornerRadius(4), Focusable = false, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = up ? VerticalAlignment.Top : VerticalAlignment.Bottom, Margin = new Thickness(0, 3, 1, 3), Content = new Path { Data = Geometry.Parse(up ? "M0,5 L4.5,0 L9,5" : "M0,0 L4.5,5 L9,0"), Stroke = B("#9A9DAE"), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round } };
+                var arrow = new Button { Style = (Style)Application.Current.Resources["Button"], Width = 16 * K, Height = 14 * K, Tag = new CornerRadius(3 * K), Focusable = false, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = up ? VerticalAlignment.Top : VerticalAlignment.Bottom, Margin = new Thickness(0, 2 * K, 1.5 * K, 2 * K), Content = new Path { Data = Geometry.Parse(up ? "M0,4 L3.5,0 L7,4" : "M0,0 L3.5,4 L7,0"), Stroke = B("#9A9DAE"), StrokeThickness = 1.35, LayoutTransform = new ScaleTransform(K, K), StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round } };
                 arrow.Click += (_, __) => { if (up) scroll.LineUp(); else scroll.LineDown(); };
                 box.Children.Add(arrow);
             }
@@ -261,7 +269,7 @@ namespace Kinora.Setup
         {
             Clear();
             Head(FolderShape, 35, 64, 45, Texts.Folder, Texts.FolderHint, 106, 73, 103);
-            var field = Put(new TextBox { Text = folder, Width = 347 * K, Height = 36 * K, FontSize = 14.2 * K, Tag = new CornerRadius(9), Padding = new Thickness(15, 0, 12, 0), Background = B("#151925"), BorderBrush = B("#4F5360") }, 32, 150);
+            var field = Put(new TextBox { Text = folder, Width = 361 * K, Height = 36 * K, FontSize = 14.2 * K, Tag = new CornerRadius(7 * K), Padding = new Thickness(10 * K, 0, 9 * K, 0), Background = B("#121621"), BorderBrush = B("#535764") }, 32, 150);
             AutomationProperties.SetName(field, Texts.Folder);
             Put(Glyph(Drive, 34), 37, 219);
             Text(Texts.Needed(Size(size)), 89, 226, 14.2, false, double.NaN, 19);
@@ -384,7 +392,7 @@ namespace Kinora.Setup
             Text(title, 107, 71, 19.5, true);
             Text(text, 107, 98, 14, false, 400);
             Footer();
-            if (retry != null) Push(Texts.Retry, "Solid", 244, Foot + 12, 165, 35.5, retry);
+            if (retry != null) Push(Texts.Retry, "Solid", 244, Foot + 12.5, 165, 35, retry);
             Push(Texts.Close, "Ghost", W - Edge - 97, Foot + 12.5, 97, 35, Close);
         }
 
@@ -399,7 +407,7 @@ namespace Kinora.Setup
             var launch = removeDir == null && !runAfter;
             if (launch) Check(Texts.Launch, 221.5, 202, true, on => launch = on);
             Footer(left);
-            var finish = Push(removeDir != null ? Texts.Close : Texts.Finish, "Solid", W - Edge - 142, Foot + 12, 142, 36, () => { if (launch) App.Launch(target); Close(); });
+            var finish = Push(removeDir != null ? Texts.Close : Texts.Finish, "Solid", W - Edge - 142, Foot + 12.5, 142, 35, () => { if (launch) App.Launch(target); Close(); });
             finish.IsDefault = true;
             Dispatcher.BeginInvoke(new Action(() => finish.Focus()));
         }
@@ -411,7 +419,7 @@ namespace Kinora.Setup
             Head(Bin, 37, 60, 43, Texts.RemoveTitle, Texts.RemoveHint, 107, 65, 91);
             Check(Texts.RemoveSettings, 34, 172, false, on => settings = on);
             Footer();
-            Push(Texts.Remove, "Solid", 290, Foot + 12, 120, 35.5, Work);
+            Push(Texts.Remove, "Solid", 290, Foot + 12.5, 120, 35, Work);
             CancelButton(Close);
             Closed += (_, __) => App.RemoveTempCopy();
 
