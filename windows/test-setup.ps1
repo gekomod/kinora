@@ -13,7 +13,8 @@ function Invoke-Setup([string[]]$arguments) {
     if (-not $p.WaitForExit(240000)) { $p.Kill(); throw 'Instalator nie skończył pracy' }
     $p.ExitCode
 }
-function Get-Siblings { @(Get-ChildItem $env:ProgramFiles -Directory -Filter 'KINORA.*').Count }
+# Nie -Filter "KINORA.*", bo w Windows pasuje on także do samego folderu KINORA.
+function Get-Siblings { $left = @(Get-ChildItem $env:ProgramFiles -Directory | Where-Object Name -match '^KINORA\.(new|old)-'); $left | Get-ChildItem -Recurse -Force | Select-Object -First 10 | ForEach-Object { Write-Host "zostało $($_.FullName)" }; $left.Count }
 
 Test-That 'nowa instalacja' ((Invoke-Setup '/silent') -eq 0)
 Test-That 'program jest na miejscu' ((Test-Path "$dir\KINORA.exe") -and (Test-Path "$dir\Uninstall.exe") -and (Test-Path "$dir\install.json"))
@@ -32,6 +33,7 @@ Test-That 'program się zamyka' ($app.WaitForExit(10000))
 Set-Content "$dir\moje.txt" 'moje'
 Remove-Item $links[0]
 Test-That 'aktualizacja' ((Invoke-Setup '/silent') -eq 0)
+Test-That 'brak folderów roboczych po aktualizacji' ((Get-Siblings) -eq 0)
 Test-That 'aktualizacja zostawia obcy plik i nie przywraca skrótu' ((Test-Path "$dir\moje.txt") -and -not (Test-Path $links[0]) -and (Test-Path $links[1]))
 
 $lock = [IO.File]::Open("$dir\LICENSE.txt", 'Open', 'Read', 'None')
@@ -44,6 +46,6 @@ for ($i = 0; $i -lt 60 -and (Test-Path $key); $i++) { Start-Sleep 1 }
 Test-That 'odinstalowanie zostawia tylko obcy plik' ((@(Get-ChildItem $dir -Recurse).Name -join ',') -eq 'moje.txt')
 Test-That 'brak wpisu i skrótów' (-not (Test-Path $key) -and -not (Test-Path $links[1]))
 Test-That 'ustawienia zostają' (Test-Path "$settings\settings.json")
-Start-Sleep 6
+for ($i = 0; $i -lt 20 -and (Get-ChildItem $env:TEMP -Filter "KINORA-uninstall-*"); $i++) { Start-Sleep 1 }
 Test-That 'brak kopii dezinstalatora' (@(Get-ChildItem $env:TEMP -Filter 'KINORA-uninstall-*').Count -eq 0)
 Remove-Item $dir -Recurse

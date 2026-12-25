@@ -46,9 +46,11 @@ namespace Kinora.Setup.Engine
         {
             if (!(FileList.Read(dir) is FileList list)) return true;
             const string self = "Uninstall.exe";
+            // Wspólny czas na wszystkie pliki, żeby zajęty folder nie wstrzymał okna na minuty.
+            var until = DateTime.UtcNow.AddSeconds(5);
             bool Delete(string name)
             {
-                try { File.Delete(Path.Combine(dir, name.Replace('/', '\\'))); return true; }
+                try { Installer.Retry(() => File.Delete(Path.Combine(dir, name.Replace('/', '\\'))), until); return true; }
                 catch (DirectoryNotFoundException) { return true; }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; }
             }

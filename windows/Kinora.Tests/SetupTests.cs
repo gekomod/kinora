@@ -121,6 +121,31 @@ public sealed class SetupTests : IDisposable
         Assert.False(File.Exists(Path.Combine(Target, "stary.dll")));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Plik_przytrzymany_przez_antywirus_nie_zostawia_folderu_roboczego(bool update)
+    {
+        Install(V1);
+        FileStream? scanned = null;
+        // Otwarcie bez zgody na usuwanie, puszczone po chwili: tak zachowuje się skaner.
+        void Hold()
+        {
+            var folder = Directory.GetDirectories(temp.Path, update ? "KINORA.old-*" : "KINORA.new-*").Single();
+            scanned = File.Open(Path.Combine(folder, "KINORA.exe"), FileMode.Open, FileAccess.Read, FileShare.Read);
+            _ = Task.Delay(update ? 700 : 3500).ContinueWith(_ => scanned.Dispose());
+        }
+        var held = false;
+        var progress = new Now(v => { if (!held && v >= (update ? .97 : .9)) { held = true; Hold(); } });
+        if (update) Install(V2, "0.1.2", null, progress);
+        else
+            using (File.Open(Path.Combine(Target, "Uninstall.exe"), FileMode.Open, FileAccess.Read, FileShare.None))
+                Assert.ThrowsAny<IOException>(() => Install(V2, "0.1.2", null, progress));
+        Assert.NotNull(scanned);
+        scanned.Dispose();
+        NoLeftovers();
+    }
+
     [Fact]
     public void Anulowanie_przywraca_starą_wersję()
     {
@@ -174,6 +199,16 @@ public sealed class SetupTests : IDisposable
         Assert.Null(system.Registered);
         Assert.Empty(system.Shortcuts);
         Assert.True(File.Exists(Path.Combine(system.SettingsDir, "settings.json")));
+    }
+
+    [Fact]
+    public void Odinstalowanie_czeka_na_plik_przytrzymany_przez_antywirus()
+    {
+        Install(V1);
+        var scanned = File.Open(Path.Combine(Target, "KINORA.exe"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        _ = Task.Delay(700).ContinueWith(_ => scanned.Dispose());
+        Assert.True(Uninstaller.Run(Target, false, system));
+        Assert.False(Directory.Exists(Target));
     }
 
     [Fact]

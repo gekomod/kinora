@@ -107,8 +107,8 @@ namespace Kinora.Setup.Engine
             }
             finally
             {
-                Try(() => Directory.Delete(fresh, true));
-                Try(() => { if (undo.Count == 0 && NothingLeft(backup, dir)) Directory.Delete(backup, true); });
+                Try(() => DeleteFolder(fresh));
+                Try(() => { if (undo.Count == 0 && NothingLeft(backup, dir)) DeleteFolder(backup); });
                 RemoveStale(dir, id, done);
             }
         }
@@ -138,14 +138,21 @@ namespace Kinora.Setup.Engine
         static void Move(string from, string to, Stack<Action> undo)
         {
             CreateDirectories(Path.GetDirectoryName(to)!, undo);
-            // Antywirus potrafi na chwilę przytrzymać świeży plik.
-            for (var attempt = 1; ; attempt++)
-            {
-                try { File.Move(from, to); break; }
-                catch (Exception e) when (attempt < 5 && (e is IOException || e is UnauthorizedAccessException)) { Thread.Sleep(200 * attempt); }
-            }
-            undo.Push(() => File.Move(to, from));
+            Retry(() => File.Move(from, to), DateTime.UtcNow.AddSeconds(2));
+            undo.Push(() => Retry(() => File.Move(to, from), DateTime.UtcNow.AddSeconds(2)));
         }
+
+        /// <summary>Antywirus potrafi na chwilę przytrzymać plik, więc próbujemy do podanej chwili.</summary>
+        internal static void Retry(Action action, DateTime until)
+        {
+            while (true)
+            {
+                try { action(); return; }
+                catch (Exception e) when (DateTime.UtcNow < until && !(e is DirectoryNotFoundException) && (e is IOException || e is UnauthorizedAccessException)) { Thread.Sleep(200); }
+            }
+        }
+
+        static void DeleteFolder(string dir) => Retry(() => { if (Directory.Exists(dir)) Directory.Delete(dir, true); }, DateTime.UtcNow.AddSeconds(10));
 
         /// <summary>Usuwa puste foldery, w których były nasze pliki.</summary>
         internal static void RemoveEmpty(string root, IEnumerable<string> files)
