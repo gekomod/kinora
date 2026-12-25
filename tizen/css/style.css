@@ -4,6 +4,9 @@ body { background: #0b1217; }
 body.playing { background: transparent; }
 #av, .video { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; visibility: hidden; }
 body.playing #av { visibility: visible; }
+/* Chromium rysuje na środku tego elementu jasny znacznik „nieobsługiwana wtyczka” (kropka na filmie, Tizen 5).
+   Szerszy element ma środek poza ekranem. Położenie obrazu ustala setDisplayRect, nie ten rozmiar. */
+#av { width: 4000px; }
 .video { visibility: visible; background: #000; }
 #app { position: relative; }
 .screen { position: relative; width: 1920px; height: 1080px; display: flex; }
