@@ -133,11 +133,11 @@ fun Aurora(modifier: Modifier) {
                 moveTo(0f, h * base)
                 peaks.forEachIndexed { i, p -> lineTo(w * (i + 1) / (peaks.size + 1), h * p) }
                 lineTo(w, h * base)
-                lineTo(w, h * (base + 0.12f))
-                lineTo(0f, h * (base + 0.12f))
+                lineTo(w, h)
+                lineTo(0f, h)
                 close()
             }
-            drawPath(path, Brush.verticalGradient(listOf(color, Night), h * (base - 0.12f), h * (base + 0.12f)))
+            drawPath(path, Brush.verticalGradient(listOf(color, Color.Transparent), h * (base - 0.12f), h * (base + 0.2f)))
         }
         ridge(Color(0xFF1C3D4A), 0.36f, listOf(0.28f, 0.33f, 0.25f, 0.34f, 0.29f, 0.32f, 0.27f))
         ridge(Color(0xFF132B35), 0.40f, listOf(0.36f, 0.31f, 0.38f, 0.34f, 0.39f))

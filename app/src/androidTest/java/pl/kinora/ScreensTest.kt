@@ -42,13 +42,20 @@ class ScreensTest {
         Thread.sleep(1_500)
     }
 
-    private fun waitTag(tag: String) = app.waitUntil(60_000) {
-        app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    // waitUntil nie przesuwa zegara przy autoAdvance = false, więc robimy to sami.
+    private fun await(found: () -> Boolean) {
+        val end = System.currentTimeMillis() + 60_000
+        while (true) {
+            if (!app.mainClock.autoAdvance) app.mainClock.advanceTimeBy(100)
+            if (found()) return
+            check(System.currentTimeMillis() < end) { "Nie doczekaliśmy się ekranu" }
+            Thread.sleep(100)
+        }
     }
 
-    private fun waitText(text: String) = app.waitUntil(60_000) {
-        app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun waitTag(tag: String) = await { app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun waitText(text: String) = await { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     private fun text(id: Int) = app.activity.getString(id)
 
