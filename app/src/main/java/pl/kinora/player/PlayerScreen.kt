@@ -100,6 +100,7 @@ import pl.kinora.data.TICKS_PER_SECOND
 import pl.kinora.data.formatTime
 import pl.kinora.ui.FocusButton
 import pl.kinora.ui.Load
+import pl.kinora.ui.NoScreensaver
 import pl.kinora.ui.initialFocus
 
 /** Raporty nie mogą zostać anulowane razem z ekranem odtwarzacza. */
@@ -182,6 +183,8 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
         peek = false
     }
     val exit by rememberUpdatedState(onExit)
+    // W czasie odtwarzania (także buforowania) wygaszacza nie ma; na pauzie liczy się od nowa.
+    if (!player.paused && !failed) NoScreensaver()
 
     fun report(kind: Jellyfin.Report) {
         // Bez załadowanego pliku nie nadpisujemy zapisanej pozycji.

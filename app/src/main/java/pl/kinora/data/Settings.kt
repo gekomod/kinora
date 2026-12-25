@@ -25,6 +25,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("autoplay", true)
         set(value) = prefs.edit().putBoolean("autoplay", value).apply()
 
+    /** Wygaszacz ekranu po 2 minutach bezczynności. */
+    var saver: Boolean
+        get() = prefs.getBoolean("saver", true)
+        set(value) = prefs.edit().putBoolean("saver", value).apply()
+
     var fill: Boolean
         get() = prefs.getBoolean("fill", false)
         set(value) = prefs.edit().putBoolean("fill", value).apply()

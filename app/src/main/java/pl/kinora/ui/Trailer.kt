@@ -39,6 +39,7 @@ import pl.kinora.R
 @Composable
 fun TrailerScreen(videoId: String, onExit: () -> Unit) {
     val context = LocalContext.current
+    NoScreensaver()
     Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().testTag("trailer")) {
         Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), Modifier.initialFocus(), onClick = onExit)

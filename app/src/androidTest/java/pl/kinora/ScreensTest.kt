@@ -21,6 +21,7 @@ import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import pl.kinora.ui.Saver
 import org.junit.rules.ExternalResource
 
 /** Przejście przez całą aplikację z prawdziwym serwerem Jellyfin (scripts/jellyfin-test.sh). */
@@ -98,10 +99,14 @@ class ScreensTest {
         app.mainClock.autoAdvance = false
         app.mainClock.advanceTimeBy(500)
         waitTag("seek")
+        // Film gra: wygaszacz nie może się włączyć, choć nikt nic nie robi.
+        app.runOnUiThread { Saver.delayMs = 3_000; Saver.activity() }
         // Czekamy, aż mpv załaduje plik i ruszy.
         Thread.sleep(8_000)
         app.mainClock.advanceTimeBy(1_000)
         shot("6-odtwarzacz")
+        assertTrue("Wygaszacz w czasie filmu", app.onAllNodes(hasTestTag("saver")).fetchSemanticsNodes().isEmpty())
+        app.runOnUiThread { Saver.delayMs = 120_000 }
         app.onNodeWithTag("seek").performTouchInput { down(center); up() }
         app.mainClock.advanceTimeBy(1_000)
         Thread.sleep(3_000)
@@ -154,6 +159,17 @@ class ScreensTest {
         app.onNodeWithText(text(R.string.settings)).performClick()
         waitText(text(R.string.set_playback))
         shot("15-ustawienia")
+
+        // Bezczynność: wygaszacz, a pierwszy przycisk tylko go zamyka.
+        app.mainClock.autoAdvance = false
+        app.runOnUiThread { Saver.delayMs = 2_000; Saver.activity() }
+        waitTag("saver")
+        app.mainClock.advanceTimeBy(3_000)
+        shot("15b-wygaszacz")
+        app.runOnUiThread { Saver.delayMs = 120_000 }
+        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_UP)
+        await { app.onAllNodes(hasTestTag("saver")).fetchSemanticsNodes().isEmpty() }
+        app.mainClock.autoAdvance = true
 
         // PIN: ustawienie, błędny kod, wejście właściwym.
         app.onNodeWithText(text(R.string.pin_title)).performClick()

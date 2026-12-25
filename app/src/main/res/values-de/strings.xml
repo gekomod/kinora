@@ -124,4 +124,5 @@
     <string name="pin_remove_profile">Profil entfernen</string>
     <string name="cancel">Abbrechen</string>
     <string name="pin_kids_hint">Für ein Kind: Lege in Jellyfin einen eigenen Benutzer nur mit Kinderinhalten an und schütze dein Profil mit einer PIN.</string>
+    <string name="set_saver">Bildschirmschoner (nach 2 Minuten)</string>
 </resources>

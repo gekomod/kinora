@@ -129,6 +129,14 @@ class Jellyfin(
         ),
     ).items
 
+    /** Losowe tła na wygaszacz. */
+    suspend fun backdrops(): List<Item> = get<ItemList>(
+        url(
+            "Items", "userId" to userId, "recursive" to true, "includeItemTypes" to "Movie,Series",
+            "sortBy" to "Random", "imageTypes" to "Backdrop", "limit" to 30,
+        ),
+    ).items
+
     suspend fun favorites(): List<Item> = get<ItemList>(
         url("Items", "userId" to userId, "recursive" to true, "filters" to "IsFavorite", "includeItemTypes" to "Movie,Series,Episode"),
     ).items
