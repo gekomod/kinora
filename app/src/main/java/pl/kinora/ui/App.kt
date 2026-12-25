@@ -94,7 +94,7 @@ fun KinoraApp() {
         session = null
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Night, surface = Panel)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, onPrimary = Color.White, background = Night, surface = Panel)) {
         Surface(color = Night, contentColor = Color.White, modifier = Modifier.fillMaxSize()) {
             BackHandler(enabled = nav.canGoBack) { nav.back() }
             val screen = nav.current

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,14 +16,25 @@ import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 
 /** Przejście przez całą aplikację z prawdziwym serwerem Jellyfin (scripts/jellyfin-test.sh). */
 class ScreensTest {
-    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+    // Zrzuty po polsku: język ustawiamy przed uruchomieniem aktywności.
+    @get:Rule(order = 0) val polish = object : ExternalResource() {
+        override fun before() {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .executeShellCommand("cmd locale set-app-locales pl.kinora --locales pl-PL").close()
+            Thread.sleep(2_000)
+        }
+    }
+
+    @get:Rule(order = 1) val app = createAndroidComposeRule<MainActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     private fun shot(name: String) {
+        if (app.mainClock.autoAdvance) app.waitForIdle() else app.mainClock.advanceTimeBy(500)
         Thread.sleep(2_500)
         val dir = File("/sdcard/Download/kinora")
         instrumentation.uiAutomation.executeShellCommand("mkdir -p ${dir.path}").close()
@@ -44,12 +56,12 @@ class ScreensTest {
         // Baner sam się przewija, więc zegar testu nie może czekać na bezczynność w nieskończoność.
         shot("1-serwer")
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
-        app.onNodeWithTag("submit").performClick()
+        app.onNodeWithTag("server").performImeAction()
         waitTag("user")
         app.onNodeWithTag("user").performTextInput("test")
         app.onNodeWithTag("password").performTextInput("test1234")
         shot("2-logowanie")
-        app.onNodeWithTag("submit").performClick()
+        app.onNodeWithTag("password").performImeAction()
         waitText(text(R.string.who_watches))
         shot("3-profile")
         app.mainClock.autoAdvance = false
