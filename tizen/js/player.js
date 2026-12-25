@@ -247,6 +247,8 @@ Screens.player = function (el, params) {
   Player = {
     close: close,
     pointer: pointer,
+    // Buforowanie też liczy się jako odtwarzanie; ekran z błędem już nie.
+    playing: function () { return !paused && !el.querySelector('.center'); },
     wheel: function (dir) { if (!el.querySelector('.center')) seekBy(dir * 10); },
     suspend: function () { if (engine && ready) { report('progress'); engine.suspend(); } },
     restore: function () { if (engine && ready) { engine.restore(); paused = true; label(playButton, 'play', T('Odtwarzaj')); showOsd(); } },

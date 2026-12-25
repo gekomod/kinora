@@ -67,6 +67,14 @@ module.exports = async function flow(page, { server, shots, mock }) {
   assert.strictEqual(await focused(), 'hero', 'fokus zaczyna na „Oglądaj teraz”');
   await shot('start');
   assert.ok(await closes(), '„Wstecz” na starcie zamyka aplikację');
+  await page.evaluate(() => { window.SAVER_DELAY = 1000; Saver.poke(); });
+  await page.waitForSelector('.saver', { timeout: 10000 });
+  await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 700 })));
+  assert.ok(!(await page.$('.saver')), 'ruch kursora zamyka wygaszacz');
+  await page.evaluate(() => { store.set('settings', Object.assign(settings(), { saver: false })); Saver.poke(); });
+  await page.waitForTimeout(2500);
+  assert.ok(!(await page.$('.saver')), 'wyłączony w ustawieniach');
+  await page.evaluate(() => { store.set('settings', Object.assign(settings(), { saver: true })); window.SAVER_DELAY = 600000; Saver.poke(); });
   const mouse = (type, selector, fx = 0.5, more = {}) => page.evaluate((a) => {
     const e = document.querySelector(a.selector);
     const r = e.getBoundingClientRect();
@@ -159,6 +167,20 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
   await see('.osd-top h1, .osd-top img');
   await shot('odtwarzacz');
+  // Wygaszacz: w czasie filmu nigdy, po dłuższej pauzie tak; pierwszy przycisk tylko go zamyka.
+  const saver = () => page.evaluate(() => !!document.querySelector('.saver'));
+  await page.evaluate(() => { window.SAVER_DELAY = 1500; Saver.poke(); });
+  await page.waitForTimeout(3500);
+  assert.ok(!(await saver()), 'film gra: bez wygaszacza');
+  await key(19); // pauza
+  await see('.saver');
+  await page.waitForFunction(() => document.querySelector('.saver h2') && document.querySelector('.saver h2').textContent !== '');
+  await shot('wygaszacz');
+  await key(BACK);
+  assert.ok(!(await saver()), 'przycisk zamyka wygaszacz');
+  assert.ok(await page.$('.player'), '„Wstecz” tylko zamknęło wygaszacz, film został');
+  await page.evaluate(() => { window.SAVER_DELAY = 600000; Saver.poke(); });
+  await key(415); // gramy dalej
   await key(RIGHT);
   await key(OK); // −10 s
   await key(BACK);

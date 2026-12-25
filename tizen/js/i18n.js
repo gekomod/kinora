@@ -83,6 +83,8 @@ var TEXTS = {
   'Następny odcinek': ['Next episode', 'Nächste Folge'],
   'Włączaj automatycznie': ['Play automatically', 'Automatisch abspielen'],
   'Nie włączaj': ['Do not play', 'Nicht abspielen'],
+  'Wygaszacz ekranu': ['Screensaver', 'Bildschirmschoner'],
+  'Włączony, po 2 minutach': ['On, after 2 minutes', 'An, nach 2 Minuten'],
   'Zwiastun na banerze': ['Trailer on the banner', 'Trailer im Banner'],
   'Z dźwiękiem, po 10 s': ['With sound, after 10 s', 'Mit Ton, nach 10 s'],
   'Bez dźwięku, po 10 s': ['Muted, after 10 s', 'Ohne Ton, nach 10 s'],

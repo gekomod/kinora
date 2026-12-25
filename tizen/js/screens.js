@@ -46,7 +46,7 @@ function saveProfile(p) {
 function removeProfile(p) {
   store.set('profiles', profiles().filter(function (x) { return !(x.server === p.server && x.userId === p.userId); }));
 }
-function settings() { return Object.assign({ language: '', audio: '', subtitles: '', autoplay: true, transcode: 'auto', trailers: 'sound' }, store.get('settings', {})); }
+function settings() { return Object.assign({ language: '', audio: '', subtitles: '', autoplay: true, transcode: 'auto', trailers: 'sound', saver: true }, store.get('settings', {})); }
 
 // ---------- nawigacja między ekranami ----------
 var Screens = {};
@@ -583,5 +583,6 @@ Screens.settings = function (el) {
   choice(T('Następny odcinek'), 'autoplay', [[true, T('Włączaj automatycznie')], [false, T('Nie włączaj')]]);
   choice(T('Transkodowanie'), 'transcode', [['auto', T('Tylko gdy trzeba')], ['off', T('Nigdy')]]);
   choice(T('Zwiastun na banerze'), 'trailers', [['sound', T('Z dźwiękiem, po 10 s')], ['muted', T('Bez dźwięku, po 10 s')], ['off', T('Wyłączony')]]);
+  choice(T('Wygaszacz ekranu'), 'saver', [[true, T('Włączony, po 2 minutach')], [false, T('Wyłączony')]]);
   item(T('O aplikacji'), T('Kinora {0} dla telewizora', window.APP_VERSION || '') + ' ' + tvName() + '  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
 };

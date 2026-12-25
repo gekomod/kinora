@@ -71,6 +71,7 @@
   // Klawiatura ekranowa LG: dopóki jest otwarta, „Wstecz” zamyka tylko ją.
   var keyboardOpen = false;
   document.addEventListener('keyboardStateChange', function (e) { keyboardOpen = !!(e.detail && e.detail.visibility); });
+  Saver.start();
   Pointer.start(function () { return keyboardOpen; });
 
   if (profiles().length) reset('profiles'); else reset('login', {});

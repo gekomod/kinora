@@ -135,3 +135,16 @@ section h2 { padding: 0 50px; }
 .tip { position: absolute; bottom: 34px; width: 140px; margin-left: -70px; text-align: center; font-size: 30px; text-shadow: 0 0 8px #000; }
 .tip.hidden { display: none; }
 .arrow { position: fixed; display: none; width: 70px; height: 120px; line-height: 108px; text-align: center; font-size: 90px; color: #fff; background: rgba(0,0,0,.65); border-radius: 12px; cursor: pointer; z-index: 5; }
+/* Wygaszacz */
+.saver { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 100; overflow: hidden; }
+.saver img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; animation: saver-in 1.5s ease-out, saver-zoom 14s linear; }
+.saver .caption { position: absolute; text-shadow: 0 2px 12px #000; }
+.saver h2 { font-size: 56px; margin: 0; }
+.saver p { font-size: 28px; margin: 6px 0 0; color: #cfd8dc; }
+.saver time { display: block; font-size: 72px; margin-top: 18px; }
+.saver .spot0 { left: 80px; bottom: 70px; }
+.saver .spot1 { right: 80px; bottom: 70px; text-align: right; }
+.saver .spot2 { right: 80px; top: 70px; text-align: right; }
+.saver .spot3 { left: 80px; top: 70px; }
+@keyframes saver-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes saver-zoom { from { transform: scale(1); } to { transform: scale(1.07); } }
