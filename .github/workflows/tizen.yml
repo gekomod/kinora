@@ -2,7 +2,7 @@ name: tizen
 on:
   push:
     branches: [main]
-    paths: ['tizen/**', 'scripts/jellyfin-test.sh', '.github/workflows/tizen.yml']
+    paths: ['tizen/**', 'webos/**', 'scripts/jellyfin-test.sh', '.github/workflows/tizen.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,13 +17,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Testy jednostkowe
-        run: node --test tizen/test/lib.test.js
+        run: node --test tizen/test/lib.test.js tizen/test/i18n.test.js
       - name: Testowy Jellyfin
         run: scripts/jellyfin-test.sh
       - name: Test pilotem w Chrome
         run: |
           npm install --prefix /tmp/pw playwright@1.63.0 >/dev/null
           NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome JELLYFIN=localhost:8096 SHOTS=$PWD/screens node tizen/test/e2e.js
+      - name: Ten sam test na wersji dla LG
+        run: |
+          (cd webos && npm ci --no-audit --no-fund && node build.js)
+          NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome JELLYFIN=localhost:8096 SHOTS=$PWD/screens-lg APP_INDEX=webos/dist/index.html node tizen/test/e2e.js
       - name: Zrzuty do gałęzi ci-screens-tizen
         if: always()
         run: |

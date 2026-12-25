@@ -58,6 +58,18 @@ module.exports = async function flow(page, { server, shots, mock }) {
   assert.strictEqual(await focused(), 'hero', 'fokus zaczyna na „Oglądaj teraz”');
   await shot('start');
   if (mock) {
+    // Baner sam się przesuwa, a fokus zostaje na tym samym przycisku.
+    const shown = () => page.evaluate(() => document.querySelector('.hero .bg').getAttribute('src'));
+    const first = await shown();
+    await page.evaluate(() => { window.HERO_DELAY = 500; });
+    await key(RIGHT); await key(RIGHT); await key(OK); // ręczne „›” uruchamia odliczanie z nowym czasem
+    const second = await shown();
+    await page.waitForFunction((src) => document.querySelector('.hero .bg').getAttribute('src') !== src, second, { timeout: 5000 });
+    assert.strictEqual(await focused(), 'hero-next', 'po samoczynnej zmianie fokus zostaje na „›”');
+    await page.evaluate(() => { window.HERO_DELAY = 600000; });
+    await key(OK, 8);
+    while ((await shown()) !== first) await key(OK);
+    await goTo('hero', LEFT, 3);
     // Zwiastun na banerze: plik z serwera, potem (po przejściu dalej) ramka z YouTube.
     await page.evaluate((s) => { window.TRAILER_DELAY = 800; window.TRAILER_PAGE_TEST = 'http://' + s + '/fake-trailer.html'; }, server);
     await key(RIGHT); // zmiana fokusu w banerze uruchamia odliczanie od nowa
@@ -81,6 +93,7 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(OK);
   await page.waitForSelector('.player, .detail .hero', { timeout: 30000 });
   if (await page.$('.player')) {
+    await see('.player .osd:not(.hidden)'); // wcześniej drugi „Wstecz” zamknąłby aplikację
     await key(BACK); await key(BACK);
   } else {
     await see('[data-key=play]');
@@ -127,6 +140,28 @@ module.exports = async function flow(page, { server, shots, mock }) {
   if (await page.$('.player')) await key(BACK);
   await see('.episode');
   assert.ok(await page.$('video') === null, 'odtwarzacz zamknięty');
+  if (mock) {
+    // Transkodowanie tylko gdy trzeba: oryginał nie gra (całość w H.264), potem film z DTS (sam dźwięk).
+    const transcoded = async (copy) => {
+      await key(OK);
+      await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1 && v.src.includes('transcoded'); }, null, { timeout: 30000 });
+      await see('.player .osd:not(.hidden)');
+      assert.ok(await page.evaluate(() => document.querySelector('.osd h2').textContent.includes('Transkodowanie')), 'informacja o transkodowaniu');
+      const asked = mock.trouble.asked.pop();
+      assert.strictEqual(asked.DeviceProfile.TranscodingProfiles[0].VideoCodec, copy);
+      await key(BACK); await key(BACK);
+      if (await page.$('.player')) await key(BACK);
+      await see('.episode');
+    };
+    await key(DOWN); // drugi odcinek: przeglądarka nie ma go jeszcze w pamięci
+    mock.trouble.broken = true;
+    await transcoded('h264');
+    mock.trouble.broken = false;
+    mock.trouble.dts = true;
+    await transcoded('h264,hevc');
+    mock.trouble.dts = false;
+    assert.strictEqual(mock.trouble.stopped, 2, 'serwer dostaje prośbę o zakończenie transkodowania');
+  }
 
   // Wstecz do startu, ustawienia i PIN.
   await key(BACK);
@@ -135,6 +170,18 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await goTo('tab-settings', DOWN);
   await key(OK);
   await see('.option');
+  // Język: z automatycznego (telewizor) przez polski i angielski na niemiecki i z powrotem.
+  const title = () => page.evaluate(() => document.querySelector('main h1').textContent);
+  await goTo('language', DOWN, 4);
+  await key(OK, 2);
+  assert.strictEqual(await title(), 'Settings');
+  await key(OK);
+  assert.strictEqual(await title(), 'Einstellungen');
+  assert.strictEqual(await focused(), 'language', 'fokus zostaje na wyborze języka');
+  await shot('ustawienia-de');
+  await key(OK);
+  assert.strictEqual(await title(), 'Ustawienia');
+  await goTo('Konto', UP, 4);
   await key(DOWN);
   await goTo('Ustaw PIN', DOWN, 4);
   await key(OK);
@@ -156,6 +203,13 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(LEFT); await key(OK, 4); // 1111
   await see('.hero');
 
+  if (!mock) {
+    // Prawdziwy serwer: prośba o transkodowanie daje działającą listę HLS.
+    const playlist = await page.evaluate(() => App.api.items('Items', { recursive: true, includeItemTypes: 'Movie', limit: 1 }).then((list) => App.api.item(list[0].Id))
+      .then((item) => App.api.transcode(item.Id, item.MediaSources[0].Id, undefined, false))
+      .then((to) => fetch(to.url).then((r) => r.text()).then((text) => App.api.stopTranscode(to.session).then(() => text))));
+    assert.ok(playlist.startsWith('#EXTM3U'), 'serwer przygotował strumień: ' + playlist.slice(0, 200));
+  }
   assert.deepStrictEqual(errors, []);
   if (mock) assert.ok(mock.reports.includes('Sessions/Playing') && mock.reports.includes('Sessions/Playing/Stopped'), 'raporty postępu: ' + mock.reports);
 };

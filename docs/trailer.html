@@ -12,12 +12,13 @@
 // Ramka dla aplikacji Kinora na Samsung TV: odtwarza jeden film z YouTube i zgłasza, co się dzieje.
 var id = (location.hash.match(/v=([A-Za-z0-9_-]{11})(&|$)/) || [])[1];
 var muted = /[#&]muted=1/.test(location.hash);
+var lang = (location.hash.match(/[#&]l=(pl|en|de)(&|$)/) || [])[1] || 'pl';
 function say(what) { if (window.parent !== window) window.parent.postMessage('kinora:' + what, '*'); }
 function onYouTubeIframeAPIReady() {
   new YT.Player('p', {
     videoId: id,
     host: 'https://www.youtube-nocookie.com',
-    playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, cc_lang_pref: 'pl', hl: 'pl' },
+    playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, cc_lang_pref: lang, hl: lang },
     events: {
       onReady: function (e) { if (muted) e.target.mute(); e.target.playVideo(); },
       onStateChange: function (e) {

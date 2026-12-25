@@ -163,4 +163,12 @@ class JellyfinTest {
         assertEquals("1:01:01", formatTime(3661))
         assertEquals("0:00", formatTime(-3))
     }
+
+    @Test
+    fun `episode letter follows the language`() {
+        assertEquals("O", episodeLetter("pl"))
+        assertEquals("F", episodeLetter("de"))
+        assertEquals("E", episodeLetter("en"))
+        assertEquals("E", episodeLetter("fr"))
+    }
 }

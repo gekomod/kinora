@@ -6,9 +6,13 @@
 3. Pobierz `Kinora-Samsung-Tizen4.wgt` (telewizory z 2018 r.) lub `Kinora-Samsung-Tizen5.wgt` (od 2019 r.) z [najnowszego wydania](https://github.com/gekomod/kinora/releases/latest),
    wybierz go jako własny plik i naciśnij Install (za pierwszym razem poprosi o konto Samsung).
 
+## Języki
+Polski, angielski i niemiecki: domyślnie jak w telewizorze, do zmiany w Ustawieniach.
+
 ## Kodeki
-Odtwarza sprzęt telewizora (AVPlay), zawsze oryginalny plik, bez transkodowania.
-Czego telewizor nie obsługuje (na wielu modelach DTS i TrueHD), tego nie zagra.
+Odtwarza sprzęt telewizora (AVPlay), najpierw zawsze oryginalny plik.
+Gdy telewizor nie daje rady (DTS, TrueHD albo nieobsługiwany obraz), Kinora prosi serwer o transkodowanie.
+Można to wyłączyć w Ustawieniach. Użytkownik w Jellyfin musi mieć pozwolenie na transkodowanie.
 Napisy tekstowe działają; obrazkowe (PGS, VobSub) nie.
 
 ## Budowanie

@@ -1,5 +1,5 @@
 // Pilot: fokus przeskakuje do najbliższego elementu .f w danym kierunku.
-var KEYS = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, ESC: 27, BACKSPACE: 8, IME_DONE: 65376, IME_CANCEL: 65385,
+var KEYS = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 10009, LG_BACK: 461, ESC: 27, BACKSPACE: 8, IME_DONE: 65376, IME_CANCEL: 65385,
   PLAY_PAUSE: 10252, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, RW: 412 };
 
 var Nav = {

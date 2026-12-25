@@ -46,7 +46,7 @@ function saveProfile(p) {
 function removeProfile(p) {
   store.set('profiles', profiles().filter(function (x) { return !(x.server === p.server && x.userId === p.userId); }));
 }
-function settings() { return Object.assign({ audio: '', subtitles: '', autoplay: true, trailers: 'sound' }, store.get('settings', {})); }
+function settings() { return Object.assign({ language: '', audio: '', subtitles: '', autoplay: true, transcode: 'auto', trailers: 'sound' }, store.get('settings', {})); }
 
 // ---------- nawigacja między ekranami ----------
 var Screens = {};
@@ -90,8 +90,8 @@ function failed(el, error, retry) {
     reset('login', { server: p.server, user: p.userName });
     return;
   }
-  el.innerHTML = '<div class="center"><p>Nie można połączyć z serwerem</p></div>';
-  add(el.firstChild, btn('Spróbuj ponownie', retry || render, 'primary'));
+  el.innerHTML = '<div class="center"><p>' + T('Nie można połączyć z serwerem') + '</p></div>';
+  add(el.firstChild, btn(T('Spróbuj ponownie'), retry || render, 'primary'));
   Nav.first();
 }
 // Odpowiedź, która przyszła po zmianie ekranu, jest pomijana.
@@ -108,7 +108,7 @@ function load(el, promise, fill) {
 function shell(el, active) {
   var rail = add(el, h('<nav class="rail">' + LOGO + '</nav>'));
   [['home', 'home', 'Start'], ['search', 'search', 'Szukaj'], ['library', 'library', 'Biblioteka'], ['favorites', 'star', 'Moja lista'], ['settings', 'settings', 'Ustawienia']].forEach(function (t) {
-    add(rail, on(h('<button class="f tab' + (t[0] === active ? ' active' : '') + '" data-key="tab-' + t[0] + '"><b>' + ICONS[t[1]] + '</b>' + t[2] + '</button>'), function () { tab(t[0]); }));
+    add(rail, on(h('<button class="f tab' + (t[0] === active ? ' active' : '') + '" data-key="tab-' + t[0] + '"><b>' + ICONS[t[1]] + '</b>' + T(t[2]) + '</button>'), function () { tab(t[0]); }));
   });
   return add(el, h('<main class="scroll"></main>'));
 }
@@ -118,10 +118,10 @@ function card(item, wide, keyPrefix) {
   var img = wide ? (api.backdrop(item) || api.poster(item, 600)) : api.poster(item);
   var data = item.UserData || {};
   var progress = item.RunTimeTicks && data.PlaybackPositionTicks ? Math.min(100, data.PlaybackPositionTicks * 100 / item.RunTimeTicks) : 0;
-  var title = item.Type === 'Episode' ? (item.SeriesName || '') + ' · S' + (item.ParentIndexNumber || 0) + ':O' + (item.IndexNumber || 0) : item.Name;
+  var title = item.Type === 'Episode' ? (item.SeriesName || '') + ' · S' + (item.ParentIndexNumber || 0) + ':' + T('O') + (item.IndexNumber || 0) : item.Name;
   var node = h('<button class="f card' + (wide ? ' wide' : '') + '" data-key="' + (keyPrefix || '') + item.Id + '">' +
     '<div class="art"><i>' + esc(item.Name) + '</i>' + (img ? '<img src="' + esc(img) + '" alt="">' : '') +
-    (Lib.isNew(item, Date.now()) ? '<em>NOWE</em>' : '') +
+    (Lib.isNew(item, Date.now()) ? '<em>' + T('NOWE') + '</em>' : '') +
     (progress ? '<u><s style="width:' + progress + '%"></s></u>' : '') + '</div>' +
     '<span>' + esc(title) + '</span></button>');
   var pic = node.querySelector('img');
@@ -142,8 +142,8 @@ function row(parent, title, items, wide, prefix) {
 Screens.login = function (el, params) {
   var server = params.server && params.server.indexOf('://') > 0 ? params.server : null;
   el.innerHTML = '<div class="aurora"></div><div class="login">' + BRAND +
-    '<h1>' + (server ? 'Zaloguj się do Kinora' : 'Połącz z serwerem') + '</h1>' +
-    '<p class="muted">' + (server ? esc(server) : 'Wpisz sam adres, bez http i https') + '</p><form></form><p class="error"></p></div>';
+    '<h1>' + (server ? T('Zaloguj się do Kinora') : T('Połącz z serwerem')) + '</h1>' +
+    '<p class="muted">' + (server ? esc(server) : T('Wpisz sam adres, bez http i https')) + '</p><form></form><p class="error"></p></div>';
   var form = el.querySelector('form'), error = el.querySelector('.error'), busy = false;
   form.onsubmit = function (e) { e.preventDefault(); };
   function input(type, hint, value, first) {
@@ -153,33 +153,33 @@ Screens.login = function (el, params) {
   }
   function attempt(promise) {
     busy = true;
-    error.textContent = 'Łączenie…';
+    error.textContent = T('Łączenie…');
     promise.then(function () { busy = false; }, function (e) {
       busy = false;
-      error.textContent = e.status === 401 ? 'Błędna nazwa użytkownika lub hasło' : 'Nie można połączyć z serwerem';
+      error.textContent = e.status === 401 ? T('Błędna nazwa użytkownika lub hasło') : T('Nie można połączyć z serwerem');
     });
   }
   if (!server) {
-    var address = input('text', 'np. 192.168.1.10 lub filmy.mojadomena.pl', '', true);
+    var address = input('text', T('np. 192.168.1.10 lub filmy.mojadomena.pl'), '', true);
     var connect = function () {
       if (busy || !address.value.trim()) return;
       attempt(findServer(address.value).then(function (found) {
-        if (!found) { error.textContent = 'Pod tym adresem nie ma serwera Jellyfin'; return; }
+        if (!found) { error.textContent = T('Pod tym adresem nie ma serwera Jellyfin'); return; }
         App.stack[App.stack.length - 1].params = { server: found };
         render();
       }));
     };
     address.submit = connect;
-    add(form, btn('Dalej', connect, 'primary'));
+    add(form, btn(T('Dalej'), connect, 'primary'));
   } else {
-    var user = input('text', 'Nazwa użytkownika', params.user, true);
-    var password = input('password', 'Hasło');
+    var user = input('text', T('Nazwa użytkownika'), params.user, true);
+    var password = input('password', T('Hasło'));
     var remember = true;
     var check = add(form, btn('', function () {
       remember = !remember;
-      label(check, remember ? 'boxOn' : 'boxOff', 'Zapamiętaj mnie');
+      label(check, remember ? 'boxOn' : 'boxOff', T('Zapamiętaj mnie'));
     }));
-    label(check, 'boxOn', 'Zapamiętaj mnie');
+    label(check, 'boxOn', T('Zapamiętaj mnie'));
     var login = function () {
       if (busy || !user.value.trim()) return;
       attempt(new Jellyfin(server).login(user.value.trim(), password.value).then(function (p) {
@@ -190,8 +190,8 @@ Screens.login = function (el, params) {
     };
     password.submit = login;
     user.submit = function () { Nav.focus(password); };
-    add(form, btn('Zaloguj się', login, 'primary'));
-    add(form, btn('Zmień serwer', function () { App.stack[App.stack.length - 1].params = {}; render(); }));
+    add(form, btn(T('Zaloguj się'), login, 'primary'));
+    add(form, btn(T('Zmień serwer'), function () { App.stack[App.stack.length - 1].params = {}; render(); }));
   }
 };
 
@@ -215,7 +215,7 @@ function pinDialog(title, onEntered, onForgot) {
       var entered = digits;
       digits = '';
       var ok = onEntered(entered, close);
-      if (ok === false && modal.firstChild) { draw(); error.textContent = 'Błędny PIN'; }
+      if (ok === false && modal.firstChild) { draw(); error.textContent = T('Błędny PIN'); }
     }
   }
   '123456789 0⌫'.split('').forEach(function (c) {
@@ -223,7 +223,7 @@ function pinDialog(title, onEntered, onForgot) {
     var key = add(pad, btn(c, function () { if (c === '⌫') { digits = digits.slice(0, -1); draw(); } else press(c); }, 'key', c === '1'));
     if (c === '⌫') key.innerHTML = ICONS.erase;
   });
-  if (onForgot) add(modal.querySelector('.dialog'), btn('Nie pamiętam PIN-u', function () { close(); onForgot(); }));
+  if (onForgot) add(modal.querySelector('.dialog'), btn(T('Nie pamiętam PIN-u'), function () { close(); onForgot(); }));
   Modal.close = close;
   Modal.digit = press;
   draw();
@@ -238,7 +238,7 @@ function confirmDialog(title, text, yes, action) {
   function close() { modal.innerHTML = ''; Modal.close = null; if (before && document.body.contains(before)) Nav.focus(before); else Nav.first(); }
   var actions = modal.querySelector('.actions');
   add(actions, btn(yes, function () { close(); action(); }, 'primary'));
-  add(actions, btn('Anuluj', close, '', true));
+  add(actions, btn(T('Anuluj'), close, '', true));
   Modal.close = close;
   Nav.first();
 }
@@ -254,7 +254,7 @@ Screens.profiles = function (el, params) {
   var list = profiles();
   if (App.session && !list.some(function (p) { return p.userId === App.session.userId; })) list.push(App.session);
   if (!list.length) { App.stack = [{ name: 'login', params: {} }]; render(); return; }
-  el.innerHTML = '<div class="aurora"></div><div class="profiles">' + BRAND + '<h1>Kto ogląda?</h1><div class="who"></div><div class="actions"></div></div>';
+  el.innerHTML = '<div class="aurora"></div><div class="profiles">' + BRAND + '<h1>' + T('Kto ogląda?') + '</h1><div class="who"></div><div class="actions"></div></div>';
   var who = el.querySelector('.who');
   var managing = params.managing;
   list.forEach(function (p, i) {
@@ -265,19 +265,19 @@ Screens.profiles = function (el, params) {
     var go = function () { if (managing) drop(); else enter(p); };
     on(tile, function () {
       if (!p.pin) { go(); return; }
-      pinDialog('PIN profilu ' + p.userName, function (pin, close) {
+      pinDialog(T('PIN profilu {0}', p.userName), function (pin, close) {
         if (Lib.pinHash(p.userId, pin) !== p.pin) return false;
         close();
         go();
       }, function () {
-        confirmDialog('Nie pamiętam PIN-u', 'Usunąć profil ' + p.userName + ' z tego telewizora? Dodasz go ponownie, logując się hasłem.', 'Usuń profil', drop);
+        confirmDialog(T('Nie pamiętam PIN-u'), T('Usunąć profil {0} z tego telewizora? Dodasz go ponownie, logując się hasłem.', p.userName), T('Usuń profil'), drop);
       });
     });
   });
-  add(who, on(h('<button class="f person"><div class="face plus">+</div><span>Dodaj</span></button>'), function () {
+  add(who, on(h('<button class="f person"><div class="face plus">+</div><span>' + T('Dodaj') + '</span></button>'), function () {
     open('login', { server: list[list.length - 1].server });
   }));
-  add(el.querySelector('.actions'), btn(managing ? 'Gotowe' : 'Zarządzaj profilami', function () {
+  add(el.querySelector('.actions'), btn(managing ? T('Gotowe') : T('Zarządzaj profilami'), function () {
     App.stack[App.stack.length - 1].params = { managing: !managing };
     render();
   }));
@@ -298,7 +298,25 @@ Screens.home = function (el, params, state) {
     var hero = d.featured[state.hero || 0] || d.featured[0];
     if (hero) {
       var box = add(main, h('<div class="hero" data-top></div>'));
+      var timer = null;
+      // Baner sam się przesuwa; czeka, gdy gra zwiastun albo otwarty jest odtwarzacz.
+      var advance = function () {
+        if (!document.body.contains(box)) return;
+        if (HeroTrailer.node || document.querySelector('.player')) { schedule(); return; }
+        var focused = box.querySelector('.f.focus');
+        var key = focused && focused.getAttribute('data-key');
+        state.hero = (state.hero + 1) % d.featured.length;
+        paint(d.featured[state.hero]);
+        if (key) Nav.focus(box.querySelector('[data-key="' + key + '"]'));
+      };
+      var schedule = function () {
+        clearTimeout(timer);
+        // Dłużej niż 10 s do startu zwiastuna, żeby zdążył ruszyć.
+        if (d.featured.length > 1) timer = setTimeout(advance, window.HERO_DELAY || 16000);
+      };
       var paint = function (item) {
+        state.hero = d.featured.indexOf(item);
+        schedule();
         var logo = api.logo(item);
         var facts = (item.Genres || []).slice(0, 2).concat([item.ProductionYear, item.Type !== 'Series' && item.RunTimeTicks ? Lib.formatDuration(item.RunTimeTicks) : null]).filter(Boolean);
         box.innerHTML = '<img class="bg" src="' + esc(api.backdrop(item) || '') + '" alt=""><div class="fade"></div><div class="info">' +
@@ -309,9 +327,9 @@ Screens.home = function (el, params, state) {
         var play = add(actions, btn('', function () {
           open(item.Type === 'Series' ? 'detail' : 'player', { id: item.Id });
         }, 'primary', true));
-        label(play, 'play', 'Oglądaj teraz');
+        label(play, 'play', T('Oglądaj teraz'));
         play.setAttribute('data-key', 'hero');
-        add(actions, btn('Szczegóły', function () { open('detail', { id: item.Id }); })).setAttribute('data-key', 'hero-info');
+        add(actions, btn(T('Szczegóły'), function () { open('detail', { id: item.Id }); })).setAttribute('data-key', 'hero-info');
         if (d.featured.length > 1) add(actions, btn('›', function () {
           state.hero = (d.featured.indexOf(item) + 1) % d.featured.length;
           paint(d.featured[state.hero]);
@@ -326,10 +344,10 @@ Screens.home = function (el, params, state) {
         open('library', { id: v.Id, name: v.Name, type: v.CollectionType });
       }));
     });
-    row(main, 'Kontynuuj oglądanie', d.resume, true, 'resume-');
-    row(main, 'Ostatnio dodane', d.recent, false, 'recent-');
-    row(main, 'Następne odcinki', d.next, false, 'next-');
-    d.views.forEach(function (v, i) { row(main, 'Ostatnio dodane: ' + v.Name, d.byView[i], false, v.Id + '-'); });
+    row(main, T('Kontynuuj oglądanie'), d.resume, true, 'resume-');
+    row(main, T('Ostatnio dodane'), d.recent, false, 'recent-');
+    row(main, T('Następne odcinki'), d.next, false, 'next-');
+    d.views.forEach(function (v, i) { row(main, T('Ostatnio dodane: {0}', v.Name), d.byView[i], false, v.Id + '-'); });
     restoreFocus(state);
   });
 };
@@ -347,11 +365,11 @@ Screens.library = function (el, params, state) {
   var api = App.api, main = shell(el, 'library');
   state.sort = state.sort || 0;
   state.filter = state.filter || 0;
-  main.innerHTML = '<header data-top><h1>' + esc(params.name || 'Biblioteka') + '</h1><p class="muted count"></p><div class="actions libs"></div><div class="actions tools"></div></header><div class="grid"></div>';
+  main.innerHTML = '<header data-top><h1>' + esc(params.name || T('Biblioteka')) + '</h1><p class="muted count"></p><div class="actions libs"></div><div class="actions tools"></div></header><div class="grid"></div>';
   var grid = main.querySelector('.grid'), count = main.querySelector('.count');
   api.views().then(function (views) {
     var libs = main.querySelector('.libs');
-    [{ Id: null, Name: 'Wszystko' }].concat(views).forEach(function (v) {
+    [{ Id: null, Name: T('Wszystko') }].concat(views).forEach(function (v) {
       add(libs, btn(v.Name, function () {
         App.stack[App.stack.length - 1] = { name: 'library', params: { id: v.Id, name: v.Id ? v.Name : null, type: v.CollectionType } };
         render();
@@ -366,8 +384,8 @@ Screens.library = function (el, params, state) {
       fill(0);
     }, '', key === 'sort'));
   }
-  cycle('sort', SORTS.length, function () { return 'Sortuj: ' + SORTS[state.sort].label; });
-  cycle('filter', FILTERS.length, function () { return 'Filtr: ' + FILTERS[state.filter][0]; });
+  cycle('sort', SORTS.length, function () { return T('Sortuj: {0}', T(SORTS[state.sort].label)); });
+  cycle('filter', FILTERS.length, function () { return T('Filtr: {0}', T(FILTERS[state.filter][0])); });
   var request = 0;
   function fill(start) {
     var mine = ++request;
@@ -377,10 +395,10 @@ Screens.library = function (el, params, state) {
       var spinner = grid.querySelector('.spinner, .more');
       if (spinner) spinner.remove();
       var shown = start + r.Items.length;
-      count.textContent = r.TotalRecordCount + ' tytułów';
+      count.textContent = T('Tytuły: {0}', r.TotalRecordCount);
       r.Items.forEach(function (i) { add(grid, card(i)); });
-      if (!r.Items.length && !start) grid.innerHTML = '<p class="muted">Nic tu jeszcze nie ma</p>';
-      if (shown < r.TotalRecordCount) add(grid, btn('Pokaż więcej', function () {
+      if (!r.Items.length && !start) grid.innerHTML = '<p class="muted">' + T('Nic tu jeszcze nie ma') + '</p>';
+      if (shown < r.TotalRecordCount) add(grid, btn(T('Pokaż więcej'), function () {
         var last = grid.querySelectorAll('.card');
         Nav.focus(last[last.length - 1]);
         fill(shown);
@@ -393,18 +411,18 @@ Screens.library = function (el, params, state) {
 
 Screens.favorites = function (el, params, state) {
   var main = shell(el, 'favorites');
-  main.innerHTML = '<header data-top><h1>Moja lista</h1></header>';
+  main.innerHTML = '<header data-top><h1>' + T('Moja lista') + '</h1></header>';
   load(main, App.api.favorites(), function (items) {
     var grid = add(main, h('<div class="grid"></div>'));
     items.forEach(function (i) { add(grid, card(i)); });
-    if (!items.length) grid.innerHTML = '<p class="muted">Nic tu jeszcze nie ma</p>';
+    if (!items.length) grid.innerHTML = '<p class="muted">' + T('Nic tu jeszcze nie ma') + '</p>';
     restoreFocus(state);
   });
 };
 
 Screens.search = function (el, params, state) {
   var main = shell(el, 'search');
-  main.innerHTML = '<header data-top><h1>Szukaj</h1><input class="f search" data-first placeholder="Tytuł filmu, bajki lub serialu"></header><div class="grid"></div>';
+  main.innerHTML = '<header data-top><h1>' + T('Szukaj') + '</h1><input class="f search" data-first placeholder="' + T('Tytuł filmu, bajki lub serialu') + '"></header><div class="grid"></div>';
   var input = main.querySelector('input'), grid = main.querySelector('.grid');
   function run() {
     var term = input.value.trim();
@@ -412,7 +430,7 @@ Screens.search = function (el, params, state) {
     if (!term) { grid.innerHTML = ''; return; }
     App.api.search(term).then(function (items) {
       if (state.term !== term || !document.body.contains(grid)) return;
-      grid.innerHTML = items.length ? '' : '<p class="muted">Nic nie znaleziono</p>';
+      grid.innerHTML = items.length ? '' : '<p class="muted">' + T('Nic nie znaleziono') + '</p>';
       items.forEach(function (i) { add(grid, card(i)); });
       restoreFocus(state);
     }).catch(function (e) { failed(grid, e); });
@@ -435,12 +453,12 @@ Screens.detail = function (el, params, state) {
   });
   load(main, data, function (d) {
     var item = d.item, series = !!d.seasons;
-    var facts = [item.ProductionYear, series ? 'Sezony: ' + d.seasons.length : item.RunTimeTicks ? Lib.formatDuration(item.RunTimeTicks) : null]
+    var facts = [item.ProductionYear, series ? T('Sezony: {0}', d.seasons.length) : item.RunTimeTicks ? Lib.formatDuration(item.RunTimeTicks) : null]
       .concat((item.Genres || []).slice(0, 2)).filter(Boolean);
     var age = Lib.ageLabel(item.OfficialRating);
     var logo = api.logo(item);
     var head = add(main, h('<div class="hero" data-top><img class="bg" src="' + esc(api.backdrop(item) || '') + '" alt=""><div class="fade"></div><div class="info">' +
-      '<b class="kind">' + (series ? 'SERIAL' : 'FILM') + '</b>' +
+      '<b class="kind">' + (series ? T('SERIAL') : T('FILM')) + '</b>' +
       (logo ? '<img class="title-logo" src="' + esc(logo) + '" alt="">' : '<h1>' + esc(item.Name) + '</h1>') +
       '<p>' + esc(facts.join('  •  ')) + (age ? ' <span class="badge">' + esc(age) + '</span>' : '') +
       (item.CommunityRating ? ' <span class="badge">' + ICONS.star + ' ' + item.CommunityRating.toFixed(1) + '</span>' : '') + '</p>' +
@@ -450,11 +468,11 @@ Screens.detail = function (el, params, state) {
     var position = target && target.UserData ? target.UserData.PlaybackPositionTicks : 0;
     if (!series || target) {
       var playIt = add(actions, btn('', function () { open('player', { id: target.Id }); }, 'primary', true));
-      label(playIt, 'play', position ? 'Wznów od ' + Lib.formatTime(position / Lib.TICKS) : 'Oglądaj teraz').setAttribute('data-key', 'play');
-      if (position) label(add(actions, btn('', function () { open('player', { id: target.Id, fromStart: true }); })), 'restart', 'Od początku');
+      label(playIt, 'play', position ? T('Wznów od {0}', Lib.formatTime(position / Lib.TICKS)) : T('Oglądaj teraz')).setAttribute('data-key', 'play');
+      if (position) label(add(actions, btn('', function () { open('player', { id: target.Id, fromStart: true }); })), 'restart', T('Od początku'));
     }
     var favorite = !!(item.UserData && item.UserData.IsFavorite);
-    var favText = function () { fav.innerHTML = favorite ? ICONS.check + '<span>Na mojej liście</span>' : '<span>+ Moja lista</span>'; };
+    var favText = function () { fav.innerHTML = favorite ? ICONS.check + '<span>' + T('Na mojej liście') + '</span>' : '<span>' + T('+ Moja lista') + '</span>'; };
     var fav = add(actions, btn('', function () {
       favorite = !favorite;
       favText();
@@ -492,8 +510,8 @@ Screens.detail = function (el, params, state) {
       show(d.seasons.filter(function (s) { return s.Id === wanted; })[0] || d.seasons[0]);
     }
     var people = (item.People || []).filter(function (p) { return p.Type === 'Actor'; }).slice(0, 8);
-    if (people.length) add(main, h('<p class="cast muted">Obsada: ' + esc(people.map(function (p) { return p.Name; }).join(', ')) + '</p>'));
-    api.similar(item.Id).then(function (items) { if (document.body.contains(main)) row(main, 'Podobne', items, false, 'similar-'); }).catch(function () {});
+    if (people.length) add(main, h('<p class="cast muted">' + esc(T('Obsada: {0}', people.map(function (p) { return p.Name; }).join(', '))) + '</p>'));
+    api.similar(item.Id).then(function (items) { if (document.body.contains(main)) row(main, T('Podobne'), items, false, 'similar-'); }).catch(function () {});
     restoreFocus(state);
   });
 };
@@ -501,7 +519,7 @@ Screens.detail = function (el, params, state) {
 // ---------- ustawienia ----------
 Screens.settings = function (el) {
   var main = shell(el, 'settings');
-  main.innerHTML = '<header data-top><h1>Ustawienia</h1></header><div class="settings"></div>';
+  main.innerHTML = '<header data-top><h1>' + T('Ustawienia') + '</h1></header><div class="settings"></div>';
   var box = main.querySelector('.settings');
   var p = App.profile;
   function item(title, hint, fn) {
@@ -510,7 +528,7 @@ Screens.settings = function (el) {
     b.lastChild.textContent = hint;
     return b;
   }
-  item('Konto i profile', p.userName + '  •  przełącz, dodaj lub usuń profil', function () { reset('profiles'); }).setAttribute('data-first', '');
+  item(T('Konto i profile'), T('{0}  •  przełącz, dodaj lub usuń profil', p.userName), function () { reset('profiles'); }).setAttribute('data-first', '');
 
   var stored = profiles().some(function (x) { return x.userId === p.userId && x.server === p.server; });
   if (stored) {
@@ -527,19 +545,19 @@ Screens.settings = function (el) {
       });
     };
     var fresh = function () {
-      pinDialog('Nowy PIN (4 cyfry)', function (first, close) {
+      pinDialog(T('Nowy PIN (4 cyfry)'), function (first, close) {
         close();
-        pinDialog('Powtórz nowy PIN', function (second, closeAgain) {
+        pinDialog(T('Powtórz nowy PIN'), function (second, closeAgain) {
           if (first !== second) return false;
           closeAgain();
           setPin(Lib.pinHash(p.userId, first));
         });
       });
     };
-    item(p.pin ? 'Zmień PIN' : 'Ustaw PIN profilu', p.pin ? 'Włączony' : 'Dla dziecka załóż w Jellyfin osobnego użytkownika tylko z bajkami, a swój profil zabezpiecz PIN-em', function () {
-      if (p.pin) ask('Obecny PIN', fresh); else fresh();
+    item(p.pin ? T('Zmień PIN') : T('Ustaw PIN profilu'), p.pin ? T('Włączony') : T('Dla dziecka załóż w Jellyfin osobnego użytkownika tylko z bajkami, a swój profil zabezpiecz PIN-em'), function () {
+      if (p.pin) ask(T('Obecny PIN'), fresh); else fresh();
     });
-    if (p.pin) item('Usuń PIN', '', function () { ask('Obecny PIN', function () { setPin(null); }); });
+    if (p.pin) item(T('Usuń PIN'), '', function () { ask(T('Obecny PIN'), function () { setPin(null); }); });
   }
   var s = settings();
   function choice(title, key, options) {
@@ -550,9 +568,20 @@ Screens.settings = function (el) {
       b.lastChild.textContent = options[index()][1];
     });
   }
-  choice('Preferowany dźwięk', 'audio', [['', 'Jak w pliku'], ['pl', 'Polski'], ['en', 'Angielski']]);
-  choice('Preferowane napisy', 'subtitles', [['', 'Wyłączone'], ['pl', 'Polski'], ['en', 'Angielski']]);
-  choice('Następny odcinek', 'autoplay', [[true, 'Włączaj automatycznie'], [false, 'Nie włączaj']]);
-  choice('Zwiastun na banerze', 'trailers', [['sound', 'Z dźwiękiem, po 10 s'], ['muted', 'Bez dźwięku, po 10 s'], ['off', 'Wyłączony']]);
-  item('O aplikacji', 'Kinora ' + (window.APP_VERSION || '') + ' dla Samsung TV  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
+  var language = item(T('Język aplikacji'), { '': T('Jak w telewizorze'), pl: 'Polski', en: 'English', de: 'Deutsch' }[s.language] || T('Jak w telewizorze'), function () {
+    var order = [''].concat(LANGUAGES);
+    s.language = order[(order.indexOf(s.language) + 1) % order.length];
+    store.set('settings', s);
+    App.memory = {};
+    render();
+    Nav.focus(document.querySelector('#app [data-key="language"]'));
+  });
+  language.setAttribute('data-key', 'language');
+  var spoken = [['pl', T('Polski')], ['en', T('Angielski')], ['de', T('Niemiecki')]];
+  choice(T('Preferowany dźwięk'), 'audio', [['', T('Jak w pliku')]].concat(spoken));
+  choice(T('Preferowane napisy'), 'subtitles', [['', T('Wyłączone')]].concat(spoken));
+  choice(T('Następny odcinek'), 'autoplay', [[true, T('Włączaj automatycznie')], [false, T('Nie włączaj')]]);
+  choice(T('Transkodowanie'), 'transcode', [['auto', T('Tylko gdy trzeba')], ['off', T('Nigdy')]]);
+  choice(T('Zwiastun na banerze'), 'trailers', [['sound', T('Z dźwiękiem, po 10 s')], ['muted', T('Bez dźwięku, po 10 s')], ['off', T('Wyłączony')]]);
+  item(T('O aplikacji'), T('Kinora {0} dla telewizora', window.APP_VERSION || '') + ' ' + tvName() + '  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
 };

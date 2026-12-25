@@ -1,0 +1,14 @@
+{
+  "name": "kinora-webos",
+  "private": true,
+  "scripts": { "build": "node build.js" },
+  "devDependencies": {
+    "@babel/core": "7.29.0",
+    "@babel/preset-env": "7.29.0",
+    "@webos-tools/cli": "3.2.6",
+    "autoprefixer": "10.4.21",
+    "core-js-bundle": "3.45.1",
+    "postcss": "8.5.6",
+    "whatwg-fetch": "3.6.20"
+  }
+}

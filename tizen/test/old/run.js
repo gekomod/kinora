@@ -51,7 +51,7 @@ const page = {
   const shots = path.resolve(process.env.SHOTS || 'screens-old');
   fs.mkdirSync(shots, { recursive: true });
   const electron = spawn(process.env.ELECTRON, ['--no-sandbox', '--disable-gpu', path.join(__dirname, 'main.js')], {
-    stdio: 'ignore', env: Object.assign({}, process.env, { APP_INDEX: path.resolve(__dirname, '..', '..', 'index.html') }),
+    stdio: 'ignore', env: Object.assign({}, process.env, { LANG: 'pl_PL.UTF-8', LANGUAGE: 'pl', APP_INDEX: path.resolve(__dirname, '..', '..', 'index.html') }),
   });
   try {
     for (let i = 0; ; i++) {

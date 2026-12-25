@@ -6,6 +6,9 @@ var store = {
   set: function (key, value) { try { localStorage.setItem('kinora.' + key, JSON.stringify(value)); } catch (e) { /* brak miejsca */ } }
 };
 
+// Ten sam kod działa na Samsungu (Tizen) i LG (webOS).
+function tvName() { return window.PalmSystem ? 'LG TV' : 'Samsung TV'; }
+
 function deviceId(userName) {
   var id = store.get('installId');
   if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store.set('installId', id); }
@@ -30,7 +33,7 @@ Jellyfin.prototype.url = function (path, query) {
 
 Jellyfin.prototype.request = function (method, path, query, body) {
   var headers = {
-    Authorization: 'MediaBrowser Client="Kinora", Device="Samsung TV", DeviceId="' + deviceId(this.userName) +
+    Authorization: 'MediaBrowser Client="Kinora", Device="' + tvName() + '", DeviceId="' + deviceId(this.userName) +
       '", Version="' + (window.APP_VERSION || '0.1') + '"' + (this.token ? ', Token="' + this.token + '"' : '')
   };
   if (body) headers['Content-Type'] = 'application/json';
@@ -94,14 +97,38 @@ Jellyfin.prototype.nextEpisode = function (seriesId) {
 };
 Jellyfin.prototype.similar = function (id) { return this.items('Items/' + id + '/Similar', { limit: 12 }); };
 Jellyfin.prototype.setFavorite = function (id, on) { return this.request(on ? 'POST' : 'DELETE', 'UserFavoriteItems/' + id, { userId: this.userId }); };
-Jellyfin.prototype.report = function (kind, itemId, sourceId, seconds, paused) {
+Jellyfin.prototype.report = function (kind, itemId, sourceId, seconds, paused, session) {
   var path = { start: 'Sessions/Playing', progress: 'Sessions/Playing/Progress', stop: 'Sessions/Playing/Stopped' }[kind];
   return this.request('POST', path, null, {
     ItemId: itemId, MediaSourceId: sourceId, PositionTicks: Math.round(seconds * Lib.TICKS), IsPaused: paused,
-    PlayMethod: 'DirectPlay', CanSeek: true
+    PlayMethod: session ? 'Transcode' : 'DirectPlay', PlaySessionId: session || undefined, CanSeek: true
   });
 };
-// Zawsze oryginalny plik: static=true wyłącza przetwarzanie po stronie serwera.
+// Strumień HLS przygotowany przez serwer. copyHevc: obraz może zostać bez zmian, przerabiany jest tylko dźwięk.
+Jellyfin.prototype.transcode = function (itemId, sourceId, audioIndex, copyHevc) {
+  var server = this.server;
+  return this.request('POST', 'Items/' + itemId + '/PlaybackInfo', { userId: this.userId }, {
+    UserId: this.userId, MediaSourceId: sourceId, AudioStreamIndex: audioIndex, MaxStreamingBitrate: 80000000,
+    EnableDirectPlay: false, EnableDirectStream: false, EnableTranscoding: true,
+    AllowVideoStreamCopy: true, AllowAudioStreamCopy: true, AutoOpenLiveStream: true,
+    DeviceProfile: {
+      MaxStreamingBitrate: 80000000,
+      TranscodingProfiles: [{
+        Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming', VideoCodec: copyHevc ? 'h264,hevc' : 'h264',
+        AudioCodec: 'aac,ac3', MaxAudioChannels: '6', BreakOnNonKeyFrames: true
+      }],
+      SubtitleProfiles: [{ Format: 'vtt', Method: 'External' }]
+    }
+  }).then(function (r) {
+    var source = r && r.MediaSources && r.MediaSources[0];
+    if (!source || !source.TranscodingUrl) throw new Error('transcoding refused');
+    return { url: server + source.TranscodingUrl, session: r.PlaySessionId };
+  });
+};
+Jellyfin.prototype.stopTranscode = function (session) {
+  return this.request('DELETE', 'Videos/ActiveEncodings', { deviceId: deviceId(this.userName), playSessionId: session });
+};
+// Najpierw zawsze oryginalny plik: static=true wyłącza przetwarzanie po stronie serwera.
 Jellyfin.prototype.streamUrl = function (itemId, sourceId) {
   return this.url('Videos/' + itemId + '/stream', { static: true, mediaSourceId: sourceId, ApiKey: this.token });
 };

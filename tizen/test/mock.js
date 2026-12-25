@@ -27,6 +27,8 @@ const episodes = ['Niespodziewane moce', 'Pierwsza misja', 'Rośnie zagrożenie'
 const all = [...movies, series, ...episodes];
 const list = (Items) => ({ Items, TotalRecordCount: Items.length });
 const reports = [];
+// Udawane kłopoty: telewizor nie czyta oryginału albo film ma DTS. asked: o co poproszono serwer.
+const trouble = { broken: false, dts: false, asked: [], stopped: 0 };
 
 function start(port, video) {
   return new Promise((resolve) => {
@@ -45,10 +47,17 @@ function start(port, video) {
       if (p === 'fake-trailer.html') { res.setHeader('Content-Type', 'text/html'); return res.end('<script>parent.postMessage("kinora:playing","*")</script>'); }
       if (p.includes('/Images/')) { res.setHeader('Content-Type', 'image/png'); const n = (p.charCodeAt(7) * 37) % 100; return res.end(png(30 + n, 100 + n / 2, 120)); }
       if (p.endsWith('.vtt')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są napisy testowe');
+      if ((m = /^Items\/(\w+)\/PlaybackInfo$/.exec(p))) {
+        let body = '';
+        req.on('data', (d) => (body += d));
+        return req.on('end', () => { trouble.asked.push(JSON.parse(body)); send({ PlaySessionId: 'p1', MediaSources: [{ TranscodingUrl: '/Videos/' + m[1] + '/stream?transcoded=1' }] }); });
+      }
+      if (p === 'Videos/ActiveEncodings') { trouble.stopped++; res.statusCode = 204; return res.end(); }
+      if (p.endsWith('/stream') && trouble.broken && !q.get('transcoded')) { res.statusCode = 404; return res.end(); }
       if (p.endsWith('/stream')) {
         const size = fs.statSync(video).size, range = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
         const from = range ? +range[1] : 0, to = range && range[2] ? +range[2] : size - 1;
-        res.writeHead(range ? 206 : 200, { 'Content-Type': video.endsWith('.webm') ? 'video/webm' : 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1, ...(range && { 'Content-Range': `bytes ${from}-${to}/${size}` }) });
+        res.writeHead(range ? 206 : 200, { 'Content-Type': video.endsWith('.webm') ? 'video/webm' : 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'Content-Length': to - from + 1, ...(range && { 'Content-Range': `bytes ${from}-${to}/${size}` }) });
         return fs.createReadStream(video, { start: from, end: to }).pipe(res);
       }
       if (p === 'System/Info/Public') return send({ Id: 'mock', Version: '10' });
@@ -72,12 +81,16 @@ function start(port, video) {
       if (p === 'Shows/s1/Seasons') return send(list([{ Id: 'z1', Name: 'Sezon 1' }]));
       if (p === 'Shows/s1/Episodes') return send(list(episodes));
       if ((m = /^Items\/(\w+)\/Similar$/.exec(p))) return send(list(movies.slice(1, 6)));
-      if ((m = /^Items\/(\w+)$/.exec(p))) return send(all.find((i) => i.Id === m[1]));
+      if ((m = /^Items\/(\w+)$/.exec(p))) {
+        const item = all.find((i) => i.Id === m[1]);
+        if (!trouble.dts) return send(item);
+        return send({ ...item, MediaSources: [{ Id: 'src', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Codec: 'dts', Language: 'pol', DisplayTitle: 'Polski DTS' }] }] });
+      }
       if (p.startsWith('UserFavoriteItems/')) return send({});
       res.statusCode = 404;
       res.end();
     });
-    server.listen(port, () => resolve({ server, reports }));
+    server.listen(port, () => resolve({ server, reports, trouble }));
   });
 }
 module.exports = { start };

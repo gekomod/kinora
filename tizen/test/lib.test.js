@@ -39,3 +39,8 @@ test('trailer link and search result', () => {
   assert.strictEqual(Lib.pickTrailer(page, ['Mały Żagiel']), 'ccccccccccc');
   assert.strictEqual(Lib.pickTrailer(page, ['Księżycowy Pociąg']), null);
 });
+
+test('audio that a Samsung TV cannot play', () => {
+  for (const codec of ['dts', 'DTS', 'truehd', 'mlp']) assert.ok(Lib.needsAudioTranscode(codec), codec);
+  for (const codec of ['aac', 'ac3', 'eac3', 'mp3', 'flac', undefined]) assert.ok(!Lib.needsAudioTranscode(codec), String(codec));
+});

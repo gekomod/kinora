@@ -8,6 +8,7 @@
   } catch (e) { /* przeglądarka */ }
 
   function exit() {
+    if (window.PalmSystem) { window.close(); return; } // LG webOS
     try { window.tizen.application.getCurrentApplication().exit(); } catch (e) { /* przeglądarka */ }
   }
   // Każda zmiana ekranu zamyka odtwarzacz.
@@ -16,7 +17,8 @@
   Nav.changed = HeroTrailer.update;
 
   document.addEventListener('keydown', function (e) {
-    var code = e.keyCode;
+    // Na pilocie LG „Wstecz” ma inny kod niż na Samsungu.
+    var code = e.keyCode === KEYS.LG_BACK ? KEYS.BACK : e.keyCode;
     var current = Nav.current;
     var typing = current && current.tagName === 'INPUT' && document.activeElement === current;
 
