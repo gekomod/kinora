@@ -1,5 +1,7 @@
 package pl.kinora.data
 
+import java.time.Duration
+import java.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -54,6 +56,8 @@ data class Item(
     @SerialName("People") val people: List<Person> = emptyList(),
     @SerialName("OriginalTitle") val originalTitle: String? = null,
     @SerialName("RemoteTrailers") val remoteTrailers: List<RemoteTrailer> = emptyList(),
+    @SerialName("DateCreated") val dateCreated: String? = null,
+    @SerialName("DateLastMediaAdded") val lastMediaAdded: String? = null,
     @SerialName("MediaSources") val mediaSources: List<MediaSource> = emptyList(),
 ) {
     val resumeTicks: Long get() = userData?.positionTicks ?: 0
@@ -144,6 +148,18 @@ fun Item.watchedPercent(): Int? {
     if (run <= 0 || resumeTicks <= 0) return null
     return (resumeTicks * 100 / run).toInt().coerceIn(1, 99)
 }
+
+const val NEW_DAYS = 14L
+
+/** Dodane w ostatnich dwóch tygodniach (serial: nowe odcinki) i jeszcze nieobejrzane. */
+fun Item.isNew(now: Instant = Instant.now()): Boolean {
+    if (userData?.played == true || resumeTicks > 0) return false
+    val added = (lastMediaAdded ?: dateCreated)?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return false
+    return Duration.between(added, now).toDays() < NEW_DAYS
+}
+
+/** Następny odcinek w sezonie albo null po ostatnim. */
+fun List<Item>.after(id: String): Item? = indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { getOrNull(it + 1) }
 
 const val TICKS_PER_SECOND = 10_000_000L
 

@@ -148,6 +148,7 @@ private fun Art(api: Jellyfin, item: Item, modifier: Modifier) {
                 Icon(Icons.Rounded.Check, stringResource(R.string.watched), Modifier.size(16.dp))
             }
         }
+        NewBadge(item, Modifier.align(Alignment.TopStart).padding(start = 6.dp))
         item.watchedPercent()?.let { percent ->
             Row(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0xAA000000)).padding(8.dp, 5.dp),

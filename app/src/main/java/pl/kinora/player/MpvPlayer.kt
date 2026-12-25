@@ -22,6 +22,7 @@ class MpvPlayer(
     authorization: String,
     startSeconds: Double,
     private val subtitles: List<Pair<String, String>>,
+    preferences: Map<String, String> = emptyMap(),
 ) : SurfaceHolder.Callback, MPVLib.EventObserver {
     var position by mutableStateOf(startSeconds)
         private set
@@ -66,7 +67,7 @@ class MpvPlayer(
             "idle" to "yes",
             "force-window" to "no",
             "start" to startSeconds.toString(),
-        ).forEach { (k, v) -> mpv.setOptionString(k, v) }
+        ).plus(preferences).forEach { (k, v) -> mpv.setOptionString(k, v) }
         mpv.init()
         // Logi mpv mogłyby zawierać adresy i nagłówki.
         mpv.requestLogMessages("no")

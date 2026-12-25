@@ -118,14 +118,14 @@ class Jellyfin(
     }
 
     suspend fun suggestions(): List<Item> = get<ItemList>(
-        url("Items/Suggestions", "userId" to userId, "type" to "Movie,Series", "limit" to 20),
+        url("Items/Suggestions", "userId" to userId, "type" to "Movie,Series", "limit" to 20, "fields" to DATES),
     ).items
 
     /** Pozycje na baner: losowe filmy i seriale, które mają tło. */
     suspend fun featured(): List<Item> = get<ItemList>(
         url(
             "Items", "userId" to userId, "recursive" to true, "includeItemTypes" to "Movie,Series",
-            "sortBy" to "Random", "imageTypes" to "Backdrop", "fields" to "Overview,Genres", "limit" to 6,
+            "sortBy" to "Random", "imageTypes" to "Backdrop", "fields" to "Overview,Genres,RemoteTrailers,OriginalTitle", "limit" to 6,
         ),
     ).items
 
@@ -160,8 +160,8 @@ class Jellyfin(
 
     suspend fun nextUp(): List<Item> = get<ItemList>(url("Shows/NextUp", "userId" to userId, "limit" to 20)).items
 
-    suspend fun latest(parentId: String): List<Item> =
-        get(url("Items/Latest", "userId" to userId, "parentId" to parentId, "limit" to 20))
+    suspend fun latest(parentId: String? = null): List<Item> =
+        get(url("Items/Latest", "userId" to userId, "parentId" to parentId, "limit" to 20, "fields" to DATES))
 
     /**
      * Przeglądanie biblioteki. Bez [parentId] to wszystkie filmy i seriale.
@@ -188,7 +188,7 @@ class Jellyfin(
             url(
                 "Items", "userId" to userId, "parentId" to parentId, "sortBy" to sort.by, "sortOrder" to sort.order,
                 "recursive" to type?.let { true }, "includeItemTypes" to type, "filters" to filter.api,
-                "searchTerm" to search.trim().ifEmpty { null }, "startIndex" to start, "limit" to limit,
+                "searchTerm" to search.trim().ifEmpty { null }, "startIndex" to start, "limit" to limit, "fields" to DATES,
             ),
         )
     }
@@ -262,6 +262,8 @@ class Jellyfin(
     }
 
     companion object {
+        private const val DATES = "DateCreated,DateLastMediaAdded"
+
         val defaultClient = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)

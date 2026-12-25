@@ -131,6 +131,23 @@ class JellyfinTest {
         assertNull(Trailers.pick(page, listOf("")))
     }
 
+    @Test fun newBadgeForRecentUnwatched() {
+        val now = java.time.Instant.parse("2026-12-25T12:00:00Z")
+        val fresh = Item(id = "i", dateCreated = "2026-12-20T10:00:00.0000000Z")
+        assertTrue(fresh.isNew(now))
+        assertTrue(!fresh.copy(userData = UserData(played = true)).isNew(now))
+        assertTrue(!fresh.copy(dateCreated = "2026-11-01T10:00:00Z").isNew(now))
+        assertTrue(fresh.copy(dateCreated = "2020-01-01T00:00:00Z", lastMediaAdded = "2026-12-24T00:00:00Z").isNew(now))
+        assertTrue(!Item(id = "x").isNew(now))
+    }
+
+    @Test fun nextEpisodeInSeason() {
+        val season = listOf(Item(id = "1"), Item(id = "2"))
+        assertEquals("2", season.after("1")?.id)
+        assertNull(season.after("2"))
+        assertNull(season.after("?"))
+    }
+
     @Test fun timeFormat() {
         assertEquals("1:05", formatTime(65))
         assertEquals("1:01:01", formatTime(3661))

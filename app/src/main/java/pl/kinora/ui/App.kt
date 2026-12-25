@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,7 @@ sealed interface Screen {
     data object Discover : Screen
     data object Libraries : Screen
     data object Favorites : Screen
+    data object Settings : Screen
     data class Library(
         val id: String?,
         val name: String,
@@ -119,7 +121,12 @@ fun KinoraApp() {
                         nav.reset(Screen.Profiles)
                     }
                     api == null -> Unit
-                    screen is Screen.Player -> PlayerScreen(api, screen.itemId, screen.fromStart, onExit = nav::back)
+                    screen is Screen.Player -> key(screen.itemId) {
+                        PlayerScreen(api, screen.itemId, screen.fromStart, onExit = nav::back) { next ->
+                            nav.back()
+                            nav.open(Screen.Player(next, true))
+                        }
+                    }
                     screen is Screen.Trailer -> TrailerScreen(screen.videoId, onExit = nav::back)
                     screen is Screen.Detail -> DetailScreen(api, nav, screen.id, expired)
                     else -> Shell(screen, nav) {
@@ -128,6 +135,7 @@ fun KinoraApp() {
                             Screen.Discover -> DiscoverScreen(api, nav, expired)
                             Screen.Libraries -> LibraryScreen(api, nav, profile!!, cache, null, expired)
                             Screen.Favorites -> FavoritesScreen(api, nav, expired)
+                            Screen.Settings -> SettingsScreen(nav, profile!!)
                             is Screen.Library -> LibraryScreen(api, nav, profile!!, cache, screen, expired)
                             else -> Unit
                         }
@@ -146,14 +154,14 @@ private val tabs = listOf(
     Tab(Screen.Home, R.string.start, Icons.Rounded.Home),
     Tab(Screen.Discover, R.string.discover, Icons.Outlined.Explore),
     Tab(Screen.Libraries, R.string.library, Icons.Outlined.VideoLibrary),
-    Tab(Screen.Profiles, R.string.profile, Icons.Outlined.Person),
+    Tab(Screen.Settings, R.string.settings, Icons.Outlined.Settings),
 )
 
 @Composable
 private fun NavItem(tab: Tab, selected: Boolean, nav: Navigator, modifier: Modifier = Modifier) {
     Column(
         modifier.tvFocus().clip(Card)
-            .clickable { if (tab.screen == Screen.Profiles) nav.reset(Screen.Profiles) else nav.tab(tab.screen) }
+            .clickable { nav.tab(tab.screen) }
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

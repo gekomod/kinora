@@ -85,4 +85,25 @@
     <string name="mark_unwatched">Oznacz jako nieobejrzane</string>
     <string name="about_series">O serialu</string>
     <string name="options">Opcje</string>
+    <string name="new_badge">NOWE</string>
+    <string name="recently_added">Ostatnio dodane</string>
+    <string name="settings">Ustawienia</string>
+    <string name="set_account">Konto i profile</string>
+    <string name="set_account_hint">Przełącz, dodaj lub usuń profil</string>
+    <string name="set_playback">Odtwarzanie</string>
+    <string name="set_playback_hint">Dźwięk, napisy, następny odcinek</string>
+    <string name="set_language">Język</string>
+    <string name="set_language_hint">Język aplikacji</string>
+    <string name="set_about">O aplikacji</string>
+    <string name="audio_language">Preferowany dźwięk</string>
+    <string name="subtitle_language">Preferowane napisy</string>
+    <string name="lang_default">Jak w pliku</string>
+    <string name="lang_pl">Polski</string>
+    <string name="lang_en">Angielski</string>
+    <string name="lang_system">Systemowy</string>
+    <string name="subs_off">Wyłączone</string>
+    <string name="autoplay">Automatycznie włączaj następny odcinek</string>
+    <string name="fill_screen">Wypełniaj ekran (przycina obraz)</string>
+    <string name="version">Wersja %1$s</string>
+    <string name="releases">Sprawdź nową wersję</string>
 </resources>

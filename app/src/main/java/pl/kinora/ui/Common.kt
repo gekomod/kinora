@@ -48,6 +48,7 @@ import pl.kinora.data.HttpError
 import pl.kinora.data.Item
 import pl.kinora.data.Jellyfin
 import pl.kinora.data.formatDuration
+import pl.kinora.data.isNew
 
 @Composable
 fun <T> Load(key: Any, load: suspend () -> T, onExpired: () -> Unit, content: @Composable (T) -> Unit) {
@@ -80,6 +81,16 @@ fun <T> Load(key: Any, load: suspend () -> T, onExpired: () -> Unit, content: @C
 }
 
 @Composable
+fun NewBadge(item: Item, modifier: Modifier) {
+    if (!item.isNew()) return
+    Text(
+        stringResource(R.string.new_badge),
+        modifier.padding(top = 5.dp).clip(Pill).background(Color(0xFFD9822B)).padding(horizontal = 8.dp, vertical = 1.dp),
+        fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color.White,
+    )
+}
+
+@Composable
 private fun Progress(item: Item, modifier: Modifier) {
     val run = item.runTimeTicks ?: 0
     if (item.resumeTicks <= 0 || run <= 0) return
@@ -98,6 +109,7 @@ fun PosterCard(api: Jellyfin, item: Item, modifier: Modifier = Modifier, width: 
             Text(item.name, Modifier.align(Alignment.Center).padding(8.dp), textAlign = TextAlign.Center)
             AsyncImage(api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Progress(item, Modifier.align(Alignment.BottomStart).padding(8.dp))
+            NewBadge(item, Modifier.align(Alignment.TopCenter))
         }
         Text(item.label, Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Muted)
     }
@@ -113,33 +125,38 @@ fun Tile(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
         Text(item.name, Modifier.align(Alignment.Center).padding(6.dp), textAlign = TextAlign.Center, fontSize = 11.sp)
         AsyncImage(api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Progress(item, Modifier.align(Alignment.BottomStart).padding(6.dp))
+        NewBadge(item, Modifier.align(Alignment.TopCenter))
     }
 }
 
-/** Szeroki kafel „Kontynuuj oglądanie”. */
+/** Baner „Kontynuuj oglądanie”. */
 @Composable
-fun WideCard(api: Jellyfin, item: Item, width: Dp = 240.dp, onClick: () -> Unit) {
+fun ResumeBanner(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
     Box(
-        Modifier.width(width).aspectRatio(1.85f).tvFocus().clip(Card).background(Panel).border(1.dp, Line, Card)
+        Modifier.width(width).height(160.dp).tvFocus().clip(Card).background(Panel).border(1.dp, Line, Card)
             .clickable(onClick = onClick),
     ) {
         AsyncImage(api.backdrop(item) ?: api.poster(item), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE0B1217)))))
-        Box(
-            Modifier.align(Alignment.TopEnd).padding(10.dp).size(32.dp).border(1.5.dp, Color.White, CircleShape)
-                .clip(CircleShape).background(Color(0x66000000)),
-            Alignment.Center,
-        ) { Icon(Icons.Rounded.PlayArrow, null, tint = Color.White) }
-        Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
-            Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Progress(item, Modifier.padding(vertical = 5.dp))
-            Text(
-                listOfNotNull(
-                    item.resumeTicks.takeIf { it > 0 }?.let(::formatDuration),
-                    item.runTimeTicks?.let(::formatDuration),
-                ).joinToString(" / "),
-                fontSize = 11.sp, color = Muted,
-            )
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xEE0B1217), Color(0x660B1217), Color.Transparent))))
+        Column(Modifier.fillMaxSize().padding(18.dp), Arrangement.SpaceBetween) {
+            Text(stringResource(R.string.resume), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Box(
+                Modifier.size(38.dp).border(1.5.dp, Color.White, CircleShape).clip(CircleShape).background(Color(0x66000000)),
+                Alignment.Center,
+            ) { Icon(Icons.Rounded.PlayArrow, null, tint = Color.White) }
+            Column(Modifier.fillMaxWidth(0.8f)) {
+                Progress(item, Modifier.padding(bottom = 6.dp))
+                Text(
+                    listOfNotNull(
+                        item.label,
+                        listOfNotNull(
+                            item.resumeTicks.takeIf { it > 0 }?.let(::formatDuration),
+                            item.runTimeTicks?.let(::formatDuration),
+                        ).joinToString(" / "),
+                    ).joinToString("  •  "),
+                    fontSize = 11.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -83,7 +84,7 @@ class ScreensTest {
         waitTag("home")
         app.mainClock.advanceTimeBy(1_000)
         shot("4-start")
-        app.onNodeWithText(text(R.string.details)).performClick()
+        app.onAllNodesWithContentDescription(text(R.string.details)).onFirst().performClick()
         app.mainClock.autoAdvance = true
         waitTag("detail")
         shot("5-szczegoly")
@@ -142,5 +143,10 @@ class ScreensTest {
         shot("13-serial")
         app.onNodeWithTag("detail").performScrollToNode(hasText(text(R.string.user_rating)))
         shot("14-serial-dol")
+        app.onNodeWithContentDescription(text(R.string.back)).performClick()
+        waitTag("library")
+        app.onNodeWithText(text(R.string.settings)).performClick()
+        waitText(text(R.string.set_playback))
+        shot("15-ustawienia")
     }
 }

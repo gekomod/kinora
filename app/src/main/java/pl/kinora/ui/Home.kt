@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -52,16 +53,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import java.util.Calendar
+import java.util.Locale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import pl.kinora.R
+import pl.kinora.data.Trailers
+import pl.kinora.data.formatDuration
 import pl.kinora.data.Filter
 import pl.kinora.data.Sort
 import pl.kinora.data.Item
@@ -71,6 +76,7 @@ import pl.kinora.data.Profile
 private class Shelf(val title: String, val items: List<Item>, val more: Screen? = null)
 private class HomeData(
     val views: List<Item>,
+    val recent: List<Item>,
     val featured: List<Item>,
     val resume: List<Item>,
     val shelves: List<Shelf>,
@@ -107,14 +113,27 @@ private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator) {
                     } else {
                         Text(item.name, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Text((item.genres.take(2) + listOfNotNull(item.year?.toString())).joinToString("  •  "), fontSize = 13.sp, color = Muted)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val facts = item.genres.take(2) + listOfNotNull(
+                        item.year?.toString(),
+                        item.runTimeTicks?.takeIf { item.type != "Series" }?.let(::formatDuration),
+                    )
+                    Text(facts.joinToString("  •  "), fontSize = 13.sp, color = Muted)
+                    var trailer by remember(item.id) { mutableStateOf<String?>(null) }
+                    val language = Locale.getDefault().language
+                    LaunchedEffect(item.id) { trailer = Trailers.find(item, language) }
+                    Row(
+                        Modifier.onFocusChanged { focused = it.hasFocus },
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         FocusButton(stringResource(R.string.watch_now), Modifier.initialFocus(page == 0), icon = Icons.Rounded.PlayArrow) {
                             if (item.isPlayable) nav.open(Screen.Player(item.id, false)) else nav.open(Screen.Detail(item.id))
                         }
-                        FocusButton(stringResource(R.string.details), Modifier.onFocusChanged { focused = it.hasFocus }, primary = false, icon = Icons.Outlined.Info) {
-                            nav.open(Screen.Detail(item.id))
+                        trailer?.let { video ->
+                            FocusButton(stringResource(R.string.trailer), primary = false, icon = Icons.Outlined.PlayCircle) {
+                                nav.open(Screen.Trailer(video))
+                            }
                         }
+                        RoundButton(Icons.Outlined.Info, stringResource(R.string.details)) { nav.open(Screen.Detail(item.id)) }
                     }
                 }
             }
@@ -151,6 +170,7 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
             val resume = async { api.resume() }
             val next = async { api.nextUp() }
             val suggested = async { api.suggestions() }
+            val recent = async { api.latest() }
             val latest = views.map { v -> v to async { api.latest(v.id) } }
             val shelves = listOf(
                 Shelf(nextTitle, next.await()),
@@ -158,14 +178,13 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
             ) + latest.map { (v, items) ->
                 Shelf(latestTitle.format(v.name), items.await(), Screen.Library(v.id, v.name, v.collectionType, sort = Sort.ADDED))
             }
-            HomeData(views, featured.await(), resume.await(), shelves.filter { it.items.isNotEmpty() })
+            HomeData(views, recent.await(), featured.await(), resume.await(), shelves.filter { it.items.isNotEmpty() })
         }
     }, onExpired) { data ->
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Telefon: 4 plakaty i 2 kafle „kontynuuj” w rzędzie. Szerokie ekrany mają stałe rozmiary.
             val phone = maxWidth < 600.dp
             val poster = if (phone) (maxWidth - 62.dp) / 4 else 132.dp
-            val wide = if (phone) (maxWidth - 44.dp) / 2 else 264.dp
             val count = data.views.size + 1
             val category = ((maxWidth - 32.dp - 10.dp * (count - 1)) / count).coerceIn(68.dp, 120.dp)
             LazyColumn(Modifier.fillMaxSize().testTag("home"), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -201,13 +220,29 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
                         item { Category(stringResource(R.string.my_list), Icons.Outlined.Star, category) { nav.open(Screen.Favorites) } }
                     }
                 }
-                if (data.resume.isNotEmpty()) item {
+                if (data.recent.isNotEmpty()) item {
                     Column {
-                        SectionTitle(stringResource(R.string.resume), moreLabel = R.string.see_all) {
-                            nav.open(Screen.Library(null, "", filter = Filter.STARTED))
+                        SectionTitle(stringResource(R.string.recently_added), moreLabel = R.string.see_all) {
+                            nav.open(Screen.Library(null, "", sort = Sort.ADDED))
                         }
-                        LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(data.resume, key = { it.id }) { item -> WideCard(api, item, wide) { nav.open(Screen.Player(item.id, false)) } }
+                        LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(data.recent, key = { it.id }) { item ->
+                                Column(Modifier.width(poster), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Tile(api, item, poster) { nav.open(Screen.Detail(item.id)) }
+                                    Text(
+                                        item.seriesName ?: item.name, Modifier.padding(top = 6.dp), fontSize = 11.sp, lineHeight = 15.sp,
+                                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (data.resume.isNotEmpty()) item {
+                    val banner = if (data.resume.size == 1) maxWidth - 32.dp else (maxWidth - 56.dp).coerceAtMost(420.dp)
+                    LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(data.resume, key = { it.id }) { item ->
+                            ResumeBanner(api, item, banner) { nav.open(Screen.Player(item.id, false)) }
                         }
                     }
                 }

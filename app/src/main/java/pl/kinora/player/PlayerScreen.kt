@@ -62,6 +62,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -93,6 +94,8 @@ import kotlinx.coroutines.launch
 import pl.kinora.R
 import pl.kinora.data.Item
 import pl.kinora.data.Jellyfin
+import pl.kinora.data.Settings
+import pl.kinora.data.after
 import pl.kinora.data.TICKS_PER_SECOND
 import pl.kinora.data.formatTime
 import pl.kinora.ui.FocusButton
@@ -103,12 +106,12 @@ import pl.kinora.ui.initialFocus
 private val reportScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 @Composable
-fun PlayerScreen(api: Jellyfin, itemId: String, fromStart: Boolean, onExit: () -> Unit) {
+fun PlayerScreen(api: Jellyfin, itemId: String, fromStart: Boolean, onExit: () -> Unit, onNext: (String) -> Unit) {
     BackHandler { onExit() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Load(itemId, { api.item(itemId) }, onExit) { item ->
             val source = item.mediaSources.firstOrNull()
-            if (source == null) Failure(onExit) else Playback(api, item, source.id, fromStart, onExit)
+            if (source == null) Failure(onExit) else Playback(api, item, source.id, fromStart, onExit, onNext)
         }
     }
 }
@@ -143,8 +146,10 @@ private fun ImmersiveLandscape() {
 }
 
 @Composable
-private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boolean, onExit: () -> Unit) {
+private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boolean, onExit: () -> Unit, onNext: (String) -> Unit) {
     val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    val scope = rememberCoroutineScope()
     val player = remember {
         val external = item.mediaSources.first().streams
             .filter { it.type == "Subtitle" && it.isExternal }
@@ -153,6 +158,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
             MpvPlayer(
                 context.applicationContext, api.streamUrl(item.id, sourceId), api.playerAuthorization(),
                 if (fromStart) 0.0 else (item.resumeTicks / TICKS_PER_SECOND).toDouble(), external,
+                settings.playerOptions(),
             )
         }.getOrNull()
     }
@@ -178,7 +184,15 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     }
 
     DisposableEffect(player) {
-        player.onFinished = { exit() }
+        player.onFinished = {
+            scope.launch {
+                // Po odcinku uruchamiamy następny z sezonu, jeśli to włączone.
+                val next = if (settings.autoplay && item.type == "Episode" && item.seriesId != null && item.seasonId != null) {
+                    runCatching { api.episodes(item.seriesId, item.seasonId).after(item.id) }.getOrNull()
+                } else null
+                if (next != null) onNext(next.id) else exit()
+            }
+        }
         player.onError = { failed = true }
         onDispose {
             report(Jellyfin.Report.STOP)
