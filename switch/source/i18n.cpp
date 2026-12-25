@@ -5,6 +5,7 @@ namespace {
 std::string current = "en";
 const std::map<std::string, std::pair<const char*, const char*>> TEXTS = {
     {"Serwer", {"Server", "Server"}},
+    {"Język: {0}", {"Language: {0}", "Sprache: {0}"}},
     {"Nazwa użytkownika", {"Username", "Benutzername"}},
     {"Hasło", {"Password", "Passwort"}},
     {"Zaloguj się", {"Sign in", "Anmelden"}},
@@ -35,6 +36,8 @@ const std::map<std::string, std::pair<const char*, const char*>> TEXTS = {
 
 void i18n::setLanguage(const std::string& code) { current = code == "pl" || code == "de" ? code : "en"; }
 const std::string& i18n::language() { return current; }
+void i18n::next() { current = current == "pl" ? "en" : current == "en" ? "de" : "pl"; }
+const char* i18n::name() { return current == "pl" ? "Polski" : current == "de" ? "Deutsch" : "English"; }
 
 std::string T(const char* text, const std::string& value) {
     std::string out = text;

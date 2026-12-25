@@ -1,5 +1,7 @@
 // Przejście przez wersję na komputer z udawanym serwerem. Użycie: ./build_pc.sh /tmp/kinora-pc && xvfb-run -a node test/run.js /tmp/kinora-pc
 const assert = require('assert');
+const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -19,8 +21,9 @@ const { spawn, execFileSync } = require('child_process');
   });
   const shot = (name) => 'shot:' + path.join(shots, name + '.png');
   try {
-    await run([shot('01-logowanie'), 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
+    await run([shot('01-logowanie'), 'down', 'down', 'down', 'down', 'a', shot('00-english'), 'a', 'a', 'up', 'up', 'up', 'up', 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
     assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"token":"t"'), 'logowanie zapamiętane');
+    assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"language":"pl"'), 'język zapamiętany');
     // Kontynuuj oglądanie -> film -> wznowienie.
     await run(['wait', 'a', shot('03-film'), 'a', 'wait', shot('04-odtwarzacz'), 'right', 'a', 'b', 'wait']);
     assert.ok(mock.reports.includes('Sessions/Playing'), 'start zgłoszony');
@@ -39,7 +42,23 @@ const { spawn, execFileSync } = require('child_process');
     // Biblioteki -> Seriale -> serial; potem rzędy na starcie i siatka filmów.
     await run(['wait', 'down', 'down', 'right', 'a', 'wait', shot('06-biblioteka'), 'b', 'down', 'down', 'right', 'wait', shot('07-rzedy')]);
     await run(['wait', 'down', 'down', 'a', 'wait', shot('08-siatka')]);
+    // Serwer po https: film musi iść przez pośrednika w aplikacji (FFmpeg na Switchu nie ma TLS).
+    const [key, cert] = ['key.pem', 'cert.pem'].map((f) => path.join(data, f));
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+    const agents = [];
+    const front = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
+      if (req.url.includes('/stream')) agents.push(req.headers['user-agent'] || '');
+      req.pipe(http.request({ port: 8098, path: req.url, method: req.method, headers: req.headers }, (answer) => { res.writeHead(answer.statusCode, answer.headers); answer.pipe(res); }));
+    }).listen(8443);
+    fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ server: 'https://127.0.0.1:8443', token: 't', userId: 'u', deviceId: 'd', language: 'pl' }));
+    process.env.KINORA_CA = cert;
+    await run(['wait', 'a', 'a', 'wait', shot('09-https'), 'right', 'wait', 'b', 'wait']);
+    front.close();
+    front.closeAllConnections();
+    assert.ok(agents.length > 0 && agents.every((a) => !a.startsWith('Lavf')), 'film pobrany przez pośrednika: ' + agents);
+    assert.ok(colored('09-https'), 'obraz z serwera https widoczny');
     console.log('OK');
+    process.exit(0);
   } finally {
     mock.server.close();
   }

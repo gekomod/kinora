@@ -1,6 +1,6 @@
 # Kinora na Nintendo Switch
 
-Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seriale i odtwarzacz (PL/EN/DE, według języka konsoli).
+Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seriale i odtwarzacz (PL/EN/DE). Switch nie ma polskiego wśród języków systemu, więc język wybiera się w aplikacji: przycisk „Language” na ekranie logowania albo kafelek w wierszu „Biblioteki”.
 
 ## Instalacja
 
@@ -22,6 +22,8 @@ Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seri
 ## Co odtwarza bez serwera
 
 Konsola dekoduje film procesorem, więc oryginał idzie tylko do 1080p H.264 (8-bit) albo do 720p w innych kodekach. Większe pliki serwer przerabia na 720p H.264 (w Jellyfin musi być włączone transkodowanie).
+
+Serwer po `https://` też działa: film przechodzi przez mały pośrednik w aplikacji (słucha tylko na samej konsoli), bo biblioteka wideo na Switcha nie obsługuje https.
 
 ## Budowanie i test
 
