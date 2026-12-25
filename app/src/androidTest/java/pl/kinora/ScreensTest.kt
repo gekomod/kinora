@@ -118,5 +118,14 @@ class ScreensTest {
         shot("9-bajki")
         app.onNodeWithContentDescription(text(R.string.list_view)).performClick()
         shot("10-bajki-lista")
+
+        // Zwiastun: przycisk pojawia się w karcie filmu.
+        app.onAllNodesWithText("Big Buck Bunny").onFirst().performClick()
+        waitText(text(R.string.trailer))
+        shot("11-karta-ze-zwiastunem")
+        app.onNodeWithText(text(R.string.trailer)).performClick()
+        waitTag("trailer")
+        Thread.sleep(8_000)
+        shot("12-zwiastun")
     }
 }

@@ -68,4 +68,8 @@
     <string name="sort_rating">Rating</string>
     <string name="grid_view">Grid</string>
     <string name="list_view">List</string>
+    <string name="see_all">See all</string>
+    <string name="premiere">PREMIERE</string>
+    <string name="trailer">Trailer</string>
+    <string name="open_youtube">Open in YouTube</string>
 </resources>

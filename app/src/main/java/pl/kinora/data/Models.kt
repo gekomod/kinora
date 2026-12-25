@@ -51,6 +51,8 @@ data class Item(
     @SerialName("OfficialRating") val officialRating: String? = null,
     @SerialName("ProductionLocations") val locations: List<String> = emptyList(),
     @SerialName("People") val people: List<Person> = emptyList(),
+    @SerialName("OriginalTitle") val originalTitle: String? = null,
+    @SerialName("RemoteTrailers") val remoteTrailers: List<RemoteTrailer> = emptyList(),
     @SerialName("MediaSources") val mediaSources: List<MediaSource> = emptyList(),
 ) {
     val resumeTicks: Long get() = userData?.positionTicks ?: 0
@@ -79,6 +81,9 @@ data class MediaStream(
     @SerialName("Width") val width: Int? = null,
     @SerialName("VideoRangeType") val range: String? = null,
 )
+
+@Serializable
+data class RemoteTrailer(@SerialName("Url") val url: String = "")
 
 @Serializable
 data class Person(

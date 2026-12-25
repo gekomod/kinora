@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Theaters
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +65,7 @@ import pl.kinora.R
 import pl.kinora.data.Item
 import pl.kinora.data.Jellyfin
 import pl.kinora.data.TICKS_PER_SECOND
+import pl.kinora.data.Trailers
 import pl.kinora.data.badges
 import pl.kinora.data.formatDuration
 import pl.kinora.data.formatTime
@@ -74,6 +77,9 @@ fun DetailScreen(api: Jellyfin, nav: Navigator, id: String, onExpired: () -> Uni
         var favorite by remember { mutableStateOf(item.userData?.favorite == true) }
         var tab by rememberSaveable { mutableIntStateOf(0) }
         val scope = rememberCoroutineScope()
+        var trailer by remember { mutableStateOf<String?>(null) }
+        val language = Locale.getDefault().language
+        LaunchedEffect(item.id) { trailer = Trailers.find(item, language) }
         fun toggle() {
             val wanted = !favorite
             favorite = wanted
@@ -124,6 +130,11 @@ fun DetailScreen(api: Jellyfin, nav: Navigator, id: String, onExpired: () -> Uni
                             }
                         }
                         RoundButton(if (favorite) Icons.Rounded.Check else Icons.Rounded.Add, stringResource(R.string.my_list), size = 48.dp) { toggle() }
+                    }
+                    trailer?.let { video ->
+                        FocusButton(stringResource(R.string.trailer), primary = false, icon = Icons.Outlined.Theaters) {
+                            nav.open(Screen.Trailer(video))
+                        }
                     }
                     if (item.isPlayable && item.resumeTicks > 0) {
                         FocusButton(stringResource(R.string.from_start), primary = false) { nav.open(Screen.Player(item.id, true)) }

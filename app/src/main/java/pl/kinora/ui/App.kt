@@ -43,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.kinora.R
+import pl.kinora.data.Filter
+import pl.kinora.data.Sort
 import pl.kinora.data.Jellyfin
 import pl.kinora.data.Profile
 import pl.kinora.data.ProfileStore
@@ -55,9 +57,16 @@ sealed interface Screen {
     data object Discover : Screen
     data object Libraries : Screen
     data object Favorites : Screen
-    data class Library(val id: String, val name: String, val collectionType: String? = null) : Screen
+    data class Library(
+        val id: String?,
+        val name: String,
+        val collectionType: String? = null,
+        val sort: Sort = Sort.NAME,
+        val filter: Filter = Filter.ALL,
+    ) : Screen
     data class Detail(val id: String) : Screen
     data class Player(val itemId: String, val fromStart: Boolean) : Screen
+    data class Trailer(val videoId: String) : Screen
 }
 
 class Navigator(private val stack: MutableList<Screen>) {
@@ -111,6 +120,7 @@ fun KinoraApp() {
                     }
                     api == null -> Unit
                     screen is Screen.Player -> PlayerScreen(api, screen.itemId, screen.fromStart, onExit = nav::back)
+                    screen is Screen.Trailer -> TrailerScreen(screen.videoId, onExit = nav::back)
                     screen is Screen.Detail -> DetailScreen(api, nav, screen.id, expired)
                     else -> Shell(screen, nav) {
                         when (screen) {

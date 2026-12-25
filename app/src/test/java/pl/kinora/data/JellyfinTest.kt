@@ -114,6 +114,23 @@ class JellyfinTest {
         assertNull(Item(id = "i").watchedPercent())
     }
 
+    @Test fun youtubeIdIsReadFromLinks() {
+        assertEquals("aqz-KE-bpKQ", Trailers.videoId("https://www.youtube.com/watch?v=aqz-KE-bpKQ"))
+        assertEquals("aqz-KE-bpKQ", Trailers.videoId("https://youtu.be/aqz-KE-bpKQ?t=3"))
+        assertNull(Trailers.videoId("https://example.com/watch?v=aqz-KE-bpKQ"))
+        assertNull(Trailers.videoId("https://www.youtube.com/watch?v=short"))
+    }
+
+    @Test fun searchTakesOnlyMatchingTrailer() {
+        fun video(id: String, title: String) =
+            """{"videoRenderer":{"videoId":"$id","thumbnail":{},"title":{"runs":[{"text":"$title"}]}}}"""
+        val page = video("aaaaaaaaaaa", "Inny film - zwiastun") + video("bbbbbbbbbbb", "Mały Żagiel - cały film") +
+            video("ccccccccccc", "MAŁY ŻAGIEL \\u0026 przyjaciele | Zwiastun PL")
+        assertEquals("ccccccccccc", Trailers.pick(page, listOf("Mały Żagiel")))
+        assertNull(Trailers.pick(page, listOf("Księżycowy Pociąg")))
+        assertNull(Trailers.pick(page, listOf("")))
+    }
+
     @Test fun timeFormat() {
         assertEquals("1:05", formatTime(65))
         assertEquals("1:01:01", formatTime(3661))

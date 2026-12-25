@@ -103,11 +103,24 @@ fun PosterCard(api: Jellyfin, item: Item, modifier: Modifier = Modifier, width: 
     }
 }
 
+/** Plakat bez podpisu, jak na stronie głównej. */
+@Composable
+fun Tile(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
+    Box(
+        Modifier.width(width).aspectRatio(0.72f).tvFocus().clip(Card).background(Panel)
+            .border(1.dp, Line, Card).clickable(onClick = onClick),
+    ) {
+        Text(item.name, Modifier.align(Alignment.Center).padding(6.dp), textAlign = TextAlign.Center, fontSize = 11.sp)
+        AsyncImage(api.poster(item), item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Progress(item, Modifier.align(Alignment.BottomStart).padding(6.dp))
+    }
+}
+
 /** Szeroki kafel „Kontynuuj oglądanie”. */
 @Composable
-fun WideCard(api: Jellyfin, item: Item, onClick: () -> Unit) {
+fun WideCard(api: Jellyfin, item: Item, width: Dp = 240.dp, onClick: () -> Unit) {
     Box(
-        Modifier.width(240.dp).height(136.dp).tvFocus().clip(Card).background(Panel).border(1.dp, Line, Card)
+        Modifier.width(width).aspectRatio(1.85f).tvFocus().clip(Card).background(Panel).border(1.dp, Line, Card)
             .clickable(onClick = onClick),
     ) {
         AsyncImage(api.backdrop(item) ?: api.poster(item), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -132,12 +145,12 @@ fun WideCard(api: Jellyfin, item: Item, onClick: () -> Unit) {
 }
 
 @Composable
-fun SectionTitle(title: String, modifier: Modifier = Modifier, more: (() -> Unit)? = null) {
+fun SectionTitle(title: String, modifier: Modifier = Modifier, moreLabel: Int = R.string.see_more, more: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(3.dp).height(18.dp).clip(RoundedCornerShape(2.dp)).background(AccentBrush))
         Text(title, Modifier.weight(1f).padding(start = 10.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         if (more != null) {
-            Text(stringResource(R.string.see_more) + "  ›", Modifier.clip(Pill).clickable(onClick = more).padding(8.dp), fontSize = 12.sp, color = Muted)
+            Text(stringResource(moreLabel) + "  ›", Modifier.clip(Pill).clickable(onClick = more).padding(8.dp), fontSize = 12.sp, color = Muted)
         }
     }
 }

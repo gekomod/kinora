@@ -58,6 +58,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -81,6 +83,13 @@ import pl.kinora.data.Sort
 import pl.kinora.data.ageLabel
 import pl.kinora.data.formatDuration
 import pl.kinora.data.watchedPercent
+
+/** Rozszerza element o marginesy siatki po obu stronach. */
+private fun Modifier.bleed(by: Dp) = layout { measurable, constraints ->
+    val width = constraints.maxWidth + by.roundToPx() * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-by.roundToPx(), 0) }
+}
 
 class LibraryCache {
     val lists = mutableMapOf<String, ItemList>()
@@ -190,8 +199,8 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
         Shelves(views, counts, api.browse(null, null, limit = 1).total)
     }, onExpired) { shelves ->
         var selected by rememberSaveable { mutableStateOf(screen?.id) }
-        var sort by rememberSaveable { mutableStateOf(Sort.NAME) }
-        var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
+        var sort by rememberSaveable { mutableStateOf(screen?.sort ?: Sort.NAME) }
+        var filter by rememberSaveable { mutableStateOf(screen?.filter ?: Filter.ALL) }
         var query by rememberSaveable { mutableStateOf("") }
         var asList by rememberSaveable { mutableStateOf(false) }
         var term by remember { mutableStateOf(query) }
@@ -231,13 +240,13 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
         LazyVerticalGrid(
             if (asList) GridCells.Adaptive(320.dp) else GridCells.Adaptive(104.dp),
             Modifier.fillMaxSize().testTag("library"),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan) = { GridItemSpan(maxLineSpan) }
             item(span = full) {
-                Box(Modifier.fillMaxWidth().clipToBounds()) {
+                Box(Modifier.bleed(16.dp).clipToBounds()) {
                     Aurora(Modifier.matchParentSize())
                     Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, Night))))
                     Column(Modifier.statusBarsPadding().padding(16.dp, 8.dp)) {
@@ -263,7 +272,7 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
                 }
             }
             item(span = full) {
-                Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         query, { query = it }, Modifier.weight(1f).height(54.dp),
                         placeholder = { Text(stringResource(R.string.search_library), color = Muted, maxLines = 1) },
@@ -280,7 +289,7 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
                 }
             }
             item(span = full) {
-                LazyRow(contentPadding = PaddingValues(16.dp, 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(contentPadding = PaddingValues(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { Chip(stringResource(R.string.all), Icons.Outlined.GridView, selected == null, Modifier.initialFocus(selected == null)) { selected = null } }
                     items(shelves.views) { v ->
                         val icon = when (v.collectionType) {
@@ -293,7 +302,7 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
                 }
             }
             item(span = full) {
-                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Choice(sortNames, sort, { sort = it }) { open ->
                         Chip(stringResource(R.string.sort, stringResource(sortNames.getValue(sort))), Icons.Rounded.KeyboardArrowDown, false, onClick = open)
                     }
@@ -306,10 +315,8 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
             }
             val items = list?.items.orEmpty()
             itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
-                // W siatce potrzebny margines także przy krawędziach ekranu.
-                val edge = Modifier.padding(horizontal = if (asList) 16.dp else 6.dp)
                 val open = { nav.open(if (item.isFolder) Screen.Library(item.id, item.name) else Screen.Detail(item.id)) }
-                if (asList) ListCard(api, item, edge, open) else GridCard(api, item, edge, open)
+                if (asList) ListCard(api, item, Modifier, open) else GridCard(api, item, Modifier, open)
                 if (index >= items.size - 12 && !loading && !failed && items.size < (list?.total ?: 0)) {
                     LaunchedEffect(key, items.size) { scope.launch { fetch(items.size, 60) } }
                 }

@@ -21,6 +21,9 @@ add Bajki "Mały Żagiel" 2021 6 0x3a7bc9
 add Bajki "Dzielny Borsuk i Zaginiona Latarnia" 2016 7 0x7a9c3a
 add Bajki "Księżycowy Pociąg" 2007 7 0x8a4fb0
 add Bajki "Śnieżna Wyprawa" 2014 6 0x4fb0a8
+# Film z linkiem do zwiastuna w metadanych (wolny film Blendera).
+add Bajki "Big Buck Bunny" 2008 6 0x5a9a4a
+sed -i 's#</movie>#<trailer>https://www.youtube.com/watch?v=aqz-KE-bpKQ</trailer></movie>#' "$PWD/testmedia/Bajki/Big Buck Bunny (2008)/movie.nfo"
 
 docker run -d --name jf -p 8096:8096 -v "$PWD/testmedia/Filmy:/media" -v "$PWD/testmedia/Bajki:/bajki" jellyfin/jellyfin:latest >/dev/null
 J=http://localhost:8096
@@ -38,7 +41,7 @@ json -X POST "$J/Library/VirtualFolders?name=Bajki&collectionType=movies&paths=%
 json -X POST $J/Library/Refresh
 for _ in $(seq 60); do
   n=$(json "$J/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount)
-  [ "$n" -ge 6 ] && exit 0
+  [ "$n" -ge 7 ] && exit 0
   sleep 3
 done
 echo "Film nie pojawił się w bibliotece" >&2

@@ -68,4 +68,8 @@
     <string name="sort_rating">Ocena</string>
     <string name="grid_view">Siatka</string>
     <string name="list_view">Lista</string>
+    <string name="see_all">Zobacz wszystko</string>
+    <string name="premiere">PREMIERA</string>
+    <string name="trailer">Zwiastun</string>
+    <string name="open_youtube">Otwórz w YouTube</string>
 </resources>
