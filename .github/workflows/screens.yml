@@ -5,6 +5,9 @@ on:
     paths-ignore: ['**.md']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   emulator:
     runs-on: ubuntu-latest
@@ -33,3 +36,12 @@ jobs:
         with:
           name: screens
           path: screens/
+      - name: Zrzuty do gałęzi ci-screens
+        if: always()
+        run: |
+          ls screens/*.png >/dev/null 2>&1 || exit 0
+          d=$(mktemp -d); cp screens/*.png "$d"; cd "$d"
+          git init -q -b ci-screens
+          git add ./*.png
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-screens
