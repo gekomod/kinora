@@ -39,6 +39,7 @@ public:
     std::vector<Item> seasons(const std::string& seriesId);
     std::vector<Item> episodes(const std::string& seriesId, const std::string& seasonId);
     Item item(const std::string& id);
+    std::vector<Item> backdrops();  // losowe tła na wygaszacz
     // Adres strumienia HLS 720p H.264; session dostaje identyfikator do zakończenia.
     std::string transcode(const Item& item, std::string* session);
     void stopTranscode(const std::string& session);

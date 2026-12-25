@@ -57,6 +57,14 @@ const { spawn, execFileSync } = require('child_process');
     front.closeAllConnections();
     assert.ok(agents.length > 0 && agents.every((a) => !a.startsWith('Lavf')), 'film pobrany przez pośrednika: ' + agents);
     assert.ok(colored('09-https'), 'obraz z serwera https widoczny');
+    // Wygaszacz: po bezczynności tak, w czasie filmu nie, na pauzie tak; pierwszy przycisk tylko go zamyka.
+    fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ server: 'http://127.0.0.1:8098', token: 't', userId: 'u', deviceId: 'd', language: 'pl' }));
+    process.env.KINORA_SAVER = '4';
+    const before = mock.reports.length;
+    await run(['wait', 'saver:off', 'idle', 'saver:on', shot('10-wygaszacz'), 'a', 'saver:off', shot('11-po-wygaszaczu')]);
+    assert.strictEqual(mock.reports.length, before, 'przycisk tylko zamknął wygaszacz');
+    await run(['wait', 'a', 'a', 'idle', 'saver:off', shot('12-film-bez-wygaszacza'), 'a', 'idle', 'saver:on', shot('13-pauza-wygaszacz'), 'b', 'saver:off', shot('14-pauza'), 'b', 'wait']);
+    delete process.env.KINORA_SAVER;
     console.log('OK');
     process.exit(0);
   } finally {

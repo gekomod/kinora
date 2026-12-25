@@ -183,6 +183,9 @@ std::vector<Item> Jellyfin::nextUp() { return parseList(fetch("GET", server + "/
 std::vector<Item> Jellyfin::latest(const std::string& parentId) {
     return parseList(fetch("GET", server + "/Items/Latest?limit=20&userId=" + userId + "&parentId=" + parentId));
 }
+std::vector<Item> Jellyfin::backdrops() {
+    return parseList(fetch("GET", server + "/Items?recursive=true&includeItemTypes=Movie%2CSeries&sortBy=Random&imageTypes=Backdrop&limit=30&userId=" + userId));
+}
 std::vector<Item> Jellyfin::children(const Item& library, int start, int limit, int* total) {
     std::string types = library.collectionType == "tvshows" ? "Series" : library.collectionType == "movies" ? "Movie" : "Movie,Series";
     std::string body = fetch("GET", server + "/Items?recursive=true&sortBy=SortName&userId=" + userId + "&parentId=" + library.id +

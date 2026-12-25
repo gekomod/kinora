@@ -7,6 +7,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
+#include <ctime>
 #include <deque>
 #include <fstream>
 #include <functional>
@@ -148,10 +149,12 @@ const Texture* poster(const std::string& id, int width) {
     return nullptr;
 }
 
+bool saverEnabled = true;
+
 // ---- zapis logowania ----
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
-    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}}.dump();
+    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}}.dump();
 }
 void load() {
     std::ifstream in(settingsFile());
@@ -162,6 +165,7 @@ void load() {
         api.userId = j.value("userId", "");
         api.deviceId = j.value("deviceId", "");
         i18n::setLanguage(j.value("language", i18n::language()));
+        saverEnabled = j.value("saver", true);
     }
     if (api.deviceId.empty() || api.deviceId == "switch") api.deviceId = "switch-" + std::to_string(SDL_GetPerformanceCounter());
 }
@@ -222,6 +226,10 @@ void loadScreen(std::shared_ptr<Screen> screen) {
             lang.type = "Language";
             lang.name = T("Język: {0}", i18n::name());
             tiles.push_back(lang);
+            Item idle;
+            idle.type = "Saver";
+            idle.name = T("Wygaszacz: {0}", saverEnabled ? T("wł.") : T("wył."));
+            tiles.push_back(idle);
             tiles.push_back(out);
             add(T("Biblioteki"), tiles, true);
             for (const Item& view : views) add(view.name, j.latest(view.id), false);
@@ -295,6 +303,127 @@ struct Playback {
     Uint32 osdUntil = 0, reportAt = 0;
     double last = 0;
 } playback;
+
+// ---- wygaszacz ----
+// Po 2 minutach bez przycisku i dotyku: tła filmów z tytułem i zegarem. Nigdy w czasie odtwarzania.
+struct Saver {
+    bool visible = false, awake = false;
+    Uint32 delay = 120000, last = 0, busyUntil = 0, changedAt = 0;
+    std::vector<Item> items;
+    size_t index = 0;
+    Texture current, previous;
+} saver;
+const Uint32 SLIDE = 12000, KEEP_AWAKE = 30 * 60000;
+
+void hideSaver() {
+    saver.visible = false;
+    gfx::release(saver.current);
+    gfx::release(saver.previous);
+}
+
+// Zgłasza przycisk albo dotyk. True: tylko zamknął wygaszacz i nie idzie dalej.
+bool wake() {
+    saver.last = SDL_GetTicks();
+    if (!saver.visible) return false;
+    hideSaver();
+    return true;
+}
+
+void loadSlide() {
+    if (saver.items.empty()) return;
+    std::string url = api.imageUrl(saver.items[saver.index % saver.items.size()].id, "Backdrop", 1280);
+    size_t wanted = saver.index;
+    Jellyfin client = api;
+    artist->post([client, url, wanted]() -> Worker::Done {
+        try {
+            std::string bytes = client.fetch("GET", url);
+            SDL_Surface* surface = IMG_Load_RW(SDL_RWFromConstMem(bytes.data(), static_cast<int>(bytes.size())), 1);
+            return [surface, wanted] {
+                if (saver.visible && saver.index == wanted && surface) {
+                    gfx::release(saver.previous);
+                    saver.previous = saver.current;
+                    saver.current = gfx::upload(surface);
+                    saver.changedAt = SDL_GetTicks();
+                }
+                if (surface) SDL_FreeSurface(surface);
+            };
+        } catch (const HttpError&) {
+            return nullptr;
+        }
+    });
+}
+
+void showSaver() {
+    saver.visible = true;
+    saver.index = 0;
+    saver.items.clear();
+    saver.changedAt = SDL_GetTicks();
+    if (api.token.empty()) return;
+    Jellyfin client = api;
+    worker->post([client]() mutable -> Worker::Done {
+        try {
+            std::vector<Item> list = client.backdrops();
+            return [list] {
+                if (!saver.visible) return;
+                saver.items = list;
+                loadSlide();
+            };
+        } catch (const HttpError&) {
+            return nullptr;
+        }
+    });
+}
+
+void updateSaver(bool playing) {
+    Uint32 now = SDL_GetTicks();
+    // Przez pół godziny konsola nie przyciemnia ekranu, żeby wygaszacz było widać.
+    bool awake = playing || (saverEnabled && now - saver.last < KEEP_AWAKE);
+#ifdef __SWITCH__
+    bool keep = playback.active || awake;
+    if (keep != saver.awake) appletSetMediaPlaybackState(keep);
+    awake = keep;
+#endif
+    saver.awake = awake;
+    if (playing) saver.busyUntil = now;
+    if (playing || !saverEnabled) {
+        if (saver.visible) hideSaver();
+        return;
+    }
+    if (!saver.visible) {
+        if (std::min(now - saver.last, now - saver.busyUntil) >= saver.delay) showSaver();
+    } else if (now - saver.changedAt >= SLIDE) {
+        saver.changedAt = now;
+        ++saver.index;
+        loadSlide();
+    }
+}
+
+void drawSaver() {
+    gfx::rect(0, 0, gfx::W, gfx::H, Color{0, 0, 0});
+    Uint32 age = SDL_GetTicks() - saver.changedAt;
+    float zoom = std::min(1.0f, age / static_cast<float>(SLIDE)) * 0.035f;
+    Uint8 alpha = static_cast<Uint8>(std::min<Uint32>(255, age * 255 / 1500));
+    if (saver.previous.id) gfx::image(saver.previous, -gfx::W * 0.035f, -gfx::H * 0.035f, gfx::W * 1.07f, gfx::H * 1.07f);
+    gfx::image(saver.current, -gfx::W * zoom, -gfx::H * zoom, gfx::W * (1 + 2 * zoom), gfx::H * (1 + 2 * zoom), alpha);
+
+    const Item* item = saver.items.empty() ? nullptr : &saver.items[saver.index % saver.items.size()];
+    std::string name = item ? item->name : "KINORA", year = item && item->year ? std::to_string(item->year) : "";
+    char clock[8];
+    std::time_t t = std::time(nullptr);
+    std::strftime(clock, sizeof(clock), "%H:%M", std::localtime(&t));
+    // Napis wędruje po rogach, żeby nic nie świeciło stale w jednym miejscu.
+    bool right = saver.index % 4 == 1 || saver.index % 4 == 2, bottom = saver.index % 4 < 2;
+    float y = bottom ? gfx::H - 170 : 40;
+    auto line = [&](const std::string& value, int size) {
+        float x = right ? gfx::W - 48 - std::min(gfx::textWidth(value, size), 800) : 48;
+        gfx::text(value, x + 2, y + 2, size, Color{0, 0, 0, 200}, 800);
+        gfx::text(value, x, y, size, WHITE, 800);
+        y += size * 1.4f;
+    };
+    line(name, 34);
+    if (!year.empty()) line(year, 20);
+    line(clock, 44);
+}
 
 void report(const char* kind) {
     Jellyfin client = api;
@@ -481,6 +610,11 @@ void playerKey(Key key) {
 
 void open(const Item& item) {
     if (item.type == "SignOut") signOut();
+    else if (item.type == "Saver") {
+        saverEnabled = !saverEnabled;
+        save();
+        loadScreen(stack.back());
+    }
     else if (item.type == "Language") {
         i18n::next();
         save();
@@ -561,7 +695,7 @@ void button(const std::string& label, float x, float y, float w, bool focused) {
 
 void card(const Item& item, float x, float y, float w, float h, bool focused, bool wide) {
     gfx::rect(x, y, w, h, PANEL);
-    bool tile = item.type == "SignOut" || item.type == "Language";
+    bool tile = item.type == "SignOut" || item.type == "Language" || item.type == "Saver";
     if (!tile) {
         const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
         if (t && t->id) gfx::image(*t, x, y, w, h);
@@ -714,10 +848,12 @@ int main(int, char**) {
         }
     }
     Uint32 nextStep = 0;
+    if (const char* seconds = getenv("KINORA_SAVER")) saver.delay = static_cast<Uint32>(atoi(seconds)) * 1000;
 #endif
+    saver.last = saver.busyUntil = SDL_GetTicks();
 
     auto handle = [](Key key) {
-        if (key == Key::None) return;
+        if (key == Key::None || wake()) return;
         if (key == Key::Plus) running = false;
         else if (playback.active) playerKey(key);
         else screenKey(key);
@@ -733,6 +869,7 @@ int main(int, char**) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) running = false;
+            if (event.type == SDL_FINGERDOWN) wake();
             Key key = platform::keyFor(event);
             if (key != Key::None) {
                 handle(key);
@@ -748,9 +885,12 @@ int main(int, char**) {
         worker->deliver();
         artist->deliver();
         updatePlayback();
+        // Buforowanie i wczytywanie to też odtwarzanie; pauza i błąd już nie.
+        updateSaver(playback.active && !playback.failed && !(playback.started && player.paused()));
 
         gfx::begin();
-        if (playback.active) drawPlayer();
+        if (saver.visible) drawSaver();
+        else if (playback.active) drawPlayer();
         else draw();
 
 #ifndef __SWITCH__
@@ -764,6 +904,13 @@ int main(int, char**) {
                                                          {"a", Key::A}, {"b", Key::B}, {"x", Key::X}, {"y", Key::Y}};
                 if (step.rfind("shot:", 0) == 0) gfx::save(step.substr(5));
                 else if (step == "wait") nextStep = SDL_GetTicks() + 3000;
+                else if (step == "idle") nextStep = SDL_GetTicks() + 6000;
+                else if (step.rfind("saver:", 0) == 0) {
+                    if ((step == "saver:on") != saver.visible) {
+                        SDL_Log("Kinora: wygaszacz nie tak, jak oczekiwano (%s)", step.c_str());
+                        std::exit(3);
+                    }
+                }
                 else if (keys.count(step)) handle(keys.at(step));
             }
         }
