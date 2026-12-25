@@ -164,6 +164,8 @@ class ScreensTest {
         app.mainClock.autoAdvance = false
         app.runOnUiThread { Saver.delayMs = 2_000; Saver.activity() }
         waitTag("saver")
+        // Zdjęcie i tytuł z serwera (tło ma tu tylko serial), nie sam napis KINORA.
+        waitText("Testowi Odkrywcy")
         app.mainClock.advanceTimeBy(3_000)
         shot("15b-wygaszacz")
         app.runOnUiThread { Saver.delayMs = 120_000 }

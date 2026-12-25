@@ -1,5 +1,6 @@
 package pl.kinora.ui
 
+import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +40,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -165,6 +170,14 @@ fun Screensaver(api: Jellyfin?) {
     }
     if (!Saver.visible) return
     BackHandler { Saver.activity() }
+    // Na telefonie paski systemowe zasłaniały zdjęcie i zegar. Przywracamy tylko te, które były widoczne.
+    DisposableEffect(Unit) {
+        val window = (view.context as? Activity)?.window
+        val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val shown = ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.systemBars()) != false
+        bars?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { if (shown) bars?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
 
     var items by remember { mutableStateOf<List<Item>>(emptyList()) }
     var index by remember { mutableIntStateOf(0) }
@@ -195,7 +208,7 @@ fun Screensaver(api: Jellyfin?) {
         val corner = listOf(Alignment.BottomStart, Alignment.BottomEnd, Alignment.TopEnd, Alignment.TopStart)[index % 4]
         val shadow = TextStyle(shadow = Shadow(Color.Black, blurRadius = 16f))
         Column(
-            Modifier.align(corner).padding(36.dp).widthIn(max = 480.dp),
+            Modifier.align(corner).safeDrawingPadding().padding(36.dp).widthIn(max = 480.dp),
             horizontalAlignment = if (index % 4 == 1 || index % 4 == 2) Alignment.End else Alignment.Start,
         ) {
             Text(item?.name ?: "KINORA", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White, style = shadow)
