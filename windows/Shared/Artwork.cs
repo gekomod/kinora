@@ -139,7 +139,7 @@ namespace Kinora.Shared
         /// <summary>Wysokość szczytów (0–1).</summary>
         public double Horizon { get; set; } = .72;
         /// <summary>Szczyty: położenie w szerokości panelu, wysokość, odległość.</summary>
-        public double[][] Peaks { get; set; } = { new[] { .24, 2.6, 5.5 }, new[] { 1.0, 2.7, 6.0 }, new[] { .56, 1.9, 9.0 } };
+        public double[][] Peaks { get; set; } = { new[] { .27, 3.0, 8.5 }, new[] { .02, 2.4, 9.0 }, new[] { .5, 2.3, 9.0 }, new[] { .72, 2.75, 9.5 }, new[] { .98, 2.9, 9.0 }, new[] { .4, 1.6, 6.5 }, new[] { .85, 1.7, 6.5 } };
 
         static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
@@ -150,7 +150,7 @@ namespace Kinora.Shared
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
             dc.DrawRectangle(new LinearGradientBrush(new GradientStopCollection
             {
-                new GradientStop(C("#05070F"), 0), new GradientStop(C("#080C1C"), Horizon * .4), new GradientStop(C("#16213F"), Horizon * .8), new GradientStop(C("#4A70B4"), Horizon + .08), new GradientStop(C("#5E86C8"), 1),
+                new GradientStop(C("#05070F"), 0), new GradientStop(C("#080C1C"), Horizon * .4), new GradientStop(C("#121B36"), Horizon * .84), new GradientStop(C("#4A70B4"), Horizon + .09), new GradientStop(C("#5E86C8"), 1),
             }, 90), null, new Rect(0, 0, w, h));
             void Glow(string color, double x, double y, double rx, double ry)
             {
@@ -160,14 +160,14 @@ namespace Kinora.Shared
             if (Dusk)
             {
                 Glow("#F0C88AE4", -.08, Horizon + .05, .6, .2);
-                Glow("#806A3CB0", .1, Horizon, .7, .24);
+                Glow("#706A3CB0", .1, Horizon + .03, .7, .2);
             }
-            Glow("#A08CC4F8", .8, Horizon + .06, .5, .17);
+            Glow("#B08CC4F8", .78, Horizon + .08, .5, .13);
             dc.DrawImage(Rays(), new Rect(0, 0, w, h));
             // Horyzont obrazu gór jest w połowie jego wysokości, a szczyty nieco wyżej.
             double wide = Math.Max(w * 1.5, h * .9), tall = wide * .8;
             dc.DrawImage(Mountains.Render(900, 720, 4.2, Peaks.Select(p => new[] { .5 + (p[0] - .5) * w / wide, p[1], p[2] }).ToArray()), new Rect((w - wide) / 2, h * Horizon - tall * .3, wide, tall));
-            dc.DrawRectangle(new LinearGradientBrush(Color.FromArgb(0, 14, 18, 34), C("#D00E1222"), 90), null, new Rect(0, h * (Horizon + .06), w, h * (.94 - Horizon) + 1));
+            dc.DrawRectangle(new LinearGradientBrush(Color.FromArgb(0, 14, 18, 34), C("#E00D1120"), 90), null, new Rect(0, h * (Horizon + .1), w, h * (.9 - Horizon) + 1));
             dc.Pop();
         }
 
@@ -242,12 +242,12 @@ namespace Kinora.Shared
             var sum = .28 * Height(x * 1.5 + 9, z * 1.5);
             foreach (var p in peaks)
             {
-                double dx = x - (p[0] - .5) * view * p[2], dz = z - p[2], d = Math.Sqrt(dx * dx + dz * dz), r = p[1] * 1.35;
+                double dx = x - (p[0] - .5) * view * p[2], dz = z - p[2], d = Math.Sqrt(dx * dx + dz * dz), r = p[1] * 1.95;
                 if (d >= r) continue;
                 var angle = Math.Atan2(dz, dx) + .35 * Math.Sin(d * 2.1);
-                var gully = Math.Abs(Noise(angle * 2.4 + p[1] * 40, d * .7) * 2 - 1) * .6 + Math.Abs(Noise(angle * 5.5 + 60, d * 1.7) * 2 - 1) * .4;
+                var gully = Math.Abs(Noise(angle * 2.4 + p[1] * 40, d * .7) * 2 - 1) * .5 + Math.Abs(Noise(angle * 5.5 + 60, d * 1.7) * 2 - 1) * .32 + Math.Abs(Noise(angle * 12 + 20, d * 3.4) * 2 - 1) * .18;
                 var fall = 1 - d / r;
-                sum = Math.Max(sum, p[1] * Math.Pow(fall, 1.22) - gully * Math.Min(d * .75, .55) * fall + .16 * Height(x * 3.1, z * 3.1) * Math.Min(1, d * 2));
+                sum = Math.Max(sum, p[1] * Math.Pow(fall, 1.35) - gully * Math.Min(d * .7, .8) * fall + .2 * Height(x * 2.2, z * 2.2) * Math.Min(1, .25 + d));
             }
             return sum;
         }
@@ -274,7 +274,7 @@ namespace Kinora.Shared
                     var snow = Math.Min(1, light * light * 1.5) * (.25 + .75 * rise);
                     var fog = Math.Min(1, Math.Max(0, (z - 6) / 12));
                     double r = 9 + 120 * snow, g = 13 + 135 * snow, b = 52 + 195 * snow;
-                    if (night) { snow = Math.Min(1, .1 + light * 1.15); r = 10 + 112 * snow; g = 16 + 132 * snow; b = 34 + 168 * snow; r += (72 - r) * fog; g += (92 - g) * fog; b += (140 - b) * fog; }
+                    if (night) { snow = Math.Min(1, .05 + Math.Pow(light, 1.4) * 1.7); r = 12 + 128 * snow; g = 17 + 146 * snow; b = 38 + 178 * snow; r += (72 - r) * fog; g += (92 - g) * fog; b += (140 - b) * fog; }
                     else { r += (62 - r) * fog; g += (58 - g) * fog; b += (165 - b) * fog; }
                     for (var row = Math.Max(0, y); row < lowest; row++)
                     {

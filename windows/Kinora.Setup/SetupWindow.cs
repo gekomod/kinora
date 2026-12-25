@@ -172,7 +172,7 @@ namespace Kinora.Setup
         void Picture(double width, double height, bool dusk, double logoAt, double logo)
         {
             var night = new Night { Width = width * K, Height = height * K, Dusk = dusk, Horizon = dusk ? .72 : .61 };
-            if (!dusk) night.Peaks = new[] { new[] { .33, 2.75, 5.5 }, new[] { 1.05, 2.0, 6.0 } };
+            if (!dusk) night.Peaks = new[] { new[] { .36, 3.3, 7.5 }, new[] { .02, 2.2, 8.0 }, new[] { .72, 2.5, 8.5 }, new[] { 1.0, 2.6, 8.0 }, new[] { .55, 1.7, 5.8 } };
             Put(night, 0, Bar);
             double middle = width / 2 + 3, name = logo * 2.66, small = logo * 2.1;
             Put(new LogoMark { Height = logo * K }, middle - logo * LogoMark.Ratio / 2, logoAt);
@@ -211,8 +211,8 @@ namespace Kinora.Setup
             Clear();
             Picture(237, Foot - Bar, true, 79, 53);
             Text(Texts.Welcome, 258.5, 78.5, 22.3, true, double.NaN, 28.6);
-            Text(Texts.Welcome1, 258.5, 149, 13.1);
-            Text(Texts.Welcome2, 258.5, 200, 13.1);
+            Text(Texts.Welcome1, 258.5, 149, 12.7);
+            Text(Texts.Welcome2, 258.5, 200, 12.7);
             Buttons(null, License, out _);
         }
 
@@ -226,13 +226,15 @@ namespace Kinora.Setup
             var text = new StackPanel { Margin = new Thickness(17, 0, 14, 8) };
             text.Children.Add(Part(Texts.LicenseName, 19.6, true, 0));
             text.Children.Add(Part(Texts.LicenseGeneral, 19.2, true, 17));
-            text.Children.Add(Part(Texts.LicenseBody, 19, false, 0));
+            text.Children.Add(Part(Texts.LicenseBody, 18.8, false, 0));
             text.Children.Add(Part(Texts.LicenseFull, 19.2, true, 17));
             var gpl = Part(full, 12, false, 8);
             gpl.FontFamily = new FontFamily("Consolas");
             gpl.TextWrapping = TextWrapping.Wrap;
             text.Children.Add(gpl);
-            var scroll = new ScrollViewer { Content = text, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, Margin = new Thickness(0, 19, 5, 19), Focusable = true, FocusVisualStyle = null };
+            var scroll = new ScrollViewer { Content = text, VerticalScrollBarVisibility = ScrollBarVisibility.Visible, Margin = new Thickness(0, 10, 5, 8), Focusable = true, FocusVisualStyle = null };
+            // Miejsce na strzałki nad i pod suwakiem.
+            scroll.Loaded += (_, __) => { if (scroll.Template.FindName("PART_VerticalScrollBar", scroll) is FrameworkElement bar) bar.Margin = new Thickness(0, 11, 0, 13); };
             var box = new Grid { Width = 480 * K, Height = 116 * K };
             box.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = B("#131722"), BorderBrush = B("#4A4E5E"), BorderThickness = new Thickness(1.4) });
             box.Children.Add(scroll);
