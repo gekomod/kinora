@@ -15,6 +15,8 @@ public class AppSettings
     public bool Autoplay { get; set; } = true;
     public bool Fill { get; set; }
     public bool CheckUpdates { get; set; } = true;
+    /// <summary>Wygaszacz ekranu po 2 minutach bezczynności.</summary>
+    public bool Screensaver { get; set; } = true;
     public double Volume { get; set; } = 100;
     public string DownloadDir { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "KINORA");
     /// <summary>Kiedy profil ostatnio otworzył dzwonek.</summary>

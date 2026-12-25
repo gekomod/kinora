@@ -40,6 +40,7 @@ static class S
         ["grid"] = ("Siatka", "Grid"), ["list"] = ("Lista", "List"), ["profiles"] = ("Konto i profile", "Account and profiles"), ["profileshint"] = ("Przełącz, dodaj lub usuń profil", "Switch, add or remove a profile"), ["switch"] = ("Przełącz profil", "Switch profile"),
         ["playback"] = ("Odtwarzanie", "Playback"), ["audiolang"] = ("Preferowany dźwięk", "Preferred audio"), ["sublang"] = ("Preferowane napisy", "Preferred subtitles"), ["langfile"] = ("Jak w pliku", "As in the file"),
         ["pl"] = ("Polski", "Polish"), ["en"] = ("Angielski", "English"), ["system"] = ("Systemowy", "System"), ["off"] = ("Wyłączone", "Off"),
+        ["screensaver"] = ("Wygaszacz ekranu (po 2 minutach bezczynności)", "Screensaver (after 2 idle minutes)"),
         ["autoplay"] = ("Automatycznie włączaj następny odcinek", "Play the next episode automatically"), ["fill"] = ("Wypełniaj ekran (przycina obraz)", "Fill the screen (crops the picture)"), ["language"] = ("Język aplikacji", "App language"),
         ["downloaddir"] = ("Folder na pobrane filmy", "Download folder"), ["change"] = ("Zmień", "Change"), ["about"] = ("O aplikacji", "About"), ["version"] = ("Wersja {0}", "Version {0}"), ["checkupdates"] = ("Sprawdzaj aktualizacje automatycznie", "Check for updates automatically"),
         ["checknow"] = ("Sprawdź teraz", "Check now"), ["uptodate"] = ("Masz najnowszą wersję", "You have the latest version"), ["updatefail"] = ("Nie udało się sprawdzić lub pobrać aktualizacji", "Could not check for or download the update"),

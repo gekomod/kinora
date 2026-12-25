@@ -26,6 +26,7 @@ static class Shots
         if (Arg(args, "--icon") is { } icon) { SaveIcon(icon); Environment.Exit(0); }
         Log = Arg(args, "--mpvlog");
         Silent = Arg(args, "--silent") != null;
+        if (Arg(args, "--saver") is { } seconds) (Screensaver.Delay, Screensaver.IgnoreFocus) = (long.Parse(seconds) * 1000, true);
         if (Arg(args, "--data") is { } dir) dataDir(dir);
         if (Arg(args, "--data") is { } own) { var s = AppSettings.Load(own); (s.DownloadDir, s.Language) = (Path.Combine(own, "Wideo"), Arg(args, "--lang") ?? s.Language); s.Save(); }
         return Arg(args, "--data") != null;
@@ -112,6 +113,7 @@ static class Shots
             if (command == "retry") player!.Retry();
             if (command == "full") w.Fullscreen = true;
             if (command == "leave") w.StopPlaying();
+            if (command == "pause") player!.Mpv!.TogglePause();
             if (command == "channel") Player.PlayerView.OpenChannel(new Item { Id = "c0", Name = "Kanał Pierwszy", Type = "TvChannel" });
             File.WriteAllText(file + ".tmp", ((w.Layer as FrameworkElement)?.Margin.Top ?? -1).ToString());
             File.Move(file + ".tmp", file + ".ok", true);

@@ -86,6 +86,7 @@ class MainWindow : Window
         Closed += (_, _) => { (layer.Content as IDisposable)?.Dispose(); Downloads.Dispose(); Settings.Save(); };
         ShowProfiles();
         _ = UpdateLoop();
+        Screensaver.Watch(this);
     }
 
     public event Action? DownloadsChanged;

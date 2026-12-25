@@ -46,14 +46,16 @@ public abstract class RunningApp : IDisposable
     [DllImport("user32.dll")] protected static extern bool PostMessage(nint window, uint message, nint w, nint l);
 
     /// <summary>Okna ze sterowaniem filmem, które naprawdę istnieją.</summary>
-    protected List<nint> Overlays()
+    protected List<nint> Overlays() => Windows("KINORA – player");
+
+    protected List<nint> Windows(string title)
     {
         var found = new List<nint>();
         EnumWindows((window, _) =>
         {
             var text = new char[100];
             GetWindowThreadProcessId(window, out var id);
-            if (id == app!.Id && new string(text, 0, GetWindowText(window, text, 100)) == "KINORA – player") found.Add(window);
+            if (id == app!.Id && new string(text, 0, GetWindowText(window, text, 100)) == title) found.Add(window);
             return true;
         }, 0);
         return found;
@@ -93,6 +95,20 @@ public sealed class WholeAppPlayerTests : RunningApp
         await Wait.Until(() => Count("Sessions/Playing", "e1") == 1, 20);
         Assert.Equal(0, await Tell("stan"));
         Assert.Single(Overlays());
+    }
+
+    [Fact]
+    public async Task Wygaszacz_nie_włącza_się_w_czasie_filmu_tylko_na_pauzie()
+    {
+        server.Video = TestVideo.Create(40);
+        Run("--play", "m0", "--control", dir.File("polecenie"), "--saver", "3");
+        await Wait.Until(() => Count("Sessions/Playing", "m0") == 1, 45);
+        await Task.Delay(8000);
+        Assert.Empty(Windows("KINORA – screensaver"));
+        await Tell("pause");
+        await Wait.Until(() => Windows("KINORA – screensaver").Count == 1, 20);
+        PostMessage(Windows("KINORA – screensaver").Single(), 0x100, 0x20, 0);
+        await Wait.Until(() => Windows("KINORA – screensaver").Count == 0);
     }
 
     [Fact]
