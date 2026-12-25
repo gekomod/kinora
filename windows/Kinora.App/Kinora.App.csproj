@@ -19,6 +19,8 @@
   <ItemGroup>
     <ProjectReference Include="../Kinora.Core/Kinora.Core.csproj" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageReference Include="Silk.NET.Vulkan.Loader.Native" Version="2025.9.12" ExcludeAssets="all" GeneratePathProperty="true" />
+    <None Include="$(PkgSilk_NET_Vulkan_Loader_Native)/runtimes/win-x64/native/vulkan-1.dll" Link="vulkan/vulkan-1.dll" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../Shared/Artwork.cs" Link="Shared/Artwork.cs" />
     <Page Include="../Shared/Theme.xaml" Link="Shared/Theme.xaml" />
     <Resource Include="Fonts/*.ttf" />

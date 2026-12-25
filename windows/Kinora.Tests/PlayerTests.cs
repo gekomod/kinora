@@ -105,3 +105,22 @@ public sealed class PlayerTests : IDisposable
     [InlineData(0, 5, true)]
     public void Koniec_pliku_w_połowie_to_zerwane_połączenie(double duration, double position, bool expected) => Assert.Equal(expected, Mpv.ReachedEnd(position, duration));
 }
+
+public class VulkanTests
+{
+    [Fact]
+    public void Bez_sterownika_Vulkan_używana_jest_dołączona_biblioteka()
+    {
+        using var empty = new TempDir();
+        var bundled = Path.Combine(AppContext.BaseDirectory, "vulkan", "vulkan-1.dll");
+        Assert.Equal(bundled, Vulkan.Find(empty.Path, AppContext.BaseDirectory));
+    }
+
+    [Fact]
+    public void Biblioteka_systemu_ma_pierwszeństwo()
+    {
+        using var system = new TempDir();
+        File.WriteAllText(system.File("vulkan-1.dll"), "");
+        Assert.Equal(system.File("vulkan-1.dll"), Vulkan.Find(system.Path, AppContext.BaseDirectory));
+    }
+}

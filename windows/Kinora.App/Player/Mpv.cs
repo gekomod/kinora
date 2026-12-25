@@ -29,6 +29,8 @@ public sealed partial class Mpv
     [StructLayout(LayoutKind.Sequential)] struct Property { public nint Name; public int Format; public nint Data; }
     [StructLayout(LayoutKind.Sequential)] struct EndFile { public int Reason; public int Error; }
 
+    static Mpv() => Vulkan.Load();
+
     readonly nint handle;
     readonly Action<Action> post;
     readonly TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -27,11 +27,10 @@ static class Shots
         Log = Arg(args, "--mpvlog");
         Silent = Arg(args, "--silent") != null;
         if (Arg(args, "--data") is { } dir) dataDir(dir);
-        if (Arg(args, "--lang") is { } lang) new AppSettingsFile(App.DataDir, lang).Write();
+        if (Arg(args, "--data") is { } own) { var s = AppSettings.Load(own); (s.DownloadDir, s.Language) = (Path.Combine(own, "Wideo"), Arg(args, "--lang") ?? s.Language); s.Save(); }
         return Arg(args, "--data") != null;
     }
 
-    record AppSettingsFile(string Dir, string Lang) { public void Write() { var s = AppSettings.Load(Dir); s.Language = Lang; s.Save(); } }
 
     public static async void Run(MainWindow w, string[] args)
     {

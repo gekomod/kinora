@@ -1,6 +1,6 @@
 # Kinora
 
-Klient [Jellyfin](https://jellyfin.org) na telefony z Androidem i Android TV (Android 8.0+).
+Klient [Jellyfin](https://jellyfin.org) na telefony z Androidem i Android TV (Android 8.0+), Samsung TV oraz Windows 10 i 11.
 
 - Zawsze Direct Play: oryginalny plik, bez transkodowania na serwerze.
 - Kodeki w aplikacji (mpv + FFmpeg).
@@ -9,6 +9,9 @@ Klient [Jellyfin](https://jellyfin.org) na telefony z Androidem i Android TV (An
 ## Instalacja
 Pobierz APK z [najnowszego wydania](https://github.com/gekomod/kinora/releases/latest):
 `arm64-v8a` (telefony, nowsze TV), `armeabi-v7a` (starsze TV), `universal` (gdy nie wiesz).
+
+## Windows
+Pobierz `Kinora-Windows-Setup.exe` z [najnowszego wydania](https://github.com/gekomod/kinora/releases/latest). Więcej: [windows/README.md](windows/README.md).
 
 ## Samsung TV (Tizen)
 Patrz [tizen/README.md](tizen/README.md).

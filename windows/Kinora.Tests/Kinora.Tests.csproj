@@ -16,6 +16,7 @@
     <Using Include="System.Net.Http" />
     <Using Include="Kinora.Core" />
     <Using Include="Kinora.Mock" />
+    <Compile Include="../Kinora.Setup/Engine/*.cs" Link="Setup/%(Filename).cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Kinora.Core/Kinora.Core.csproj" />
