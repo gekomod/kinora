@@ -101,6 +101,17 @@ class ScreensTest {
         app.mainClock.autoAdvance = false
         app.mainClock.advanceTimeBy(500)
         waitTag("seek")
+        // DIAGNOZA: płynny zegar i zrzuty bez dotykania ekranu.
+        val from = System.currentTimeMillis()
+        var next = 1
+        while (System.currentTimeMillis() - from < 24_000) {
+            app.mainClock.advanceTimeBy(100)
+            Thread.sleep(80)
+            if (System.currentTimeMillis() - from > next * 3_000) {
+                instrumentation.uiAutomation.executeShellCommand("screencap -p /sdcard/Download/kinora/k$next.png").close()
+                next++
+            }
+        }
         // Film gra: wygaszacz nie może się włączyć, choć nikt nic nie robi.
         app.runOnUiThread { Saver.delayMs = 3_000; Saver.activity() }
         // Czekamy, aż mpv załaduje plik i ruszy.

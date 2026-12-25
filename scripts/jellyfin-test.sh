@@ -4,7 +4,7 @@ set -euo pipefail
 mkdir -p "$PWD/testmedia/Filmy/Film Testowy (2024)"
 F="$PWD/testmedia/Filmy/Film Testowy (2024)/Film Testowy (2024)"
 sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
-ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=300 -t 600 \
+ffmpeg -loglevel error -f lavfi -i color=c=0x707080:size=1280x720:rate=24 -f lavfi -i sine=frequency=300 -t 600 \
   -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 48 -c:a aac -shortest "$F.mkv"
 ffmpeg -loglevel error -f lavfi -i gradients=s=1920x1080:c0=0x0e3a4a:c1=0x2a8c86 -frames:v 1 "$(dirname "$F")/backdrop.jpg"
 ffmpeg -loglevel error -f lavfi -i gradients=s=600x900:c0=0x17242d:c1=0x4db6ac -frames:v 1 "$(dirname "$F")/poster.jpg"
