@@ -1,0 +1,46 @@
+// Przejście przez wersję na komputer z udawanym serwerem. Użycie: ./build_pc.sh /tmp/kinora-pc && xvfb-run -a node test/run.js /tmp/kinora-pc
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn, execFileSync } = require('child_process');
+
+(async () => {
+  const video = '/tmp/kinora-mock.mp4';
+  if (!fs.existsSync(video)) execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24', '-t', '600', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '48', '-movflags', '+faststart', video]);
+  const mock = await require('../../tizen/test/mock').start(8098, video);
+  const shots = path.resolve(process.env.SHOTS || 'screens');
+  fs.mkdirSync(shots, { recursive: true });
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'kinora-switch-'));
+  const run = (steps, typed) => new Promise((resolve, reject) => {
+    const app = spawn(process.argv[2], [], { stdio: 'inherit', env: { ...process.env, LANG: 'pl_PL.UTF-8', KINORA_DATA: data, KINORA_MUTE: '1', KINORA_TYPE: typed || '', KINORA_SCRIPT: steps.join(',') } });
+    const timer = setTimeout(() => app.kill('SIGKILL'), 90000);
+    app.on('exit', (code, signal) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error('aplikacja: ' + (signal || code))); });
+  });
+  const shot = (name) => 'shot:' + path.join(shots, name + '.png');
+  try {
+    await run([shot('01-logowanie'), 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
+    assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"token":"t"'), 'logowanie zapamiętane');
+    // Kontynuuj oglądanie -> film -> wznowienie.
+    await run(['wait', 'a', shot('03-film'), 'a', 'wait', shot('04-odtwarzacz'), 'right', 'a', 'b', 'wait']);
+    assert.ok(mock.reports.includes('Sessions/Playing'), 'start zgłoszony');
+    // Lewy górny fragment filmu testowego jest kolorowy; czerń oznacza, że obraz się nie rysuje.
+    const colored = (name) => Math.max(...execFileSync('ffmpeg', ['-loglevel', 'error', '-i', path.join(shots, name + '.png'), '-vf', 'crop=1:1:100:300', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])) > 60;
+    assert.ok(colored('04-odtwarzacz'), 'obraz filmu widoczny');
+    assert.ok(mock.reports.includes('Sessions/Playing/Stopped'), 'koniec zgłoszony');
+    assert.strictEqual(mock.trouble.asked.length, 0, 'oryginał bez transkodowania');
+    // Oryginał nie gra: serwer przygotowuje strumień.
+    mock.trouble.broken = true;
+    await run(['wait', 'a', 'a', 'wait', shot('05-transkodowanie'), 'b', 'wait']);
+    mock.trouble.broken = false;
+    assert.strictEqual(mock.trouble.asked.length, 1, 'prośba o transkodowanie');
+    assert.strictEqual(mock.trouble.stopped, 1, 'transkodowanie zakończone');
+    assert.ok(colored('05-transkodowanie'), 'obraz po transkodowaniu widoczny');
+    // Biblioteki -> Seriale -> serial; potem rzędy na starcie i siatka filmów.
+    await run(['wait', 'down', 'down', 'right', 'a', 'wait', shot('06-biblioteka'), 'b', 'down', 'down', 'right', 'wait', shot('07-rzedy')]);
+    await run(['wait', 'down', 'down', 'a', 'wait', shot('08-siatka')]);
+    console.log('OK');
+  } finally {
+    mock.server.close();
+  }
+})().catch((e) => { console.error(e); process.exit(1); });
