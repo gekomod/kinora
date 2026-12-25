@@ -1,0 +1,87 @@
+// Czyste funkcje, testowane w Node (test/lib.test.js).
+(function (root) {
+  var TICKS = 10000000;
+  var NEW_DAYS = 14;
+
+  function isLocal(host) {
+    return host.indexOf('.') < 0 || /\.(local|lan|home)$/.test(host) ||
+      /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host);
+  }
+
+  // Adresy do sprawdzenia, gdy nie podano http:// ani https://.
+  function serverCandidates(input) {
+    var text = String(input || '').trim().replace(/\/+$/, '');
+    if (!text || /\s/.test(text)) return [];
+    if (text.indexOf('://') >= 0) return /^https?:\/\/[^\/]+/i.test(text) ? [text] : [];
+    var authority = text.split('/')[0];
+    var host = authority.replace(/:\d+$/, '').toLowerCase();
+    if (!host) return [];
+    var local = isLocal(host);
+    var order = local ? ['http', 'https'] : ['https', 'http'];
+    var list = [];
+    if (!/:\d+$/.test(authority) && local && text.indexOf('/') < 0) list.push('http://' + text + ':8096', 'https://' + text + ':8920');
+    order.forEach(function (s) { list.push(s + '://' + text); });
+    return list;
+  }
+
+  function isNew(item, now) {
+    var data = item.UserData || {};
+    if (data.Played || data.PlaybackPositionTicks > 0) return false;
+    var added = Date.parse(item.DateLastMediaAdded || item.DateCreated || '');
+    return !isNaN(added) && (now - added) / 86400000 < NEW_DAYS;
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function formatTime(seconds) {
+    var s = Math.max(0, Math.floor(seconds));
+    var m = Math.floor(s / 60) % 60;
+    return s >= 3600 ? Math.floor(s / 3600) + ':' + pad(m) + ':' + pad(s % 60) : m + ':' + pad(s % 60);
+  }
+
+  function formatDuration(ticks) {
+    var m = Math.floor(ticks / TICKS / 60);
+    return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min';
+  }
+
+  function ageLabel(rating) {
+    var v = String(rating || '').trim();
+    if (!v) return null;
+    var n = v.replace(/^PL-/, '').replace(/\+$/, '');
+    return /^\d+$/.test(n) ? n + '+' : v;
+  }
+
+  function parseTime(t) {
+    return t.trim().split(':').reduce(function (sum, part) { return sum * 60 + parseFloat(part.replace(',', '.')); }, 0);
+  }
+
+  // Napisy VTT -> [{start, end, text}] w sekundach.
+  function parseVtt(source) {
+    var cues = [];
+    String(source).replace(/\r/g, '').split(/\n\n+/).forEach(function (block) {
+      var lines = block.split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        var m = lines[i].match(/^\s*([\d:.,]+)\s+-->\s+([\d:.,]+)/);
+        if (!m) continue;
+        var text = lines.slice(i + 1).join('\n').replace(/<[^>]*>|\{\\[^}]*\}/g, '').trim();
+        if (text) cues.push({ start: parseTime(m[1]), end: parseTime(m[2]), text: text });
+        break;
+      }
+    });
+    return cues;
+  }
+
+  // Blokada przed dziećmi, nie szyfrowanie: tokeny i tak leżą w pamięci aplikacji.
+  function pinHash(userId, pin) {
+    var s = userId + ':' + pin, h = 2166136261;
+    for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(16);
+  }
+
+  var lib = {
+    TICKS: TICKS, serverCandidates: serverCandidates, isNew: isNew, formatTime: formatTime,
+    formatDuration: formatDuration, ageLabel: ageLabel, parseVtt: parseVtt, pinHash: pinHash
+  };
+  if (typeof module !== 'undefined') module.exports = lib;
+  else root.Lib = lib;
+})(this);

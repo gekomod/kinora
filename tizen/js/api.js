@@ -1,0 +1,137 @@
+// Mały klient Jellyfin, odpowiednik data/Jellyfin.kt z aplikacji na Androida.
+var store = {
+  get: function (key, fallback) {
+    try { var v = localStorage.getItem('kinora.' + key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+  },
+  set: function (key, value) { try { localStorage.setItem('kinora.' + key, JSON.stringify(value)); } catch (e) { /* brak miejsca */ } }
+};
+
+function deviceId(userName) {
+  var id = store.get('installId');
+  if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store.set('installId', id); }
+  return id + '-' + Lib.pinHash('device', String(userName || '').toLowerCase());
+}
+
+function Jellyfin(server, token, userId, userName) {
+  this.server = server;
+  this.token = token || null;
+  this.userId = userId || '';
+  this.userName = userName || '';
+}
+
+Jellyfin.prototype.url = function (path, query) {
+  var parts = [];
+  Object.keys(query || {}).forEach(function (k) {
+    var v = query[k];
+    if (v !== null && v !== undefined && v !== '') parts.push(k + '=' + encodeURIComponent(v));
+  });
+  return this.server + '/' + path + (parts.length ? '?' + parts.join('&') : '');
+};
+
+Jellyfin.prototype.request = function (method, path, query, body) {
+  var headers = {
+    Authorization: 'MediaBrowser Client="Kinora", Device="Samsung TV", DeviceId="' + deviceId(this.userName) +
+      '", Version="' + (window.APP_VERSION || '0.1') + '"' + (this.token ? ', Token="' + this.token + '"' : '')
+  };
+  if (body) headers['Content-Type'] = 'application/json';
+  var url = this.url(path, query);
+  var timeout = new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 15000); });
+  var call = fetch(url, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
+    if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    return r.text();
+  }).then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return t; } });
+  return Promise.race([call, timeout]);
+};
+
+Jellyfin.prototype.get = function (path, query) { return this.request('GET', path, query); };
+Jellyfin.prototype.items = function (path, query) {
+  return this.get(path, Object.assign({ userId: this.userId }, query)).then(function (r) { return r.Items || []; });
+};
+Jellyfin.prototype.login = function (name, password) {
+  var server = this.server;
+  this.userName = name;
+  return this.request('POST', 'Users/AuthenticateByName', null, { Username: name, Pw: password }).then(function (r) {
+    return { server: server, userId: r.User.Id, userName: r.User.Name, token: r.AccessToken, imageTag: r.User.PrimaryImageTag || null };
+  });
+};
+
+var DATES = 'DateCreated,DateLastMediaAdded';
+Jellyfin.prototype.views = function () {
+  return this.items('UserViews').then(function (list) {
+    return list.filter(function (v) { return [undefined, null, 'movies', 'tvshows', 'boxsets', 'homevideos', 'mixed'].indexOf(v.CollectionType) >= 0; });
+  });
+};
+Jellyfin.prototype.resume = function () { return this.items('UserItems/Resume', { mediaTypes: 'Video', limit: 12 }); };
+Jellyfin.prototype.nextUp = function () { return this.items('Shows/NextUp', { limit: 16 }); };
+Jellyfin.prototype.latest = function (parentId) {
+  return this.get('Items/Latest', { userId: this.userId, parentId: parentId, limit: 16, fields: DATES });
+};
+Jellyfin.prototype.featured = function () {
+  return this.items('Items', { recursive: true, includeItemTypes: 'Movie,Series', sortBy: 'Random', imageTypes: 'Backdrop', fields: 'Overview,Genres', limit: 6 });
+};
+Jellyfin.prototype.favorites = function () {
+  return this.items('Items', { recursive: true, filters: 'IsFavorite', includeItemTypes: 'Movie,Series,Episode', fields: DATES });
+};
+Jellyfin.prototype.browse = function (parentId, collectionType, sort, filter, start) {
+  var type = collectionType === 'movies' ? 'Movie' : collectionType === 'tvshows' ? 'Series' : parentId ? null : 'Movie,Series';
+  return this.get('Items', {
+    userId: this.userId, parentId: parentId, sortBy: sort.by, sortOrder: sort.order, recursive: type ? true : null,
+    includeItemTypes: type, filters: filter, startIndex: start || 0, limit: 60, fields: DATES
+  });
+};
+Jellyfin.prototype.search = function (term) {
+  return this.items('Items', { searchTerm: term, recursive: true, includeItemTypes: 'Movie,Series,Episode', limit: 40, fields: DATES });
+};
+Jellyfin.prototype.item = function (id) { return this.get('Items/' + id, { userId: this.userId }); };
+Jellyfin.prototype.seasons = function (id) { return this.items('Shows/' + id + '/Seasons'); };
+Jellyfin.prototype.episodes = function (id, seasonId) {
+  return this.items('Shows/' + id + '/Episodes', { seasonId: seasonId, fields: 'Overview' });
+};
+Jellyfin.prototype.nextEpisode = function (seriesId) {
+  return this.items('Shows/NextUp', { seriesId: seriesId, enableResumable: true, limit: 1 }).then(function (l) { return l[0] || null; });
+};
+Jellyfin.prototype.similar = function (id) { return this.items('Items/' + id + '/Similar', { limit: 12 }); };
+Jellyfin.prototype.setFavorite = function (id, on) { return this.request(on ? 'POST' : 'DELETE', 'UserFavoriteItems/' + id, { userId: this.userId }); };
+Jellyfin.prototype.report = function (kind, itemId, sourceId, seconds, paused) {
+  var path = { start: 'Sessions/Playing', progress: 'Sessions/Playing/Progress', stop: 'Sessions/Playing/Stopped' }[kind];
+  return this.request('POST', path, null, {
+    ItemId: itemId, MediaSourceId: sourceId, PositionTicks: Math.round(seconds * Lib.TICKS), IsPaused: paused,
+    PlayMethod: 'DirectPlay', CanSeek: true
+  });
+};
+// Zawsze oryginalny plik: static=true wyłącza przetwarzanie po stronie serwera.
+Jellyfin.prototype.streamUrl = function (itemId, sourceId) {
+  return this.url('Videos/' + itemId + '/stream', { static: true, mediaSourceId: sourceId, ApiKey: this.token });
+};
+Jellyfin.prototype.subtitleUrl = function (itemId, sourceId, index) {
+  return this.url('Videos/' + itemId + '/' + sourceId + '/Subtitles/' + index + '/0/Stream.vtt', { ApiKey: this.token });
+};
+Jellyfin.prototype.image = function (id, kind, width) {
+  return this.url('Items/' + id + '/Images/' + kind, kind === 'Logo' ? { maxWidth: width } : { fillWidth: width, maxWidth: width });
+};
+Jellyfin.prototype.poster = function (item, width) {
+  if (item.ImageTags && item.ImageTags.Primary) return this.image(item.Id, 'Primary', width || 400);
+  return item.SeriesId ? this.image(item.SeriesId, 'Primary', width || 400) : null;
+};
+Jellyfin.prototype.backdrop = function (item) {
+  if (item.BackdropImageTags && item.BackdropImageTags.length) return this.image(item.Id, 'Backdrop', 1920);
+  return item.ParentBackdropItemId ? this.image(item.ParentBackdropItemId, 'Backdrop', 1920) : null;
+};
+Jellyfin.prototype.logo = function (item) {
+  return item.ImageTags && item.ImageTags.Logo ? this.image(item.Id, 'Logo', 600) : null;
+};
+Jellyfin.prototype.avatar = function (profile) {
+  return profile.imageTag ? this.url('UserImage', { userId: profile.userId, tag: profile.imageTag }) : null;
+};
+
+// Pierwszy adres, pod którym odpowiada Jellyfin, albo null.
+function findServer(input) {
+  return Lib.serverCandidates(input).reduce(function (chain, address) {
+    return chain.then(function (found) {
+      if (found) return found;
+      return new Jellyfin(address).get('System/Info/Public').then(
+        function (info) { return info && info.Id ? address : null; },
+        function () { return null; });
+    });
+  }, Promise.resolve(null));
+}

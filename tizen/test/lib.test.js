@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const Lib = require('../js/lib.js');
+
+test('server address without scheme', () => {
+  assert.deepStrictEqual(Lib.serverCandidates(' 192.168.1.10 '), [
+    'http://192.168.1.10:8096', 'https://192.168.1.10:8920', 'http://192.168.1.10', 'https://192.168.1.10']);
+  assert.deepStrictEqual(Lib.serverCandidates('filmy.example.com'), ['https://filmy.example.com', 'http://filmy.example.com']);
+  assert.deepStrictEqual(Lib.serverCandidates('https://x.pl/jf/'), ['https://x.pl/jf']);
+  assert.deepStrictEqual(Lib.serverCandidates(''), []);
+});
+
+test('new badge only for recent unwatched', () => {
+  const now = Date.parse('2026-12-25T12:00:00Z');
+  const fresh = { DateCreated: '2026-12-20T10:00:00.0000000Z' };
+  assert.ok(Lib.isNew(fresh, now));
+  assert.ok(!Lib.isNew({ ...fresh, UserData: { Played: true } }, now));
+  assert.ok(!Lib.isNew({ DateCreated: '2026-11-01T10:00:00Z' }, now));
+  assert.ok(Lib.isNew({ DateCreated: '2026-01-01T10:00:00Z', DateLastMediaAdded: '2026-12-24T10:00:00Z' }, now));
+});
+
+test('subtitles and time formats', () => {
+  const cues = Lib.parseVtt('WEBVTT\n\n1\n00:00:01.500 --> 00:00:04.000 line:90%\n<i>Cześć</i>\ndrugi wiersz\n\n01:00:00,000 --> 01:00:02,000\n{\\an8}Koniec');
+  assert.deepStrictEqual(cues, [{ start: 1.5, end: 4, text: 'Cześć\ndrugi wiersz' }, { start: 3600, end: 3602, text: 'Koniec' }]);
+  assert.strictEqual(Lib.formatTime(65), '1:05');
+  assert.strictEqual(Lib.formatTime(3700), '1:01:40');
+  assert.strictEqual(Lib.ageLabel('PL-7'), '7+');
+  assert.strictEqual(Lib.ageLabel('PG-13'), 'PG-13');
+  assert.notStrictEqual(Lib.pinHash('u', '1234'), Lib.pinHash('u', '1235'));
+});

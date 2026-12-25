@@ -48,7 +48,8 @@ jobs:
           for f in app/build/outputs/apk/debug/*.apk; do
             n=$(basename "$f" -debug.apk); cp "$f" "out/kinora-${n#app-}.apk"
           done
-          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk --latest \
+          tizen/package.sh "0.1.${GITHUB_RUN_NUMBER}" out/Kinora-Samsung.wgt
+          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal." \
+            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV: Kinora-Samsung.wgt." \
             --target "$GITHUB_SHA"

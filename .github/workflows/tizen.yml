@@ -1,0 +1,35 @@
+name: tizen
+on:
+  push:
+    branches: [main]
+    paths: ['tizen/**', 'scripts/jellyfin-test.sh', '.github/workflows/tizen.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Testy jednostkowe
+        run: node --test tizen/test/lib.test.js
+      - name: Testowy Jellyfin
+        run: scripts/jellyfin-test.sh
+      - name: Test pilotem w Chrome
+        run: |
+          npm install --prefix /tmp/pw playwright@1.63.0 >/dev/null
+          NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome JELLYFIN=localhost:8096 SHOTS=$PWD/screens node tizen/test/e2e.js
+      - name: Zrzuty do gałęzi ci-screens-tizen
+        if: always()
+        run: |
+          ls screens/*.png >/dev/null 2>&1 || exit 0
+          d=$(mktemp -d); cp screens/*.png "$d"; cd "$d"
+          git init -q -b ci-screens-tizen
+          git add ./*.png
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-screens-tizen

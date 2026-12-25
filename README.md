@@ -10,6 +10,9 @@ Klient [Jellyfin](https://jellyfin.org) na telefony z Androidem i Android TV (An
 Pobierz APK z [najnowszego wydania](https://github.com/gekomod/kinora/releases/latest):
 `arm64-v8a` (telefony, nowsze TV), `armeabi-v7a` (starsze TV), `universal` (gdy nie wiesz).
 
+## Samsung TV (Tizen)
+Patrz [tizen/README.md](tizen/README.md).
+
 ## Stały podpis (żeby aktualizacje instalowały się na wierzch)
 Dodaj sekrety repozytorium: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`.
 Bez nich każde wydanie ma inny klucz i przed aktualizacją trzeba odinstalować aplikację.

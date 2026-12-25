@@ -1,0 +1,66 @@
+(function () {
+  var LOCK_AFTER = 5 * 60 * 1000;
+  var leftAt = 0;
+  try {
+    ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind'].forEach(function (k) {
+      window.tizen.tvinputdevice.registerKey(k);
+    });
+  } catch (e) { /* przeglądarka */ }
+
+  function exit() {
+    try { window.tizen.application.getCurrentApplication().exit(); } catch (e) { /* przeglądarka */ }
+  }
+  // Każda zmiana ekranu zamyka odtwarzacz.
+  var draw = window.render;
+  window.render = function () { if (Player) Player.close(); draw(); };
+
+  document.addEventListener('keydown', function (e) {
+    var code = e.keyCode;
+    var current = Nav.current;
+    var typing = current && current.tagName === 'INPUT' && document.activeElement === current;
+
+    if (Modal.digit && code >= 48 && code <= 57) { Modal.digit(String(code - 48)); e.preventDefault(); return; }
+    if (Modal.digit && code >= 96 && code <= 105) { Modal.digit(String(code - 96)); e.preventDefault(); return; }
+    if (code === KEYS.IME_CANCEL) { if (current) current.blur(); return; }
+    if (code === KEYS.IME_DONE || (code === KEYS.OK && typing)) {
+      // „Gotowe” na klawiaturze ekranowej.
+      current.blur();
+      if (current.submit) current.submit();
+      e.preventDefault();
+      return;
+    }
+    if (typing && (code === KEYS.LEFT || code === KEYS.RIGHT || code === KEYS.BACKSPACE)) return;
+    if (Player && !Modal.close && Player.key(code)) { e.preventDefault(); return; }
+
+    var dir = code === KEYS.LEFT ? 'left' : code === KEYS.RIGHT ? 'right' : code === KEYS.UP ? 'up' : code === KEYS.DOWN ? 'down' : null;
+    if (dir) { Nav.move(dir); e.preventDefault(); return; }
+    if (code === KEYS.OK) {
+      e.preventDefault();
+      Nav.ensure();
+      if (Nav.current) {
+        if (Nav.current.tagName === 'INPUT') Nav.current.focus(); else Nav.current.click();
+      }
+      return;
+    }
+    if (code === KEYS.BACK || code === KEYS.ESC) {
+      e.preventDefault();
+      if (Modal.close) Modal.close();
+      else if (!back()) exit();
+    }
+  });
+
+  // Po dłuższej przerwie profil z PIN-em wraca do ekranu wyboru.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      leftAt = Date.now();
+      if (Player) Player.suspend();
+    } else if (App.profile && App.profile.pin && Date.now() - leftAt > LOCK_AFTER) {
+      App.profile = App.api = null;
+      reset('profiles');
+    } else if (Player) {
+      Player.restore();
+    }
+  });
+
+  if (profiles().length) reset('profiles'); else reset('login', {});
+})();
