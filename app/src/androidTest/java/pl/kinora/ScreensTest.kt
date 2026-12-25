@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -75,7 +75,7 @@ class ScreensTest {
         waitText(text(R.string.who_watches))
         shot("3-profile")
         app.mainClock.autoAdvance = false
-        app.onAllNodesWithText("test").onFirst().performClick()
+        app.onNodeWithContentDescription("test").performClick()
         app.mainClock.advanceTimeBy(500)
         waitTag("home")
         app.mainClock.advanceTimeBy(1_000)
