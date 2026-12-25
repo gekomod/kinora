@@ -110,7 +110,6 @@ data class QuickConnect(
     @SerialName("Authenticated") val authenticated: Boolean = false,
 )
 
-/** "1 h 32 min" albo "48 min". */
 /** „Odcinek”, „Episode”, „Folge”. */
 fun episodeLetter(language: String = java.util.Locale.getDefault().language) = when (language) {
     "pl" -> "O"
@@ -118,6 +117,7 @@ fun episodeLetter(language: String = java.util.Locale.getDefault().language) = w
     else -> "E"
 }
 
+/** "1 h 32 min" albo "48 min". */
 fun formatDuration(ticks: Long): String {
     val minutes = ticks / TICKS_PER_SECOND / 60
     return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
