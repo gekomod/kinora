@@ -139,6 +139,28 @@ module.exports = async function flow(page, { server, shots, mock }) {
   if (await page.$('.player')) await key(BACK);
   await see('.episode');
   assert.ok(await page.$('video') === null, 'odtwarzacz zamknięty');
+  if (mock) {
+    // Transkodowanie tylko gdy trzeba: oryginał nie gra (całość w H.264), potem film z DTS (sam dźwięk).
+    const transcoded = async (copy) => {
+      await key(OK);
+      await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1 && v.src.includes('transcoded'); }, null, { timeout: 30000 });
+      await see('.player .osd:not(.hidden)');
+      assert.ok(await page.evaluate(() => document.querySelector('.osd h2').textContent.includes('Transkodowanie')), 'informacja o transkodowaniu');
+      const asked = mock.trouble.asked.pop();
+      assert.strictEqual(asked.DeviceProfile.TranscodingProfiles[0].VideoCodec, copy);
+      await key(BACK); await key(BACK);
+      if (await page.$('.player')) await key(BACK);
+      await see('.episode');
+    };
+    await key(DOWN); // drugi odcinek: przeglądarka nie ma go jeszcze w pamięci
+    mock.trouble.broken = true;
+    await transcoded('h264');
+    mock.trouble.broken = false;
+    mock.trouble.dts = true;
+    await transcoded('h264,hevc');
+    mock.trouble.dts = false;
+    assert.strictEqual(mock.trouble.stopped, 2, 'serwer dostaje prośbę o zakończenie transkodowania');
+  }
 
   // Wstecz do startu, ustawienia i PIN.
   await key(BACK);
@@ -180,6 +202,13 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(LEFT); await key(OK, 4); // 1111
   await see('.hero');
 
+  if (!mock) {
+    // Prawdziwy serwer: prośba o transkodowanie daje działającą listę HLS.
+    const playlist = await page.evaluate(() => App.api.items('Items', { recursive: true, includeItemTypes: 'Movie', limit: 1 }).then((list) => App.api.item(list[0].Id))
+      .then((item) => App.api.transcode(item.Id, item.MediaSources[0].Id, undefined, false))
+      .then((to) => fetch(to.url).then((r) => r.text()).then((text) => App.api.stopTranscode(to.session).then(() => text))));
+    assert.ok(playlist.startsWith('#EXTM3U'), 'serwer przygotował strumień: ' + playlist.slice(0, 200));
+  }
   assert.deepStrictEqual(errors, []);
   if (mock) assert.ok(mock.reports.includes('Sessions/Playing') && mock.reports.includes('Sessions/Playing/Stopped'), 'raporty postępu: ' + mock.reports);
 };

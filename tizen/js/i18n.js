@@ -96,7 +96,11 @@ var TEXTS = {
   'Dźwięk': ['Audio', 'Ton'],
   'Dźwięk: {0}': ['Audio: {0}', 'Ton: {0}'],
   'Telewizor nie potrafi odtworzyć tego pliku.': ['This TV cannot play this file.', 'Der Fernseher kann diese Datei nicht abspielen.'],
-  'Kinora nie zleca serwerowi transkodowania.': ['Kinora does not ask the server to transcode.', 'Kinora lässt den Server nicht transkodieren.'],
+  'Serwer też nie przygotował pliku. Sprawdź w Jellyfin, czy ten użytkownik może transkodować.': ['The server could not prepare it either. Check in Jellyfin that this user is allowed to transcode.', 'Auch der Server konnte sie nicht vorbereiten. Prüfe in Jellyfin, ob dieser Benutzer transkodieren darf.'],
+  'Transkodowanie jest wyłączone w Ustawieniach.': ['Transcoding is turned off in Settings.', 'Transkodieren ist in den Einstellungen ausgeschaltet.'],
+  'Transkodowanie': ['Transcoding', 'Transkodierung'],
+  'Tylko gdy trzeba': ['Only when needed', 'Nur wenn nötig'],
+  'Nigdy': ['Never', 'Nie'],
   'Wstecz': ['Back', 'Zurück']
 };
 var LANGUAGES = ['pl', 'en', 'de'];

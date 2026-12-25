@@ -70,9 +70,11 @@ Screens.player = function (el, params) {
   var engine = null, item = null, sourceId = null, position = 0, paused = false, ready = false, closed = false;
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
   var pending = null, seekTimer = null;
+  // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
+  var level = 0, session = null, run = 0;
 
   function report(kind) {
-    if (ready) api.report(kind, item.Id, sourceId, position, paused).catch(function () {});
+    if (ready) api.report(kind, item.Id, sourceId, position, paused, session).catch(function () {});
   }
   function draw() {
     var duration = engine ? engine.duration() : 0;
@@ -137,6 +139,14 @@ Screens.player = function (el, params) {
       if (subtitle === i) cues = Lib.parseVtt(text);
     }).catch(function () {});
   }
+  function supported(i) { return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec); }
+  function canTranscode() { return settings().transcode !== 'off'; }
+  function chooseAudio(i) {
+    audio = i;
+    var needed = level === 2 ? 2 : canTranscode() && !supported(i) ? 1 : 0;
+    // Zmiana ścieżki w strumieniu z serwera wymaga nowego strumienia.
+    if (needed || level) { report('stop'); start(needed); } else pickAudio(i);
+  }
   function pickAudio(i) {
     audio = i;
     var tracks = engine.audioTracks();
@@ -150,7 +160,8 @@ Screens.player = function (el, params) {
   function fail() {
     if (closed || el.querySelector('.center')) return;
     spinner.remove();
-    var box = add(el, h('<div class="center"><p>' + T('Telewizor nie potrafi odtworzyć tego pliku.') + '<br>' + T('Kinora nie zleca serwerowi transkodowania.') + '</p></div>'));
+    var why = canTranscode() ? T('Serwer też nie przygotował pliku. Sprawdź w Jellyfin, czy ten użytkownik może transkodować.') : T('Transkodowanie jest wyłączone w Ustawieniach.');
+    var box = add(el, h('<div class="center"><p>' + T('Telewizor nie potrafi odtworzyć tego pliku.') + '<br>' + why + '</p></div>'));
     add(box, btn(T('Wstecz'), back, 'primary', true));
     Nav.first();
   }
@@ -166,9 +177,14 @@ Screens.player = function (el, params) {
       else back();
     });
   }
+  function stopServer() {
+    if (session) api.stopTranscode(session).catch(function () {});
+    session = null;
+  }
   function close() {
     if (closed) return;
     report('stop');
+    stopServer();
     closed = true;
     clearTimeout(hideTimer); clearTimeout(seekTimer); clearInterval(reportTimer);
     if (engine) engine.close();
@@ -182,7 +198,7 @@ Screens.player = function (el, params) {
   label(playButton, 'pause', T('Pauza'));
   add(actions, btn('−10 s', function () { seekBy(-10); }));
   add(actions, btn('+30 s', function () { seekBy(30); }));
-  var audioButton = add(actions, btn(T('Dźwięk'), function () { if (audioStreams.length) pickAudio((audio + 1) % audioStreams.length); showOsd(); }));
+  var audioButton = add(actions, btn(T('Dźwięk'), function () { if (audioStreams.length) chooseAudio((audio + 1) % audioStreams.length); showOsd(); }));
   var subButton = add(actions, btn(T('Napisy: {0}', T('wyłączone')), function () { pickSubtitle(subtitle + 1 >= subStreams.length ? -1 : subtitle + 1); showOsd(); }));
 
   Player = {
@@ -209,6 +225,63 @@ Screens.player = function (el, params) {
     }
   };
 
+  function heading() {
+    var name = item.Type === 'Episode' ? item.SeriesName + ' · S' + item.ParentIndexNumber + ':' + T('O') + item.IndexNumber + ' ' + item.Name : item.Name;
+    osd.querySelector('h2').textContent = name + (level ? ' · ' + T('Transkodowanie') : '');
+  }
+  // Uruchamia (lub uruchamia od nowa) odtwarzanie od bieżącego miejsca.
+  function start(wanted) {
+    var mine = ++run;
+    level = wanted;
+    ready = false;
+    pending = null;
+    clearTimeout(seekTimer);
+    clearInterval(reportTimer);
+    if (engine) engine.close();
+    engine = null;
+    stopServer();
+    spinner.style.display = '';
+    heading();
+    var stream = level ? api.transcode(item.Id, sourceId, audioStreams[audio] ? audioStreams[audio].Index : undefined, level === 1) :
+      Promise.resolve({ url: api.streamUrl(item.Id, sourceId), session: null });
+    stream.then(function (to) {
+      if (closed || mine !== run) return;
+      session = to.session;
+      engine = createEngine(to.url, {
+        ready: function () {
+          if (closed || mine !== run || ready) return;
+          ready = true;
+          spinner.style.display = 'none';
+          // W strumieniu z serwera jest już tylko wybrana ścieżka.
+          if (!level && audio > 0) pickAudio(audio); else audioButton.textContent = T('Dźwięk: {0}', trackName(audioStreams, audio, '—'));
+          paused = false;
+          label(playButton, 'pause', T('Pauza'));
+          report('start');
+          reportTimer = setInterval(function () { report('progress'); }, 10000);
+          showOsd();
+          Nav.focus(playButton);
+        },
+        time: function (t) {
+          if (mine !== run) return;
+          position = t;
+          var cue = cues.filter(function (c) { return t >= c.start && t <= c.end; });
+          var text = cue.map(function (c) { return c.text; }).join('\n');
+          if (subs.textContent !== text) subs.textContent = text;
+          if (!osd.classList.contains('hidden')) draw();
+        },
+        buffering: function (on) { if (mine === run) spinner.style.display = on ? '' : 'none'; },
+        ended: function () { if (mine === run) finished(); },
+        error: function () { if (mine === run) broken(); }
+      });
+      engine.start(position);
+    }).catch(function () { if (mine === run) fail(); });
+  }
+  function broken() {
+    if (closed) return;
+    // Telewizor nie dał rady: prosimy serwer o całość w H.264.
+    if (level < 2 && canTranscode()) start(2); else { run++; fail(); }
+  }
+
   api.item(params.id).then(function (it) {
     if (closed) return;
     item = it;
@@ -219,34 +292,16 @@ Screens.player = function (el, params) {
     audioStreams = streams.filter(function (s) { return s.Type === 'Audio'; });
     subStreams = streams.filter(function (s) { return s.Type === 'Subtitle' && TEXT_SUBS.indexOf(String(s.Codec).toLowerCase()) >= 0; });
     showLogo(it);
-    osd.querySelector('h2').textContent = it.Type === 'Episode' ? it.SeriesName + ' · S' + it.ParentIndexNumber + ':' + T('O') + it.IndexNumber + ' ' + it.Name : it.Name;
     position = params.fromStart || !it.UserData ? 0 : (it.UserData.PlaybackPositionTicks || 0) / Lib.TICKS;
     document.body.classList.add('playing');
-    engine = createEngine(api.streamUrl(it.Id, sourceId), {
-      ready: function () {
-        if (closed || ready) return;
-        ready = true;
-        spinner.style.display = 'none';
-        var s = settings();
-        var a = preferred(audioStreams, s.audio);
-        if (a > 0) pickAudio(a); else audioButton.textContent = T('Dźwięk: {0}', trackName(audioStreams, 0, '—'));
-        pickSubtitle(preferred(subStreams, s.subtitles));
-        report('start');
-        reportTimer = setInterval(function () { report('progress'); }, 10000);
-        showOsd();
-        Nav.focus(playButton);
-      },
-      time: function (t) {
-        position = t;
-        var cue = cues.filter(function (c) { return t >= c.start && t <= c.end; });
-        var text = cue.map(function (c) { return c.text; }).join('\n');
-        if (subs.textContent !== text) subs.textContent = text;
-        if (!osd.classList.contains('hidden')) draw();
-      },
-      buffering: function (on) { spinner.style.display = on ? '' : 'none'; },
-      ended: finished,
-      error: fail
-    });
-    engine.start(position);
+    var s = settings();
+    audio = Math.max(0, preferred(audioStreams, s.audio));
+    // Gdy wybrana ścieżka nie zagra, a w tym samym języku jest inna, bierzemy tę inną.
+    if (!supported(audio)) {
+      var other = audioStreams.findIndex(function (x, i) { return supported(i) && x.Language === audioStreams[audio].Language; });
+      if (other >= 0) audio = other;
+    }
+    pickSubtitle(preferred(subStreams, s.subtitles));
+    start(canTranscode() && !supported(audio) ? 1 : 0);
   }).catch(function (e) { failed(el, e); });
 };
