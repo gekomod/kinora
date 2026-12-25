@@ -12,6 +12,8 @@ data class Profile(
     val userName: String,
     val token: String,
     val imageTag: String? = null,
+    /** Skrót PIN-u; null = profil bez blokady. */
+    val pin: String? = null,
 )
 
 @Serializable
@@ -167,3 +169,11 @@ fun formatTime(seconds: Long): String {
     val s = seconds.coerceAtLeast(0)
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
+
+// PIN to blokada przed dziećmi, a nie szyfrowanie: tokeny i tak leżą w prywatnej pamięci aplikacji.
+private fun pinHash(userId: String, pin: String) = java.security.MessageDigest.getInstance("SHA-256")
+    .digest("$userId:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
+
+fun Profile.withPin(newPin: String?) = copy(pin = newPin?.let { pinHash(userId, it) })
+
+fun Profile.pinMatches(entered: String) = pin == null || pin == pinHash(userId, entered)

@@ -1,6 +1,7 @@
 package pl.kinora
 
 import android.graphics.Bitmap
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -63,6 +64,11 @@ class ScreensTest {
     private fun waitTag(tag: String) = await { app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun waitText(text: String) = await { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun pin(digits: String) = digits.forEach {
+        app.onNode(hasText(it.toString()) and hasAnyAncestor(hasTestTag("pin"))).performClick()
+        if (!app.mainClock.autoAdvance) app.mainClock.advanceTimeBy(100)
+    }
 
     private fun text(id: Int) = app.activity.getString(id)
 
@@ -148,5 +154,24 @@ class ScreensTest {
         app.onNodeWithText(text(R.string.settings)).performClick()
         waitText(text(R.string.set_playback))
         shot("15-ustawienia")
+
+        // PIN: ustawienie, błędny kod, wejście właściwym.
+        app.onNodeWithText(text(R.string.pin_title)).performClick()
+        app.onNodeWithText(text(R.string.pin_set)).performClick()
+        pin("1234")
+        waitText(text(R.string.pin_repeat))
+        pin("1234")
+        waitText(text(R.string.pin_on))
+        shot("16-pin-ustawiony")
+        app.onNodeWithText(text(R.string.set_account)).performClick()
+        waitText(text(R.string.who_watches))
+        app.onNodeWithContentDescription("test").performClick()
+        waitTag("pin")
+        pin("9999")
+        waitText(text(R.string.pin_wrong))
+        shot("17-pin-bledny")
+        app.mainClock.autoAdvance = false
+        pin("1234")
+        waitTag("home")
     }
 }

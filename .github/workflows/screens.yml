@@ -10,6 +10,13 @@ permissions:
 
 jobs:
   emulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: telefon, test: ScreensTest, api: 34, target: default, arch: x86_64, device: pixel_6, branch: ci-screens }
+          - { name: tv, test: TvTest, api: 34, target: android-tv, arch: x86, device: tv_1080p, branch: ci-screens-tv }
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,22 +33,25 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Test na emulatorze
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TEST_CLASS: ${{ matrix.test }}
         with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.device }}
           script: scripts/emulator-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens
+          name: screens-${{ matrix.name }}
           path: screens/
       - name: Zrzuty do gałęzi ci-screens
         if: always()
         run: |
           ls screens/*.png >/dev/null 2>&1 || exit 0
           d=$(mktemp -d); cp screens/*.png "$d"; cd "$d"
-          git init -q -b ci-screens
+          git init -q -b ${{ matrix.branch }}
           git add ./*.png
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-screens
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ${{ matrix.branch }}

@@ -31,6 +31,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Odcisk klucza
+        run: |
+          s=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$s/apksigner" verify --print-certs app/build/outputs/apk/debug/app-universal-debug.apk | grep -i "SHA-256"
       - uses: actions/upload-artifact@v4
         with:
           name: kinora-apk

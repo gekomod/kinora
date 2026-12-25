@@ -1,5 +1,10 @@
 package pl.kinora.ui
 
+import android.os.SystemClock
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,6 +86,8 @@ class Navigator(private val stack: MutableList<Screen>) {
     fun tab(s: Screen) { if (s == Screen.Home) reset(Screen.Home) else reset(Screen.Home, s) }
 }
 
+private const val LOCK_AFTER_MS = 5 * 60_000L
+
 @Composable
 fun KinoraApp() {
     val context = LocalContext.current
@@ -91,7 +98,7 @@ fun KinoraApp() {
     var profile by remember { mutableStateOf<Profile?>(null) }
     // Konto z odznaczonym „zapamiętaj mnie” żyje tylko do zamknięcia aplikacji.
     var session by remember { mutableStateOf<Profile?>(null) }
-    val api: Jellyfin? = remember(profile) { profile?.let(store::client) }
+    val api: Jellyfin? = remember(profile?.server, profile?.token) { profile?.let(store::client) }
     val saved = rememberSaveableStateHolder()
     // Wczytane listy biblioteki, żeby po powrocie nie zaczynać od góry.
     val cache = remember(api) { LibraryCache() }
@@ -105,6 +112,21 @@ fun KinoraApp() {
         }
         profile = null
         session = null
+    }
+
+    // Profil z PIN-em po dłuższej przerwie wraca do ekranu wyboru, żeby dziecko go nie zastało otwartego.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        var leftAt = 0L
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) leftAt = SystemClock.elapsedRealtime()
+            if (event == Lifecycle.Event.ON_START && profile?.pin != null && SystemClock.elapsedRealtime() - leftAt > LOCK_AFTER_MS) {
+                profile = null
+                nav.reset(Screen.Profiles)
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, onPrimary = Color.White, background = Night, surface = Panel)) {
@@ -135,7 +157,7 @@ fun KinoraApp() {
                             Screen.Discover -> DiscoverScreen(api, nav, expired)
                             Screen.Libraries -> LibraryScreen(api, nav, profile!!, cache, null, expired)
                             Screen.Favorites -> FavoritesScreen(api, nav, expired)
-                            Screen.Settings -> SettingsScreen(nav, profile!!)
+                            Screen.Settings -> SettingsScreen(nav, profile!!, store) { profile = it }
                             is Screen.Library -> LibraryScreen(api, nav, profile!!, cache, screen, expired)
                             else -> Unit
                         }

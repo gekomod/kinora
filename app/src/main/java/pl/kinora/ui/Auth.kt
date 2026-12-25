@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -73,6 +74,7 @@ import kotlinx.coroutines.launch
 import pl.kinora.R
 import pl.kinora.data.HttpError
 import pl.kinora.data.Jellyfin
+import pl.kinora.data.pinMatches
 import pl.kinora.data.Profile
 import pl.kinora.data.ProfileStore
 import pl.kinora.data.User
@@ -279,7 +281,7 @@ fun LoginScreen(store: ProfileStore, initialServer: String, initialUser: String,
 }
 
 @Composable
-private fun Tile(name: String, image: String?, color: Color, modifier: Modifier, icon: ImageVector?, onClick: () -> Unit) {
+private fun Tile(name: String, image: String?, color: Color, modifier: Modifier, icon: ImageVector?, locked: Boolean = false, onClick: () -> Unit) {
     Column(modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(104.dp).tvFocus(CircleShape).clip(CircleShape).background(color)
@@ -290,7 +292,10 @@ private fun Tile(name: String, image: String?, color: Color, modifier: Modifier,
             else Text(name.take(1).uppercase(), fontSize = 40.sp, fontWeight = FontWeight.Bold)
             AsyncImage(image, name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
-        Text(name, Modifier.padding(top = 10.dp), textAlign = TextAlign.Center, maxLines = 1)
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (locked) Icon(Icons.Outlined.Lock, stringResource(R.string.pin_locked), Modifier.padding(end = 4.dp).size(14.dp), tint = AccentLight)
+            Text(name, textAlign = TextAlign.Center, maxLines = 1)
+        }
     }
 }
 
@@ -299,6 +304,37 @@ private fun Tile(name: String, image: String?, color: Color, modifier: Modifier,
 fun ProfilesScreen(store: ProfileStore, current: Profile?, onPick: (Profile) -> Unit, onAdd: (String) -> Unit) {
     var profiles by remember { mutableStateOf(store.all().let { saved -> if (current != null && saved.none { it.userId == current.userId }) saved + current else saved }) }
     var managing by remember { mutableStateOf(false) }
+    // Profil z PIN-em, który czeka na jego wpisanie (do wejścia albo usunięcia).
+    var asking by remember { mutableStateOf<Profile?>(null) }
+    var forgot by remember { mutableStateOf<Profile?>(null) }
+    fun remove(p: Profile) {
+        store.remove(p)
+        profiles = store.all()
+        managing = profiles.isNotEmpty()
+    }
+    asking?.let { p ->
+        PinDialog(
+            stringResource(R.string.pin_enter, p.userName),
+            onDismiss = { asking = null },
+            onForgot = { asking = null; forgot = p },
+        ) { entered ->
+            p.pinMatches(entered).also { ok ->
+                if (ok) {
+                    asking = null
+                    if (managing) remove(p) else onPick(p)
+                }
+            }
+        }
+    }
+    forgot?.let { p ->
+        AlertDialog(
+            onDismissRequest = { forgot = null },
+            title = { Text(stringResource(R.string.pin_forgot)) },
+            text = { Text(stringResource(R.string.pin_forgot_hint, p.userName)) },
+            confirmButton = { FocusButton(stringResource(R.string.pin_remove_profile)) { remove(p); forgot = null } },
+            dismissButton = { FocusButton(stringResource(R.string.cancel), Modifier.initialFocus(), primary = false) { forgot = null } },
+        )
+    }
     Box(Modifier.fillMaxSize()) {
         Aurora(Modifier.fillMaxSize())
         Column(
@@ -316,13 +352,13 @@ fun ProfilesScreen(store: ProfileStore, current: Profile?, onPick: (Profile) -> 
                     val image = remember(p) { store.client(p).avatar(p.userId, p.imageTag) }
                     Tile(
                         p.userName, image, tileColors[i % tileColors.size], Modifier.initialFocus(i == 0),
-                        Icons.Rounded.Close.takeIf { managing },
+                        Icons.Rounded.Close.takeIf { managing }, locked = p.pin != null,
                     ) {
-                        if (managing) {
-                            store.remove(p)
-                            profiles = store.all()
-                            managing = profiles.isNotEmpty()
-                        } else onPick(p)
+                        when {
+                            p.pin != null -> asking = p
+                            managing -> remove(p)
+                            else -> onPick(p)
+                        }
                     }
                 }
                 Tile(stringResource(R.string.add_profile), null, Panel, Modifier.initialFocus(profiles.isEmpty()), Icons.Rounded.Add) {

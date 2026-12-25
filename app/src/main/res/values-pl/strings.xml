@@ -106,4 +106,21 @@
     <string name="fill_screen">Wypełniaj ekran (przycina obraz)</string>
     <string name="version">Wersja %1$s</string>
     <string name="releases">Sprawdź nową wersję</string>
+    <string name="pin_title">PIN profilu</string>
+    <string name="pin_on">Włączony</string>
+    <string name="pin_off">Wyłączony</string>
+    <string name="pin_set">Ustaw PIN</string>
+    <string name="pin_change">Zmień PIN</string>
+    <string name="pin_remove">Usuń PIN</string>
+    <string name="pin_enter">PIN profilu %1$s</string>
+    <string name="pin_current">Obecny PIN</string>
+    <string name="pin_new">Nowy PIN (4 cyfry)</string>
+    <string name="pin_repeat">Powtórz nowy PIN</string>
+    <string name="pin_wrong">Błędny PIN</string>
+    <string name="pin_locked">Zablokowany PIN-em</string>
+    <string name="pin_forgot">Nie pamiętam PIN-u</string>
+    <string name="pin_forgot_hint">Usunąć profil %1$s z tego urządzenia? Dodasz go ponownie, logując się hasłem.</string>
+    <string name="pin_remove_profile">Usuń profil</string>
+    <string name="cancel">Anuluj</string>
+    <string name="pin_kids_hint">Profil dziecka: załóż mu w Jellyfin osobnego użytkownika z dostępem tylko do bajek, a swój profil zabezpiecz PIN-em.</string>
 </resources>

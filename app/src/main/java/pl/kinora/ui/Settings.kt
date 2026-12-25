@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import pl.kinora.BuildConfig
 import pl.kinora.R
 import pl.kinora.data.Profile
+import pl.kinora.data.ProfileStore
 import pl.kinora.data.Settings
 
 @Composable
@@ -92,7 +94,7 @@ private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(nav: Navigator, profile: Profile) {
+fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProfile: (Profile) -> Unit) {
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
@@ -118,6 +120,14 @@ fun SettingsScreen(nav: Navigator, profile: Profile) {
                 "${profile.userName}  •  ${stringResource(R.string.set_account_hint)}",
                 onClick = { nav.reset(Screen.Profiles) },
             )
+            // Konto bez „zapamiętaj mnie” nie jest zapisane, więc nie ma czego blokować.
+            if (remember(profile) { store.all().any { it.userId == profile.userId && it.server == profile.server } }) {
+                Section(
+                    Icons.Outlined.Lock, stringResource(R.string.pin_title),
+                    stringResource(if (profile.pin == null) R.string.pin_off else R.string.pin_on),
+                    open = open == "pin", onClick = { flip("pin") },
+                ) { PinSettings(profile) { store.update(it); onProfile(it) } }
+            }
             Section(
                 Icons.Outlined.PlayCircle, stringResource(R.string.set_playback), stringResource(R.string.set_playback_hint),
                 open = open == "playback", onClick = { flip("playback") },

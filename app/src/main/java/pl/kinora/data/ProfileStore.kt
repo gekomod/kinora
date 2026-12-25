@@ -20,6 +20,9 @@ class ProfileStore(context: Context) {
 
     fun save(p: Profile) = write(all().filterNot { it.server == p.server && it.userId == p.userId } + p)
 
+    /** Zmienia zapisany profil bez przestawiania kolejności. */
+    fun update(p: Profile) = write(all().map { if (it.server == p.server && it.userId == p.userId) p else it })
+
     fun remove(p: Profile) = write(all().filterNot { it.server == p.server && it.userId == p.userId })
 
     private val installId: String = prefs.getString("installId", null)

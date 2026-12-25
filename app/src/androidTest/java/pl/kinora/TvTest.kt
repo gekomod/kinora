@@ -1,0 +1,120 @@
+package pl.kinora
+
+import android.util.Log
+import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+
+/** Android TV: po zalogowaniu wszystko klawiszami pilota. Wynikiem są zrzuty i log fokusu. */
+class TvTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private var step = 0
+
+    private fun shell(command: String) = instrumentation.uiAutomation.executeShellCommand(command).close()
+
+    private fun tick(ms: Long = 600) {
+        if (app.mainClock.autoAdvance) app.waitForIdle() else app.mainClock.advanceTimeBy(ms)
+        Thread.sleep(ms)
+    }
+
+    private fun describe(node: SemanticsNode): String {
+        val own = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+            ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+            ?: node.config.getOrNull(SemanticsProperties.TestTag)
+        return own ?: node.children.map(::describe).filter { it.isNotBlank() }.joinToString(" ")
+    }
+
+    private fun shot(name: String) {
+        tick()
+        Thread.sleep(1_500)
+        val focused = app.onAllNodes(isFocused()).fetchSemanticsNodes().joinToString(" | ") { describe(it).take(60) }
+        val file = "%02d-%s".format(++step, name)
+        Log.i("TVFOCUS", "$file: [$focused]")
+        shell("mkdir -p /sdcard/Download/kinora")
+        shell("screencap -p /sdcard/Download/kinora/$file.png")
+        Thread.sleep(1_000)
+    }
+
+    private fun key(code: Int, times: Int = 1) = repeat(times) {
+        instrumentation.sendKeyDownUpSync(code)
+        tick(400)
+    }
+
+    private fun await(found: () -> Boolean) {
+        val end = System.currentTimeMillis() + 60_000
+        while (!found()) {
+            if (System.currentTimeMillis() >= end) {
+                shot("blad")
+                error("Nie doczekaliśmy się ekranu")
+            }
+            tick(100)
+        }
+    }
+
+    private fun waitTag(tag: String) = await { app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun remoteControl() {
+        shot("serwer")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        shot("serwer-w-dol")
+        app.onNodeWithTag("server").performTextInput("10.0.2.2")
+        app.onNodeWithTag("server").performImeAction()
+        waitTag("user")
+        app.onNodeWithTag("user").performTextInput("test")
+        app.onNodeWithTag("password").performTextInput("test1234")
+        app.onNodeWithTag("password").performImeAction()
+        val who = app.activity.getString(R.string.who_watches)
+        await { app.onAllNodesWithText(who).fetchSemanticsNodes().isNotEmpty() }
+        instrumentation.setInTouchMode(false)
+        shot("profile")
+        app.mainClock.autoAdvance = false
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitTag("home")
+        tick(3_000)
+        shot("start")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        shot("start-dol-1")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        shot("start-dol-2")
+        key(KeyEvent.KEYCODE_DPAD_RIGHT)
+        shot("start-prawo")
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        tick(3_000)
+        shot("wybrane")
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        tick(2_000)
+        shot("wybrane-2")
+        tick(8_000)
+        shot("po-chwili")
+        key(KeyEvent.KEYCODE_DPAD_RIGHT)
+        shot("prawo")
+        key(KeyEvent.KEYCODE_BACK)
+        shot("wstecz-1")
+        key(KeyEvent.KEYCODE_BACK)
+        shot("wstecz-2")
+        key(KeyEvent.KEYCODE_DPAD_LEFT, 8)
+        shot("menu-boczne")
+        key(KeyEvent.KEYCODE_DPAD_DOWN, 3)
+        shot("menu-ustawienia")
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        shot("ustawienia")
+        key(KeyEvent.KEYCODE_DPAD_RIGHT)
+        shot("ustawienia-prawo")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        shot("ustawienia-sekcja")
+    }
+}

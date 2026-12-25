@@ -131,6 +131,16 @@ class JellyfinTest {
         assertNull(Trailers.pick(page, listOf("")))
     }
 
+    @Test fun pinLocksProfile() {
+        val p = Profile("http://s", "u1", "Ola", "t")
+        assertTrue(p.pinMatches("0000"))
+        val locked = p.withPin("1234")
+        assertTrue(locked.pinMatches("1234"))
+        assertTrue(!locked.pinMatches("1235"))
+        assertTrue(!locked.pin!!.contains("1234"))
+        assertNull(locked.withPin(null).pin)
+    }
+
     @Test fun newBadgeForRecentUnwatched() {
         val now = java.time.Instant.parse("2026-12-25T12:00:00Z")
         val fresh = Item(id = "i", dateCreated = "2026-12-20T10:00:00.0000000Z")
