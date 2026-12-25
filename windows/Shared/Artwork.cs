@@ -10,8 +10,10 @@ namespace Kinora.Shared
     {
         /// <summary>Szerokość do wysokości.</summary>
         public const double Ratio = 1.4;
+        /// <summary>Zmiana barwy razem z kolorem aplikacji.</summary>
+        public static Func<Color, Color> Tint { get; set; } = c => c;
 
-        static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+        static Color C(string hex) => Tint((Color)ColorConverter.ConvertFromString(hex));
 
         static Geometry Shape(Size s, params double[] p)
         {

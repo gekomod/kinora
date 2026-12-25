@@ -68,6 +68,34 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void Strona_główna_pamięta_wybór_i_kolejność()
+    {
+        var s = AppSettings.Load(dir.Path);
+        Assert.Equal(HomeLayout.Default, HomeLayout.Clean(s.Home.GetValueOrDefault("a")));
+        var shown = HomeLayout.Toggle(HomeLayout.Clean(null), "foryou");
+        shown = HomeLayout.Move(shown, "foryou", -1);
+        shown = HomeLayout.Toggle(shown, "tiles");
+        s.Home["a"] = shown;
+        s.Save();
+        s = AppSettings.Load(dir.Path);
+        Assert.Equal(["hero", "resume", "foryou", "latest"], HomeLayout.Clean(s.Home["a"]));
+        Assert.False(s.Home.ContainsKey("b"));
+    }
+
+    [Fact]
+    public void Baner_zostaje_na_górze_a_nieznane_sekcje_znikają()
+    {
+        Assert.Equal(["hero", "latest", "tiles"], HomeLayout.Clean(["latest", "nieznana", "tiles", "hero", "latest"]));
+        Assert.Empty(HomeLayout.Clean([]));
+        List<string> shown = ["hero", "tiles", "latest"];
+        Assert.False(HomeLayout.CanMove(shown, "hero", 1));
+        Assert.False(HomeLayout.CanMove(shown, "tiles", -1));
+        Assert.False(HomeLayout.CanMove(shown, "latest", 1));
+        Assert.Equal(shown, HomeLayout.Move(shown, "tiles", -1));
+        Assert.Equal(["hero", "latest", "tiles"], HomeLayout.Toggle(["latest", "tiles"], "hero"));
+    }
+
+    [Fact]
     public void Uszkodzone_ustawienia_dają_domyślne()
     {
         File.WriteAllText(dir.File("settings.json"), "???");

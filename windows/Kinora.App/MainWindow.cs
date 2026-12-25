@@ -50,6 +50,7 @@ class MainWindow : Window
         Shell = this;
         Settings = AppSettings.Load(App.DataDir);
         S.Use(Settings.Language);
+        Palette.Use(Settings.Theme);
         Store = new ProfileStore(App.DataDir);
         Downloads = new DownloadManager(App.DataDir, () => Settings.DownloadDir);
         Title = "KINORA";
@@ -71,14 +72,15 @@ class MainWindow : Window
         Content = root;
         appArea.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         appArea.ColumnDefinitions.Add(new());
-        Grid.SetColumn(content, 1);
+        // Obraz strony może leżeć pod menu.
+        Panel.SetZIndex(sidebar, 1);
         appArea.Children.Add(sidebar);
         appArea.Children.Add(content);
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); toastHost.Content = null; };
         searchDelay.Tick += (_, _) => { searchDelay.Stop(); RunSearch(); };
         searchBox.TextChanged += (_, _) => { searchDelay.Stop(); searchDelay.Start(); };
         BuildTitle();
-        SizeChanged += (_, _) => { var (c, l) = (ActualWidth < 1100, ActualHeight < 620); if (c != compact || l != low) { (compact, low) = (c, l); BuildSidebar(); BuildTitle(); } };
+        SizeChanged += (_, _) => { var c = ActualWidth < 1100; var l = ActualHeight < (c ? 620 : 780); if (c != compact || l != low) { (compact, low) = (c, l); BuildSidebar(); BuildTitle(); current?.Page.MenuChanged(); } };
         StateChanged += (_, _) => FitState();
         PreviewKeyDown += OnKey;
         MouseDown += (_, e) => { if (e.ChangedButton == MouseButton.XButton1 && modal.Content == null && layer.Content == null) Back(); };
@@ -187,6 +189,8 @@ class MainWindow : Window
 
     // ───── Menu boczne
 
+    public double MenuWidth => compact ? 72 : 238;
+
     public void BuildSidebar()
     {
         if (Session == null) { sidebar.Content = null; return; }
@@ -198,8 +202,8 @@ class MainWindow : Window
             var label = Ui.Text(text, sub ? 14.7 : 16.6, active ? FontWeights.SemiBold : FontWeights.Medium);
             UIElement glyph = Icons.Make(icon, sub ? 23 : 25, null, sub ? 1.8 : 1.75);
             var row = compact ? Ui.Layers(((FrameworkElement)glyph).Align(HorizontalAlignment.Center)) : (UIElement)Ui.Between(Ui.Row(sub ? 16.5 : 20.5, glyph, label), right);
-            var b = Ui.Button(active ? "Solid" : "Button", row, go, compact && low ? 37 : sub ? 35.2 : lower ? 47.5 : active ? 46 : 50, 10, text);
-            if (active && !sub && !lower) b.Margin = new(0, 2, 0, 2);
+            var b = Ui.Button(active ? "Solid" : "Button", row, go, low ? compact ? 37 : sub ? 31 : lower ? 40 : 43 : sub ? 35.2 : lower ? 47.5 : active ? 46 : 50, 10, text);
+            if (active && !sub && !lower && !low) b.Margin = new(0, 2, 0, 2);
             b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             b.Padding = compact ? new(0) : new(sub ? 48.5 : lower ? 23.5 : 15.5, 0, 6, 0);
             if (compact) b.ToolTip = text;
@@ -220,7 +224,7 @@ class MainWindow : Window
             if (libraryOpen)
                 foreach (var v in Session.Views) items.Children.Add(Item(v.Id, Session.IconFor(v), v.Name, () => Open(new LibraryPage(v), v.Id), true));
         }
-        items.Children.Add(new Rectangle { Height = 1.2, Fill = Ui.Solid("#2C2F48"), Margin = compact ? new(10, 5, 10, 5) : new(2, 15, 2, 9) });
+        items.Children.Add(new Rectangle { Height = 1.2, Fill = Ui.Solid("#2C2F48"), Margin = compact ? new(10, 5, 10, 5) : low ? new(2, 9, 2, 6) : new(2, 15, 2, 9) });
         if (Session.HasLiveTv && compact) items.Children.Add(Item("livetv", "live", S.T("livetv"), () => Open(new LiveTvPage(), "livetv"), lower: true));
         items.Children.Add(Item("mylist", "star", S.T("mylist"), () => Open(new MyListPage(), "mylist"), lower: true));
         items.Children.Add(Item("downloads", "download", S.T("downloads"), () => Open(new DownloadsPage(), "downloads"), lower: true));
@@ -232,12 +236,12 @@ class MainWindow : Window
             Ui.Between(Ui.Row(20, picture, Ui.Column(4, Ui.Text(p.UserName, 16.3), Ui.Badge(S.T("premium"), 12.3)).Align(HorizontalAlignment.Left)).Margin(13), ((FrameworkElement)Icons.Make("right", 14, null, 2.8)).Margin(0, 0, 19))), ShowProfiles, compact ? 48 : 75, compact ? 24 : 20, S.T("switch"));
         if (compact) account.Width = 48;
 
-        var panel = new DockPanel { LastChildFill = true, Width = compact ? 72 : 238 };
-        account.Margin = compact ? new(0, 8, 0, 14) : new(20, 8, 0, 27);
+        var panel = new DockPanel { LastChildFill = true, Width = MenuWidth, Background = Brushes.Transparent };
+        account.Margin = compact ? new(0, 8, 0, 14) : new(20, 8, 0, low ? 16 : 27);
         DockPanel.SetDock(account, Dock.Bottom);
         panel.Children.Add(account);
         panel.Children.Add(Ui.Scroll(items).Set(s => s.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden).Margin(compact ? 9 : 26, 0, compact ? 9 : 30));
-        items.Margin = new(0, compact ? low ? 8 : 20 : 42, 0, 0);
+        items.Margin = new(0, compact ? low ? 8 : 20 : low ? 20 : 42, 0, 0);
         sidebar.Content = panel;
     }
 
@@ -255,6 +259,8 @@ class MainWindow : Window
     void Show(Page page, string id)
     {
         (current, nav) = ((page, id), id);
+        Grid.SetColumn(content, page.Wide ? 0 : 1);
+        Grid.SetColumnSpan(content, page.Wide ? 2 : 1);
         content.Content = page;
         BuildSidebar();
         page.Shown();
@@ -501,10 +507,14 @@ class MainWindow : Window
         SetForegroundWindow(window);
     }
 
-    /// <summary>Po zmianie języka budujemy wszystko od nowa.</summary>
+    /// <summary>Po zmianie języka albo koloru budujemy wszystko od nowa.</summary>
     public void Rebuild()
     {
         S.Use(Settings.Language);
+        Palette.Use(Settings.Theme);
+        Background = Ui.Res("Bg");
+        root.Children.RemoveAt(0);
+        root.Children.Insert(0, Backdrop());
         BuildTitle();
         Open(new SettingsPage(), "settings");
     }

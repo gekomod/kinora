@@ -16,6 +16,11 @@ abstract class Page : ContentControl
 
     protected Page() => Focusable = false;
 
+    /// <summary>Strona z obrazem sięgającym pod menu; sama odsuwa treść o Shell.MenuWidth.</summary>
+    public virtual bool Wide => false;
+    /// <summary>Menu zwinęło się albo rozwinęło.</summary>
+    public virtual void MenuChanged() { }
+
     /// <summary>Wywoływane przy każdym pokazaniu, także po powrocie z odtwarzacza.</summary>
     public virtual void Shown() { }
 

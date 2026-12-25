@@ -80,6 +80,10 @@ static class Shots
             if (folder != null) w.Downloads.Add(w.Session!.Api, profile, await w.Session.Api.Item("m0"));
             await Shot("downloads", () => w.Open(new DownloadsPage(), "downloads"), 1500);
             await Shot("settings", () => w.Open(new SettingsPage(), "settings"));
+            await Shot("homeedit", () => w.Open(new SettingsPage(true), "settings"));
+            // Zmiany w działającym oknie, kliknięte jak przez użytkownika.
+            await Shot("changed", () => { w.Open(new SettingsPage(true), "settings"); w.UpdateLayout(); Click(w, S.T("green")); w.UpdateLayout(); Click(w, S.T("foryou")); w.UpdateLayout(); Click(w, S.T("moveup") + ": " + S.T("foryou")); });
+            await Shot("changedhome", () => w.Open(new HomePage(), "start"), 900);
             await Shot("pin", () => w.ShowModal(new PinBox(S.T("pinenter", "Mateusz"), _ => S.T("pinwrong"), () => { })));
             w.CloseModal();
             if (Arg(args, "--control") is { } control) Control(w, control);
@@ -97,6 +101,27 @@ static class Shots
             if (folder != null) Application.Current.Shutdown();
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(folder ?? App.DataDir, "error.txt"), e.ToString()); Application.Current.Shutdown(1); }
+    }
+
+    static void Click(DependencyObject root, string name)
+    {
+        var found = false;
+        void Find(DependencyObject e)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(e) && !found; i++)
+            {
+                var c = VisualTreeHelper.GetChild(e, i);
+                if (c is System.Windows.Controls.Primitives.ButtonBase b && System.Windows.Automation.AutomationProperties.GetName(b) == name)
+                {
+                    found = true;
+                    if (b is System.Windows.Controls.CheckBox box) box.IsChecked = box.IsChecked != true;
+                    b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                }
+                else Find(c);
+            }
+        }
+        Find(root);
+        if (!found) throw new InvalidOperationException("Nie ma przycisku: " + name);
     }
 
     /// <summary>Testy sterują odtwarzaczem plikiem z jednym poleceniem; odpowiedzią jest górny margines warstwy.</summary>

@@ -23,6 +23,8 @@
     <None Include="$(PkgSilk_NET_Vulkan_Loader_Native)/runtimes/win-x64/native/vulkan-1.dll" Link="vulkan/vulkan-1.dll" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../Shared/Artwork.cs" Link="Shared/Artwork.cs" />
     <Page Include="../Shared/Theme.xaml" Link="Shared/Theme.xaml" />
+    <!-- Ten sam motyw jako tekst, do przeliczenia na inne kolory. -->
+    <EmbeddedResource Include="../Shared/Theme.xaml" LogicalName="theme.xaml" />
     <Resource Include="Fonts/*.ttf" />
     <Resource Include="../Shared/kinora.ico" Link="kinora.ico" />
     <None Include="../libmpv/libmpv-2.dll" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../libmpv/libmpv-2.dll')" />

@@ -14,6 +14,8 @@ class DetailPage : Page
     Item item = null!;
     Item? next;
     string? season;
+    readonly Button back = Ui.Round("left", S.T("back"), Shell.Back, 46).Align(HorizontalAlignment.Left, VerticalAlignment.Top);
+    StackPanel? column;
     bool loaded;
 
     public DetailPage(Item source)
@@ -73,13 +75,20 @@ class DetailPage : Page
         }
         var similar = item.Type == "Episode" ? [] : await Api.Similar(item.Id);
         if (Section(S.T("similar"), similar, i => Cards(i, 1)) is FrameworkElement more) column.Children.Add(more.Margin(0, 28));
-        column.Margin = Inset;
+        this.column = column;
+        MenuChanged();
 
-        var picture = Pictures.Cover(0, 1920, Api.Backdrop(item));
-        var fade = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#30060813"), 0), new(Ui.Hex("#FF060813"), 1) }, 90) };
-        var side = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#F0060813"), 0), new(Ui.Hex("#90060813"), .45), new(Ui.Hex("#00060813"), .8) }, 0) };
-        var back = Ui.Round("left", S.T("back"), Shell.Back, 46).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(30, 18);
-        return Ui.Layers(Ui.Layers(picture, side, fade).Set(g => { g.Height = 560; g.VerticalAlignment = VerticalAlignment.Top; }), Ui.Scroll(column), back);
+        // Obraz wchodzi pod menu i gaśnie w tle okna.
+        var picture = Ui.Fade(Pictures.Cover(0, 1920, Api.Backdrop(item)), [(0, 0), (.16, .08), (.45, .42), (.8, 1)], [(0, .82), (.4, .6), (1, 0)]);
+        return Ui.Layers(((FrameworkElement)picture).Set(g => { g.Height = 560; g.VerticalAlignment = VerticalAlignment.Top; }), Ui.Scroll(column), back);
+    }
+
+    public override bool Wide => true;
+    public override void MenuChanged()
+    {
+        if (column == null) return;
+        column.Margin = new(Shell.MenuWidth + Inset.Left, Inset.Top, Inset.Right, Inset.Bottom);
+        back.Margin = new(Shell.MenuWidth + 30, 18, 0, 0);
     }
 
     FrameworkElement Details()

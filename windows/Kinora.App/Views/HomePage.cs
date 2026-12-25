@@ -13,8 +13,11 @@ namespace Kinora.App.Views;
 class HomePage : Page
 {
     readonly ContentControl body = new(), tiles = new() { Focusable = false }, resume = new() { Focusable = false };
+    Hero? hero;
+    StackPanel? inner;
     bool loaded;
 
+    public override bool Wide => true;
     public HomePage() => Content = body;
 
     public override void Shown()
@@ -28,22 +31,44 @@ class HomePage : Page
 
     async Task<UIElement?> Build()
     {
-        var featured = Api.Featured();
-        var watching = Api.Resume();
-        var latest = Api.Latest(null, 20);
-        await Task.WhenAll(featured, watching, latest);
+        var shown = HomeLayout.Clean(Shell.Settings.Home.GetValueOrDefault(Session.Profile.Key));
+        var empty = Task.FromResult(new List<Item>());
+        Task<List<Item>> Get(string id, Func<Task<List<Item>>> load) => shown.Contains(id) ? load() : empty;
+        var featured = Get(HomeLayout.Hero, () => Api.Featured());
+        var lists = new Dictionary<string, Task<List<Item>>>
+        {
+            ["resume"] = Get("resume", () => Api.Resume()), ["latest"] = Get("latest", () => Api.Latest(null, 20)), ["nextup"] = Get("nextup", Api.NextUp),
+            ["foryou"] = Get("foryou", Api.Suggestions), ["random"] = Get("random", () => Api.Featured(20)), ["mylist"] = Get("mylist", Api.Favorites),
+        };
+        await Task.WhenAll(lists.Values.Append(featured));
         ViewsReady();
-        resume.Content = ResumeRow(watching.Result);
+        hero = featured.Result.Count > 0 ? new Hero(featured.Result) : null;
+        inner = new StackPanel();
+        foreach (var id in shown.Where(s => s != HomeLayout.Hero))
+        {
+            if (id == "tiles") { inner.Children.Add(tiles.Margin(0, inner.Children.Count > 0 ? 14 : 0)); continue; }
+            var items = lists[id].Result;
+            if (id == "resume") { resume.Content = ResumeRow(items); inner.Children.Add(resume); continue; }
+            if (items.Count == 0) continue;
+            Func<Task<List<Item>>>? all = id switch { "latest" => () => Api.Latest(null, 100), "mylist" => Api.Favorites, "nextup" => Api.NextUp, "foryou" => Api.Suggestions, _ => null };
+            inner.Children.Add(Ui.Column(7, Ui.Header(S.T(id), all == null ? null : S.T("seeall2"), all == null ? null : () => Shell.Go(new ListPage(S.T(id), all))), Cards(items, 1)).Margin(0, 16));
+        }
+        if (shown.Count == 0) inner.Children.Add(Ui.Message("home", S.T("homeempty")));
+        else if (featured.Result.Count + lists.Values.Sum(l => l.Result.Count) == 0) inner.Children.Add(Ui.Message("film", S.T("empty")));
+        MenuChanged();
         var column = new StackPanel { Margin = new(0, 0, 0, 20) };
-        if (featured.Result.Count > 0) column.Children.Add(new Hero(featured.Result));
-        var inner = new StackPanel { Margin = new(29, featured.Result.Count > 0 ? 0 : 14, 21, 0) };
-        inner.Children.Add(tiles);
-        inner.Children.Add(resume);
-        if (latest.Result.Count > 0)
-            inner.Children.Add(Ui.Column(7, Ui.Header(S.T("latest"), S.T("seeall2"), () => Shell.Go(new ListPage(S.T("latest"), () => Api.Latest(null, 100)))), Cards(latest.Result, 1)).Margin(0, 16));
-        if (featured.Result.Count + watching.Result.Count + latest.Result.Count == 0) inner.Children.Add(Ui.Message("film", S.T("empty")));
+        if (hero != null) column.Children.Add(hero);
         column.Children.Add(inner);
-        return Ui.Scroll(column);
+        var edit = Ui.Round("edit", S.T("customize"), () => Shell.Open(new SettingsPage(true), "settings"), 38).Align(HorizontalAlignment.Right, VerticalAlignment.Top).Margin(0, 16, 30);
+        edit.BorderBrush = Brushes.Transparent;
+        return Ui.Scroll(Ui.Layers(column, edit));
+    }
+
+    public override void MenuChanged()
+    {
+        if (inner == null) return;
+        inner.Margin = new(Shell.MenuWidth + 29, hero != null ? 0 : 50, 21, 0);
+        if (hero != null) hero.Menu = Shell.MenuWidth;
     }
 
     static UIElement? ResumeRow(List<Item> items)
@@ -71,64 +96,14 @@ class HomePage : Page
     }
 }
 
-/// <summary>Świetlna fala pod banerem: z lewej opada, z prawej się wznosi.</summary>
-class Wave : FrameworkElement
-{
-    /// <summary>Wysokość samego banera; poniżej jest już tylko poświata.</summary>
-    public double Edge { get; set; }
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        double w = ActualWidth, h = ActualHeight, e = Edge;
-        if (w <= 0) return;
-        Geometry Shape(FormattableString path) => Geometry.Parse(FormattableString.Invariant(path));
-        double left = Math.Min(330, w * .3), right = w * .57;
-        FormattableString fall = $"M0,{e - 60} C{left * .3},{e - 36} {left * .62},{e - 8} {left},{e}";
-        FormattableString rise = $"M{right},{e} C{right + (w - right) * .2},{e - 14} {right + (w - right) * .36},{e - 38} {right + (w - right) * .56},{e - 40} S{w - 50},{e - 48} {w},{e - 74}";
-        // Obraz kończy się na fali.
-        var under = Shape($"{FormattableString.Invariant(rise)} V{e + 1} H{right} Z");
-        dc.DrawGeometry(Ui.Solid("#0B0C20"), null, under);
-        dc.DrawEllipse(new RadialGradientBrush(Ui.Hex("#706A2BD0"), Ui.Hex("#006A2BD0")), null, new Point(50, e - 70), 110, 170);
-        // Poświata tylko pod falą; dalej od krawędzi okna sama gaśnie.
-        void Glow(FormattableString line, double x, double y, double width, double height, string color)
-        {
-            var path = FormattableString.Invariant(line);
-            dc.PushClip(Shape($"{path} {(x > 0 ? "" : FormattableString.Invariant($"H{w}"))} V{h} H0 {(x > 0 ? FormattableString.Invariant($"V{e}") : "")} Z"));
-            dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection { new(Ui.Hex("#F0" + color), 0), new(Ui.Hex("#90" + color), .4), new(Ui.Hex("#00" + color), 1) }), null, new Point(x, y), width, height);
-            dc.Pop();
-        }
-        Glow(fall, 0, e - 40, left * 1.5, 135, "5A28A8");
-        Glow(rise, w, e - 70, (w - right) * 1.05, 165, "6A2CC0");
-        // Końce fali gasną, a środek świeci.
-        Brush Along(byte alpha, string color, bool rising)
-        {
-            var c = Ui.Hex(color);
-            Color A(double k) => Color.FromArgb((byte)(alpha * k), c.R, c.G, c.B);
-            return rising ? new LinearGradientBrush(new GradientStopCollection { new(A(0), 0), new(A(.5), .3), new(A(1), .62), new(A(.8), 1) }, new Point(right, 0), new Point(w, 0)) { MappingMode = BrushMappingMode.Absolute }
-                : new LinearGradientBrush(new GradientStopCollection { new(A(.75), 0), new(A(1), .35), new(A(.4), .7), new(A(0), 1) }, new Point(0, 0), new Point(left, 0)) { MappingMode = BrushMappingMode.Absolute };
-        }
-        foreach (var rising in new[] { false, true })
-        {
-            var line = Shape(rising ? rise : fall);
-            foreach (var (width, alpha, color) in new[] { (34.0, 14, "#8A35F0"), (20.0, 26, "#8A35F0"), (11.0, 48, "#9A3BFA"), (5.0, 110, "#B050FF"), (1.8, 235, "#E3A0FF") })
-                dc.DrawGeometry(null, new Pen(Along((byte)alpha, color, rising), width) { StartLineCap = PenLineCap.Flat }, line);
-            // Cieńsze smugi obok głównej linii.
-            foreach (var (shift, alpha) in new[] { (7.0, 60), (13.0, 34) })
-            {
-                dc.PushTransform(new TranslateTransform(0, shift));
-                dc.DrawGeometry(null, new Pen(Along((byte)alpha, "#A040FF", rising), 1.2), line);
-                dc.Pop();
-            }
-        }
-    }
-}
-
 /// <summary>Baner z trzema tytułami, strzałkami i kreskami.</summary>
 class Hero : Grid
 {
     readonly List<Item> items;
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(10) };
-    readonly ContentControl slide = new() { Focusable = false };
+    readonly ContentControl picture = new() { Focusable = false }, slide = new() { Focusable = false };
+    readonly Glow glow = new();
+    readonly Grid front = new();
     readonly StackPanel dots = Ui.Row(0);
     int index;
 
@@ -136,7 +111,11 @@ class Hero : Grid
     {
         this.items = items;
         Height = 403;
-        Children.Add(slide);
+        Children.Add(picture);
+        Children.Add(glow);
+        Children.Add(front);
+        front.Children.Add(slide);
+        picture.SizeChanged += (_, _) => Blend();
         if (items.Count > 1)
         {
             Button Arrow(string icon, string name, int step, HorizontalAlignment side)
@@ -147,9 +126,9 @@ class Hero : Grid
                 b.Content = Icons.Make(icon, 24, null, 2.7);
                 return b;
             }
-            Children.Add(Arrow("left", "previous", -1, HorizontalAlignment.Left));
-            Children.Add(Arrow("right", "next", 1, HorizontalAlignment.Right));
-            Children.Add(dots.Align(HorizontalAlignment.Center, VerticalAlignment.Bottom).Margin(0, 0, 30, 28.5));
+            front.Children.Add(Arrow("left", "previous", -1, HorizontalAlignment.Left));
+            front.Children.Add(Arrow("right", "next", 1, HorizontalAlignment.Right));
+            front.Children.Add(dots.Align(HorizontalAlignment.Center, VerticalAlignment.Bottom).Margin(0, 0, 30, 28.5));
         }
         timer.Tick += (_, _) => Show(index + 1);
         MouseEnter += (_, _) => timer.Stop();
@@ -159,14 +138,19 @@ class Hero : Grid
         Show(0);
     }
 
+    /// <summary>Szerokość menu, pod które wchodzi obraz.</summary>
+    public double Menu { set { front.Margin = new(value, 0, 0, 0); glow.Menu = value; Blend(); } }
+    void Blend() { if (picture.ActualWidth > 0) picture.OpacityMask = Glow.Mask(picture.ActualWidth, glow.Menu); }
+
     static JellyfinClient Api => MainWindow.Shell.Session!.Api;
 
     void Show(int to)
     {
         index = (to + items.Count) % items.Count;
         if (timer.IsEnabled) { timer.Stop(); timer.Start(); }
+        picture.Content = Pictures.Cover(0, 1700, Api.Backdrop(items[index]));
         slide.Content = Slide(items[index]);
-        slide.BeginAnimation(OpacityProperty, new DoubleAnimation(.25, 1, TimeSpan.FromMilliseconds(260)));
+        foreach (var e in new[] { picture, slide }) e.BeginAnimation(OpacityProperty, new DoubleAnimation(.25, 1, TimeSpan.FromMilliseconds(260)));
         dots.Children.Clear();
         for (var i = 0; i < items.Count; i++)
         {
@@ -179,10 +163,6 @@ class Hero : Grid
 
     static UIElement Slide(Item item)
     {
-        // Obraz zajmuje prawą część i przechodzi w ciemne tło po lewej.
-        var picture = Pictures.Cover(0, 1700, Api.Backdrop(item));
-        var shade = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#060813"), 0), new(Ui.Hex("#FA060813"), .2), new(Ui.Hex("#B0060813"), .34), new(Ui.Hex("#00060813"), .56) }, 0) };
-        var foot = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#00060813"), .72), new(Ui.Hex("#D0080A1A"), .93), new(Ui.Hex("#0A0B1C"), 1) }, 90) };
         var title = Ui.Wrap(item.Name, 52, null, 2).Set(t => { (t.FontFamily, t.FontWeight, t.FontStyle, t.LineHeight, t.LineStackingStrategy, t.MaxHeight) = (Ui.Title, FontWeights.Bold, FontStyles.Italic, 50, LineStackingStrategy.BlockLineHeight, 104); t.MaxWidth = 460; t.HorizontalAlignment = HorizontalAlignment.Left; });
         if (item.Name.Length > 22) (title.FontSize, title.LineHeight, title.MaxHeight, title.MaxWidth) = (36, 40, 84, 640);
         var line = string.Join("   •   ", item.Genres.Take(2).Append(item.ProductionYear?.ToString() ?? "").Where(t => t != ""));
@@ -209,7 +189,7 @@ class Hero : Grid
         info.Children.Add(Ui.Row(19.5, watch, trailer, add).Margin(0, 14));
         var click = new Border { Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand };
         click.MouseLeftButtonUp += (_, _) => Page.OpenItem(item);
-        return Ui.Layers(picture, shade, foot, new Wave { Edge = 403, Height = 500, Margin = new(0, 0, 0, -97), VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false }, click, info);
+        return Ui.Layers(click, info);
     }
 }
 

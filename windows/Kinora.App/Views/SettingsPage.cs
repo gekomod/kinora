@@ -10,9 +10,22 @@ class SettingsPage : Page
     static AppSettings Settings => Shell.Settings;
     readonly StackPanel list = new() { MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left };
 
-    public SettingsPage() => Content = Ui.Scroll(Ui.Column(22, Heading(S.T("settings")), list).Set(p => p.Margin = Inset));
+    readonly StackPanel sections = new();
+    bool toHome;
 
-    public override void Shown() => Build();
+    /// <param name="home">Od razu przewija do edycji strony głównej.</param>
+    public SettingsPage(bool home = false)
+    {
+        toHome = home;
+        Content = Ui.Scroll(Ui.Column(22, Heading(S.T("settings")), list).Set(p => p.Margin = Inset));
+    }
+
+    public override void Shown()
+    {
+        Build();
+        if (toHome) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => sections.BringIntoView(new Rect(0, -90, 1, 700)));
+        toHome = false;
+    }
 
     static void Save(Action change) { change(); Settings.Save(); }
 
@@ -42,6 +55,10 @@ class SettingsPage : Page
             saved ? Line(S.T("pin"), profile.Pin == null ? Ui.Pill("Ghost", "lock", S.T("pinset"), () => ChangePin(false), 42)
                 : Ui.Row(10, Ui.Pill("Ghost", null, S.T("pinchange"), () => ChangePin(false), 42), Ui.Pill("Ghost", null, S.T("pinremove"), () => ChangePin(true), 42)), S.T("pinhint")) : null);
 
+        Group("eye", S.T("appearance"), Line(S.T("color"), Colors(), S.T(Palette.All.Any(p => p.Id == Settings.Theme) ? Settings.Theme : "violet")));
+        ShowSections();
+        Group("home", S.T("homepage"), Ui.Wrap(S.T("homehint"), 14, Ui.Res("Muted")), sections);
+
         var languages = new (string, string)[] { ("", S.T("langfile")), ("pl", S.T("pl")), ("en", S.T("en")) };
         Group("playcircle", S.T("playback"), Line(S.T("audiolang"), Ui.Choice(languages, Settings.Audio, v => Save(() => Settings.Audio = v))),
             Line(S.T("sublang"), Ui.Choice([.. languages, ("no", S.T("off"))], Settings.Subtitles, v => Save(() => Settings.Subtitles = v))),
@@ -51,6 +68,54 @@ class SettingsPage : Page
         Group("info", S.T("about"), Line(S.T("version", App.Version), Shell.Update != null ? Ui.Pill("Primary", null, S.T("updatenow"), () => _ = Shell.InstallUpdate(), 42) : Ui.Pill("Ghost", null, S.T("checknow"), CheckNow, 42), S.T("license")),
             Check(S.T("checkupdates"), Settings.CheckUpdates, v => Settings.CheckUpdates = v),
             Line("github.com/gekomod/kinora", Ui.Pill("Ghost", null, "GitHub", () => Process.Start(new ProcessStartInfo("https://github.com/gekomod/kinora") { UseShellExecute = true }), 42)));
+    }
+
+    UIElement Colors()
+    {
+        var row = Ui.Row(0);
+        foreach (var (id, _) in Palette.All)
+        {
+            var on = id == Settings.Theme;
+            var circle = new System.Windows.Shapes.Ellipse { Width = 28, Height = 28, Fill = new System.Windows.Media.SolidColorBrush(Palette.Sample(id)) };
+            var b = Ui.Button("Button", Ui.Layers(circle, on ? Icons.Make("check", 15, null, 3) : null), () => { Save(() => Settings.Theme = id); Shell.Rebuild(); }, 42, 21, S.T(id));
+            (b.Width, b.ToolTip) = (42, S.T(id));
+            if (on) System.Windows.Automation.AutomationProperties.SetItemStatus(b, "✓");
+            row.Children.Add(b);
+        }
+        return row;
+    }
+
+    /// <summary>Widoczne sekcje w swojej kolejności, pod nimi ukryte.</summary>
+    void ShowSections()
+    {
+        // Lista mogła zostać w poprzednim kafelku.
+        (sections.Parent as Panel)?.Children.Remove(sections);
+        FillSections();
+    }
+
+    void FillSections(string? focus = null)
+    {
+        var key = Session.Profile.Key;
+        var shown = HomeLayout.Clean(Settings.Home.GetValueOrDefault(key));
+        void Change(List<string> to, string id) { Save(() => Settings.Home[key] = to); FillSections(id); }
+        sections.Children.Clear();
+        foreach (var id in shown.Concat(HomeLayout.All.Except(shown)))
+        {
+            var name = S.T(id switch { HomeLayout.Hero => "homehero", "tiles" => "hometiles", "resume" => "continue", _ => id });
+            var box = new CheckBox { Content = Ui.Text(name, 16.5), IsChecked = shown.Contains(id), VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetName(box, name);
+            box.Click += (_, _) => Change(HomeLayout.Toggle(shown, id), id);
+            Button Arrow(string icon, string text, int step)
+            {
+                var b = Ui.Button("Button", Icons.Make(icon, 15, null, 2.6), () => Change(HomeLayout.Move(shown, id, step), id), 38, 10, S.T(text) + ": " + name);
+                (b.Width, b.ToolTip, b.IsEnabled) = (38, S.T(text), HomeLayout.CanMove(shown, id, step));
+                return b;
+            }
+            sections.Children.Add(Ui.Between(box, id == HomeLayout.Hero || !shown.Contains(id) ? null : Ui.Row(4, Arrow("up", "moveup", -1), Arrow("down", "movedown", 1))).Set(r => r.Height = 44));
+            // Po przebudowie klawiatura zostaje przy tej samej sekcji.
+            if (id == focus) Dispatcher.BeginInvoke(() => box.Focus());
+        }
+        sections.Children.Add(Ui.Pill("Ghost", null, S.T("homereset"), () => { Save(() => Settings.Home.Remove(key)); FillSections(); }, 40).Set(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.IsEnabled = !shown.SequenceEqual(HomeLayout.Default); }).Margin(0, 10));
     }
 
     async void CheckNow()
