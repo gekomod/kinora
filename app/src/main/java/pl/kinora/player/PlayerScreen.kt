@@ -173,6 +173,14 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     var activity by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<String?>(null) }
     var locked by remember { mutableStateOf(false) }
+    var seeks by remember { mutableIntStateOf(0) }
+    var peek by remember { mutableStateOf(false) }
+    LaunchedEffect(seeks) {
+        if (seeks == 0) return@LaunchedEffect
+        peek = true
+        delay(1_500)
+        peek = false
+    }
     val exit by rememberUpdatedState(onExit)
 
     fun report(kind: Jellyfin.Report) {
@@ -241,8 +249,8 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
             else -> {
                 if (controls) return false
                 when (key.keyCode) {
-                    KeyEvent.KEYCODE_DPAD_LEFT -> player.seekBy(-10)
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> player.seekBy(10)
+                    KeyEvent.KEYCODE_DPAD_LEFT -> { player.seekBy(-10); seeks++ }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> { player.seekBy(10); seeks++ }
                     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { player.togglePause(); controls = true }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> controls = true
                     else -> return false
@@ -265,6 +273,13 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
                 .pointerInput(locked) { if (!locked) gestures(context as Activity, player) },
         )
         if (player.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
+        if (peek && !controls) {
+            Text(
+                "${formatTime(player.position.toLong())} / ${formatTime(player.duration.toLong())}",
+                Modifier.align(Alignment.BottomCenter).padding(32.dp).background(Color(0xAA000000)).padding(16.dp, 8.dp),
+                color = Color.White, fontSize = 18.sp,
+            )
+        }
         if (controls && !locked) {
             Controls(api, item, player, playButton, onMenu = { menu = it }, onLock = { locked = true }, onExit = onExit, onUse = { activity++ })
         }

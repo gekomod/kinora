@@ -173,7 +173,7 @@ private fun Card(api: Jellyfin, nav: Navigator, title: Title, onExpired: () -> U
             item { Header(api, nav, item, hero, favorite, ::toggleFavorite) }
             item { Facts(item, title.seasons.size, quality) }
             item {
-                Row(Modifier.fillMaxWidth().padding(16.dp, 14.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.padding(24.dp, 14.dp).widthIn(max = 560.dp).fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
                     val target = playable
                     if (target != null) {
                         val resume = target.resumeTicks

@@ -6,7 +6,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -86,8 +90,13 @@ class Navigator(private val stack: MutableList<Screen>) {
     fun tab(s: Screen) { if (s == Screen.Home) reset(Screen.Home) else reset(Screen.Home, s) }
 }
 
+/** Przewija tylko tyle, żeby element z fokusem był widoczny. */
+@OptIn(ExperimentalFoundationApi::class)
+private val MinimalScroll = object : BringIntoViewSpec {}
+
 private const val LOCK_AFTER_MS = 5 * 60_000L
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun KinoraApp() {
     val context = LocalContext.current
@@ -130,6 +139,7 @@ fun KinoraApp() {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Accent, onPrimary = Color.White, background = Night, surface = Panel)) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides MinimalScroll) {
         Surface(color = Night, contentColor = Color.White, modifier = Modifier.fillMaxSize()) {
             BackHandler(enabled = nav.canGoBack) { nav.back() }
             val screen = nav.current
@@ -164,6 +174,7 @@ fun KinoraApp() {
                     }
                 }
             }
+        }
         }
     }
 }

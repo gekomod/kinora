@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -84,7 +87,7 @@ private class HomeData(
 
 /** Przesuwany baner; sam przewija się co 6 s, o ile nie stoi na nim fokus pilota. */
 @Composable
-private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator) {
+private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator, onFocus: () -> Unit) {
     val pager = rememberPagerState { items.size }
     var focused by remember { mutableStateOf(false) }
     val screen = LocalConfiguration.current.screenHeightDp
@@ -122,7 +125,10 @@ private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator) {
                     val language = Locale.getDefault().language
                     LaunchedEffect(item.id) { trailer = Trailers.find(item, language) }
                     Row(
-                        Modifier.onFocusChanged { focused = it.hasFocus },
+                        Modifier.onFocusChanged {
+                            focused = it.hasFocus
+                            if (it.hasFocus) onFocus()
+                        },
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         FocusButton(stringResource(R.string.watch_now), Modifier.initialFocus(page == 0), icon = Icons.Rounded.PlayArrow) {
@@ -187,10 +193,12 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
             val poster = if (phone) (maxWidth - 62.dp) / 4 else 132.dp
             val count = data.views.size + 1
             val category = ((maxWidth - 32.dp - 10.dp * (count - 1)) / count).coerceIn(68.dp, 120.dp)
-            LazyColumn(Modifier.fillMaxSize().testTag("home"), contentPadding = PaddingValues(bottom = 24.dp)) {
+            val list = rememberLazyListState()
+            val scope = rememberCoroutineScope()
+            LazyColumn(Modifier.fillMaxSize().testTag("home"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
                     Box {
-                        if (data.featured.isNotEmpty()) Carousel(api, data.featured, nav)
+                        if (data.featured.isNotEmpty()) Carousel(api, data.featured, nav) { scope.launch { list.animateScrollToItem(0) } }
                         else Box(Modifier.height(100.dp))
                         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             LogoMark(Modifier.size(34.dp, 28.dp))

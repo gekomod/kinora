@@ -116,5 +116,11 @@ class TvTest {
         key(KeyEvent.KEYCODE_DPAD_DOWN)
         key(KeyEvent.KEYCODE_DPAD_CENTER)
         shot("ustawienia-sekcja")
+        // PIN wpisany samym pilotem: fokus zaczyna na „1”.
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        shot("pin")
+        key(KeyEvent.KEYCODE_DPAD_CENTER, 8)
+        shot("pin-ustawiony")
     }
 }

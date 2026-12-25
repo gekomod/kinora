@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -203,17 +204,22 @@ fun LoginScreen(store: ProfileStore, initialServer: String, initialUser: String,
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxHeight < 600.dp
         Aurora(Modifier.fillMaxSize())
         Column(
-            Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(28.dp),
+            Modifier.fillMaxSize().systemBarsPadding().imePadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp, vertical = if (compact) 16.dp else 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                Brand()
+                if (compact) Row(verticalAlignment = Alignment.CenterVertically) {
+                    LogoMark(Modifier.size(34.dp, 28.dp))
+                    Text("KINORA", Modifier.padding(start = 10.dp), fontSize = 22.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+                } else Brand()
                 Text(
                     stringResource(if (server == null) R.string.connect_title else R.string.login_title),
-                    Modifier.padding(top = 36.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    Modifier.padding(top = if (compact) 0.dp else 36.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 )
                 Text(
                     stringResource(if (server == null) R.string.connect_hint else R.string.login_hint),
