@@ -283,7 +283,7 @@ Screens.home = function (el, params, state) {
           open(item.Type === 'Series' ? 'detail' : 'player', { id: item.Id });
         }, 'primary', true));
         play.setAttribute('data-key', 'hero');
-        add(actions, btn('ⓘ Szczegóły', function () { open('detail', { id: item.Id }); })).setAttribute('data-key', 'hero-info');
+        add(actions, btn('Szczegóły', function () { open('detail', { id: item.Id }); })).setAttribute('data-key', 'hero-info');
         if (d.featured.length > 1) add(actions, btn('›', function () {
           state.hero = (d.featured.indexOf(item) + 1) % d.featured.length;
           paint(d.featured[state.hero]);
