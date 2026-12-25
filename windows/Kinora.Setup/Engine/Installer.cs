@@ -21,6 +21,8 @@ namespace Kinora.Setup.Engine
         long FreeSpace(string dir);
         void Register(string dir, string version, long size);
         void Unregister();
+        /// <summary>Folder zarejestrowanej instalacji, jeśli nadal w nim jest.</summary>
+        string? InstalledDir { get; }
         bool HasShortcut(Shortcut kind);
         void AddShortcut(Shortcut kind, string dir);
         void RemoveShortcut(Shortcut kind);
@@ -48,6 +50,8 @@ namespace Kinora.Setup.Engine
             string fresh = dir + ".new-" + id, backup = dir + ".old-" + id;
             var undo = new Stack<Action>();
             var done = false;
+            // Poprzednia instalacja w innym folderze: usuwamy ją dopiero po udanej nowej.
+            var moved = system.InstalledDir is string old && !Uninstaller.Same(old, dir) ? old : null;
             try
             {
                 CreateDirectories(Path.GetDirectoryName(dir)!, undo);
@@ -81,16 +85,18 @@ namespace Kinora.Setup.Engine
                 {
                     if (wanted == null || !wanted.Value && !system.HasShortcut(kind)) continue;
                     var had = system.HasShortcut(kind);
-                    undo.Push(() => { if (had) system.AddShortcut(kind, dir); else system.RemoveShortcut(kind); });
+                    undo.Push(() => { if (had) system.AddShortcut(kind, moved ?? dir); else system.RemoveShortcut(kind); });
                     if (wanted.Value) system.AddShortcut(kind, dir); else system.RemoveShortcut(kind);
                 }
                 next.Write(dir);
                 // Wpis w systemie jest ostatni: gdy się nie uda, wszystko wraca.
-                undo.Push(() => { if (before == null) system.Unregister(); else system.Register(dir, before.Version, before.Files.Sum(f => Length(Local(backup, f)))); });
+                var (lastDir, last) = moved != null ? (moved, FileList.Read(moved)) : (dir, before);
+                undo.Push(() => { if (last == null) system.Unregister(); else system.Register(lastDir, last.Version, last.Files.Sum(f => Math.Max(Length(Local(backup, f)), Length(Local(lastDir, f))))); });
                 system.Register(dir, options.Version, payload.Size);
                 undo.Clear();
                 done = true;
                 RemoveEmpty(dir, before?.Files ?? new List<string>());
+                if (moved != null) Try(() => Uninstaller.RemoveFiles(moved));
                 progress?.Report(1);
             }
             catch

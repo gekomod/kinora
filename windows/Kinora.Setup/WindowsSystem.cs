@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Threading;
 using Kinora.Setup.Engine;
 using Microsoft.Win32;
 
@@ -15,6 +14,8 @@ namespace Kinora.Setup
 
         public string SettingsDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KINORA");
 
+        string? ISystem.InstalledDir => InstalledDir;
+
         public static string? InstalledDir
         {
             get
@@ -25,14 +26,7 @@ namespace Kinora.Setup
         }
 
         /// <summary>Aplikacja trzyma nazwany zamek przez cały czas działania.</summary>
-        public static bool AppRunning
-        {
-            get
-            {
-                try { if (!Mutex.TryOpenExisting("KINORA.App", out var mutex)) return false; mutex.Dispose(); return true; }
-                catch (UnauthorizedAccessException) { return true; }
-            }
-        }
+        public static bool AppRunning => RunningApps.Any("KINORA.App");
 
         public long FreeSpace(string dir) => new DriveInfo(Path.GetPathRoot(dir)).AvailableFreeSpace;
 

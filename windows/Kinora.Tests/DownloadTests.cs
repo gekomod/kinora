@@ -141,6 +141,36 @@ public sealed class DownloadTests : IDisposable
         Assert.Equal(999, server.ServerPosition);
         Assert.Equal(999, manager.Find(profile, "m0")!.PositionTicks);
     }
+
+    [Fact]
+    public async Task Film_usunięty_z_serwera_nie_blokuje_pozycji_pozostałych()
+    {
+        manager.Add(api, profile, new Item { Id = "nie-ma", Name = "Stary film", Type = "Movie" });
+        await Wait.Until(() => manager.Find(profile, "nie-ma")!.State == DownloadState.Done);
+        manager.SavePosition(manager.Find(profile, "nie-ma")!, 111);
+        manager.SavePosition(await Get("m0"), 555);
+        await manager.SyncPositions(api, profile);
+        Assert.Equal(555, server.ServerPosition);
+        Assert.Null(manager.Find(profile, "nie-ma")!.PositionAt);
+    }
+
+    [Fact]
+    public async Task Brak_sieci_zachowuje_pozycję_na_później()
+    {
+        var d = await Get("m0");
+        manager.SavePosition(d, 555);
+        server.Offline = true;
+        await Assert.ThrowsAnyAsync<Exception>(() => manager.SyncPositions(api, profile));
+        Assert.NotNull(d.PositionAt);
+    }
+
+    [Fact]
+    public void Wolne_miejsce_działa_też_dla_folderu_sieciowego()
+    {
+        Assert.InRange(manager.FreeSpace(Path.Combine(target.Path, "film.mkv.part")), 1, long.MaxValue - 1);
+        // Nieznane miejsce nie może zablokować pobierania.
+        Assert.Equal(long.MaxValue, manager.FreeSpace(@"\\localhost\nie-ma-takiego\film.mkv.part"));
+    }
 }
 
 public sealed class UpdateTests : IDisposable

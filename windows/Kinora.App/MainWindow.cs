@@ -359,12 +359,16 @@ class MainWindow : Window
     /// <summary>Ekran bez menu, ale z ramką okna.</summary>
     public void Under(UIElement view)
     {
-        (view as FrameworkElement)!.Margin = new(0, 54, 0, 0);
+        (view as FrameworkElement)!.Margin = new(0, fullscreen ? 0 : 54, 0, 0);
+        var old = layer.Content;
         layer.Content = view;
+        // Poprzedni odtwarzacz ma własne okno i dźwięk, więc sam nie zniknie.
+        (old as IDisposable)?.Dispose();
     }
 
 #if DEBUG
     public string LayerName => layer.Content?.GetType().Name ?? "";
+    public object? Layer => layer.Content;
 #endif
     public void CloseLayer() { var old = layer.Content; layer.Content = null; (old as IDisposable)?.Dispose(); }
 
@@ -392,6 +396,7 @@ class MainWindow : Window
     public void Expired()
     {
         if (Session is not { } s) return;
+        Fullscreen = false;
         SetSession(null);
         appArea.Visibility = Visibility.Collapsed;
         Under(new LoginView(s.Profile));

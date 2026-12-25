@@ -35,6 +35,13 @@ public partial class App : Application
 #endif
     }
 
+    protected override void OnExit(ExitEventArgs e)
+    {
+        // Serwer ma jeszcze dostać pozycję filmu i zwolnić tuner.
+        try { Player.PlayerView.LastStop.Wait(TimeSpan.FromSeconds(3)); } catch (AggregateException) { }
+        base.OnExit(e);
+    }
+
     void OnCrash(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         // Sam typ i miejsce błędu: treść mogłaby zawierać adres serwera.

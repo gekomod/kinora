@@ -12,7 +12,8 @@ namespace Kinora.Setup.Engine
         /// <returns>false: nie wszystkie pliki udało się usunąć.</returns>
         public static bool Run(string dir, bool removeSettings, ISystem system)
         {
-            var list = FileList.Read(dir);
+            var installed = system.InstalledDir;
+            if (!RemoveFiles(dir)) return false;
             var clean = true;
             void Delete(string path)
             {
@@ -23,24 +24,40 @@ namespace Kinora.Setup.Engine
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { clean = false; }
             }
-            if (list != null)
+            // Wpis i skróty mogą już należeć do instalacji w innym folderze.
+            if (installed == null || Same(installed, dir))
             {
-                foreach (var name in list.Files) Delete(Path.Combine(dir, name.Replace('/', '\\')));
-                Installer.RemoveEmpty(dir, list.Files);
-                // Gdy coś zostało, lista jest potrzebna do ponownej próby.
-                if (!clean) return false;
-                Delete(Path.Combine(dir, Installer.ListFile));
-                if (!Directory.EnumerateFileSystemEntries(dir).Any()) Delete(dir);
+                system.RemoveShortcut(Shortcut.Desktop);
+                system.RemoveShortcut(Shortcut.StartMenu);
+                system.Unregister();
             }
-            system.RemoveShortcut(Shortcut.Desktop);
-            system.RemoveShortcut(Shortcut.StartMenu);
-            system.Unregister();
             if (removeSettings && Directory.Exists(system.SettingsDir))
             {
                 foreach (var name in Settings) Delete(Path.Combine(system.SettingsDir, name));
                 if (!Directory.EnumerateFileSystemEntries(system.SettingsDir).Any()) Delete(system.SettingsDir);
             }
             return clean;
+        }
+
+        internal static bool Same(string a, string b) => string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Usuwa pliki z listy. Lista i Uninstall.exe zostają, dopóki jest coś do usunięcia, żeby dało się spróbować ponownie.</summary>
+        internal static bool RemoveFiles(string dir)
+        {
+            if (!(FileList.Read(dir) is FileList list)) return true;
+            const string self = "Uninstall.exe";
+            bool Delete(string name)
+            {
+                try { File.Delete(Path.Combine(dir, name.Replace('/', '\\'))); return true; }
+                catch (DirectoryNotFoundException) { return true; }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; }
+            }
+            var left = list.Files.Where(f => !f.Equals(self, StringComparison.OrdinalIgnoreCase)).Count(f => !Delete(f));
+            Installer.RemoveEmpty(dir, list.Files);
+            if (left > 0 || !Delete(self) || !Delete(Installer.ListFile)) return false;
+            try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            return true;
         }
     }
 }

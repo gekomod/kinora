@@ -39,3 +39,8 @@ jobs:
             windows/out/Kinora-Windows-Setup.exe
             windows/out/windows.json
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libmpv
+          path: windows/libmpv/*.7z
+          if-no-files-found: error

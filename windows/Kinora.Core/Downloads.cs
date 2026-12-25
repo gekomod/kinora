@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
@@ -42,7 +43,12 @@ public sealed partial class DownloadManager : IDisposable
 
     public event Action? Changed;
     public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(3);
-    public Func<string, long> FreeSpace { get; set; } = dir => new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dir))!).AvailableFreeSpace;
+    public Func<string, long> FreeSpace { get; set; } = file =>
+        GetDiskFreeSpaceEx(Path.GetDirectoryName(Path.GetFullPath(file))!, out var free, 0, 0) ? free : long.MaxValue;
+
+    /// <summary>DriveInfo nie zna folderów sieciowych.</summary>
+    [DllImport("kernel32.dll", EntryPoint = "GetDiskFreeSpaceExW", CharSet = CharSet.Unicode)]
+    static extern bool GetDiskFreeSpaceEx(string dir, out long free, nint total, nint totalFree);
 
     public DownloadManager(string dataDir, Func<string> targetDir)
     {
@@ -273,20 +279,29 @@ public sealed partial class DownloadManager : IDisposable
     {
         foreach (var d in For(profile).Where(d => d.PositionAt != null))
         {
-            var (ticks, played, at) = (d.PositionTicks, d.Played, d.PositionAt!.Value);
-            var remote = (await api.Item(d.Item.Id)).UserData;
-            var newer = remote.LastPlayedDate > at;
-            if (!newer)
-            {
-                await api.SetPosition(d.Item.Id, ticks, at);
-                if (played) await api.SetPlayed(d.Item.Id, true);
-            }
-            Update(() =>
-            {
-                if (newer) (d.PositionTicks, d.Played) = (remote.PlaybackPositionTicks, remote.Played);
-                if (d.PositionAt == at) d.PositionAt = null;
-            });
+            try { await SyncPosition(api, d); }
+            // Filmu nie ma już na serwerze, więc nie ma dokąd wysłać pozycji.
+            catch (HttpError e) when (e.Code == 404) { Update(() => d.PositionAt = null); }
+            // Kłopot z jednym filmem nie zatrzymuje pozostałych; brak sieci i wygasła sesja tak.
+            catch (HttpError e) when (e.Code != 401) { }
         }
+    }
+
+    async Task SyncPosition(JellyfinClient api, Download d)
+    {
+        var (ticks, played, at) = (d.PositionTicks, d.Played, d.PositionAt!.Value);
+        var remote = (await api.Item(d.Item.Id)).UserData;
+        var newer = remote.LastPlayedDate > at;
+        if (!newer)
+        {
+            await api.SetPosition(d.Item.Id, ticks, at);
+            if (played) await api.SetPlayed(d.Item.Id, true);
+        }
+        Update(() =>
+        {
+            if (newer) (d.PositionTicks, d.Played) = (remote.PlaybackPositionTicks, remote.Played);
+            if (d.PositionAt == at) d.PositionAt = null;
+        });
     }
 
     public void Dispose()

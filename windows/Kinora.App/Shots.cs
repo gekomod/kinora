@@ -82,6 +82,7 @@ static class Shots
             await Shot("settings", () => w.Open(new SettingsPage(), "settings"));
             await Shot("pin", () => w.ShowModal(new PinBox(S.T("pinenter", "Mateusz"), _ => S.T("pinwrong"), () => { })));
             w.CloseModal();
+            if (Arg(args, "--control") is { } control) Control(w, control);
             if (Arg(args, "--play") is { } play) { Player.PlayerView.Open(await w.Session!.Api.Item(play), long.Parse(Arg(args, "--ticks") ?? "0")); return; }
             if (Arg(args, "--expire") is { } expire)
             {
@@ -96,6 +97,25 @@ static class Shots
             if (folder != null) Application.Current.Shutdown();
         }
         catch (Exception e) { File.WriteAllText(Path.Combine(folder ?? App.DataDir, "error.txt"), e.ToString()); Application.Current.Shutdown(1); }
+    }
+
+    /// <summary>Testy sterują odtwarzaczem plikiem z jednym poleceniem; odpowiedzią jest górny margines warstwy.</summary>
+    static async void Control(MainWindow w, string file)
+    {
+        for (; ; await Task.Delay(30))
+        {
+            if (!File.Exists(file)) continue;
+            var command = File.ReadAllText(file);
+            File.Delete(file);
+            var player = w.Layer as Player.PlayerView;
+            if (command == "next") player!.PlayNext();
+            if (command == "retry") player!.Retry();
+            if (command == "full") w.Fullscreen = true;
+            if (command == "leave") w.StopPlaying();
+            if (command == "channel") Player.PlayerView.OpenChannel(new Item { Id = "c0", Name = "Kanał Pierwszy", Type = "TvChannel" });
+            File.WriteAllText(file + ".tmp", ((w.Layer as FrameworkElement)?.Margin.Top ?? -1).ToString());
+            File.Move(file + ".tmp", file + ".ok", true);
+        }
     }
 
     static void SaveArt(string path)

@@ -18,11 +18,13 @@ public sealed class SetupTests : IDisposable
         public string? FailOn;
         public HashSet<Shortcut> Shortcuts = [];
         public string SettingsDir => settings;
+        public string? ShortcutDir;
+        public string? InstalledDir => Registered?.Split('|')[0];
         public long FreeSpace(string dir) => Free;
-        public void Register(string dir, string version, long size) { if (FailOn == "rejestr") throw new UnauthorizedAccessException(); Registered = dir + "|" + version + "|" + (size > 0); }
+        public void Register(string dir, string version, long size) { if (FailOn == "rejestr") throw new UnauthorizedAccessException(); if (FailOn == "rejestr-raz") { FailOn = null; Registered = dir; throw new UnauthorizedAccessException(); } Registered = dir + "|" + version + "|" + (size > 0); }
         public void Unregister() => Registered = null;
         public bool HasShortcut(Shortcut kind) => Shortcuts.Contains(kind);
-        public void AddShortcut(Shortcut kind, string dir) { if (FailOn == kind.ToString()) throw new IOException(); Shortcuts.Add(kind); }
+        public void AddShortcut(Shortcut kind, string dir) { if (FailOn == kind.ToString()) throw new IOException(); Shortcuts.Add(kind); ShortcutDir = dir; }
         public void RemoveShortcut(Shortcut kind) => Shortcuts.Remove(kind);
     }
 
@@ -35,12 +37,12 @@ public sealed class SetupTests : IDisposable
         return new Payload(stream);
     }
 
-    static Payload V1 => Zip(("KINORA.exe", "jeden"), ("stary.dll", "stary"), ("jezyki/pl.dll", "pl"));
+    static Payload V1 => Zip(("Uninstall.exe", "u"), ("KINORA.exe", "jeden"), ("stary.dll", "stary"), ("jezyki/pl.dll", "pl"));
     static Payload V2 => Zip(("KINORA.exe", "dwa"), ("nowy.dll", "nowy"));
 
-    void Install(Payload payload, string version = "0.1.1", bool? shortcuts = true, IProgress<double>? progress = null, CancellationToken cancel = default)
+    void Install(Payload payload, string version = "0.1.1", bool? shortcuts = true, IProgress<double>? progress = null, CancellationToken cancel = default, string? dir = null)
     {
-        using (payload) Installer.Run(new InstallOptions { Dir = Target, Version = version, DesktopShortcut = shortcuts, StartShortcut = shortcuts }, payload, system, progress, cancel);
+        using (payload) Installer.Run(new InstallOptions { Dir = dir ?? Target, Version = version, DesktopShortcut = shortcuts, StartShortcut = shortcuts }, payload, system, progress, cancel);
     }
 
     string Read(string name) => File.ReadAllText(Path.Combine(Target, name));
@@ -164,6 +166,68 @@ public sealed class SetupTests : IDisposable
         Assert.Null(system.Registered);
         Assert.Empty(system.Shortcuts);
         Assert.True(File.Exists(Path.Combine(system.SettingsDir, "settings.json")));
+    }
+
+    [Fact]
+    public void Niepełne_odinstalowanie_można_powtórzyć()
+    {
+        Install(V1);
+        using (File.Open(Path.Combine(Target, "KINORA.exe"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.False(Uninstaller.Run(Target, false, system));
+        Assert.True(File.Exists(Path.Combine(Target, "Uninstall.exe")));
+        Assert.NotNull(system.Registered);
+        Assert.True(Uninstaller.Run(Target, false, system));
+        Assert.False(Directory.Exists(Target));
+        Assert.Null(system.Registered);
+    }
+
+    [Fact]
+    public void Instalacja_w_innym_folderze_usuwa_poprzednią()
+    {
+        Install(V1);
+        File.WriteAllText(Path.Combine(Target, "moje.txt"), "moje");
+        var other = temp.File("Inny");
+        Install(V2, "0.1.2", dir: other);
+        Assert.Equal([Path.Combine(Target, "moje.txt")], Directory.GetFiles(Target, "*", SearchOption.AllDirectories));
+        Assert.Equal("dwa", File.ReadAllText(Path.Combine(other, "KINORA.exe")));
+        Assert.StartsWith(other + "|0.1.2", system.Registered);
+        Assert.Equal(other, system.ShortcutDir);
+    }
+
+    [Fact]
+    public void Nieudana_instalacja_w_innym_folderze_zostawia_poprzednią()
+    {
+        Install(V1);
+        system.FailOn = "rejestr-raz";
+        Assert.ThrowsAny<Exception>(() => Install(V2, "0.1.2", dir: temp.File("Inny")));
+        Assert.Equal("jeden", Read("KINORA.exe"));
+        Assert.StartsWith(Target + "|0.1.1", system.Registered);
+        Assert.Equal(Target, system.ShortcutDir);
+        Assert.Equal(2, system.Shortcuts.Count);
+    }
+
+    [Fact]
+    public void Odinstalowanie_starej_kopii_nie_rusza_wpisu_nowej()
+    {
+        Install(V1);
+        var old = temp.File("Stara");
+        Directory.CreateDirectory(old);
+        foreach (var f in new[] { "Uninstall.exe", "KINORA.exe", Installer.ListFile }) File.Copy(Path.Combine(Target, f), Path.Combine(old, f));
+        Assert.True(Uninstaller.Run(old, false, system));
+        Assert.False(Directory.Exists(old));
+        Assert.StartsWith(Target, system.Registered);
+        Assert.Equal(2, system.Shortcuts.Count);
+    }
+
+    [Fact]
+    public void Działająca_KINORA_jest_widoczna_także_bez_zamka()
+    {
+        // Tak wygląda aplikacja zostawiona w sesji innego użytkownika.
+        var fake = temp.File("KINORA.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), fake);
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fake, "-n 30 127.0.0.1") { CreateNoWindow = true })!;
+        try { Assert.True(RunningApps.Any("Local\\nieistniejący-zamek")); }
+        finally { process.Kill(); process.WaitForExit(); }
     }
 
     [Fact]

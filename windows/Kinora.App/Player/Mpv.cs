@@ -135,7 +135,7 @@ public sealed partial class Mpv
                 case 22: OnProperty(Marshal.PtrToStructure<Property>(e.Data)); break;
                 case 8:
                     foreach (var (url, title) in subtitles) Command("sub-add", url, "auto", title);
-                    post(() => { Loaded = true; Buffering = false; LoadedFile?.Invoke(); Changed?.Invoke(); });
+                    post(() => { if (quitting) return; Loaded = true; Buffering = false; LoadedFile?.Invoke(); Changed?.Invoke(); });
                     break;
                 case 7:
                     var reason = Marshal.PtrToStructure<EndFile>(e.Data).Reason;

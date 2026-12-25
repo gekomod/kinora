@@ -24,6 +24,7 @@ class PlayerView : ContentControl, ILayer, IDisposable
     public Mpv? Mpv { get; private set; }
     public Item? Next { get; private set; }
     public Playable What => what;
+    public bool Disposed => disposed;
 
     // ───── Otwieranie
 
@@ -77,10 +78,12 @@ class PlayerView : ContentControl, ILayer, IDisposable
         Start(s, await Prepare(s, item, item.UserData.PlaybackPositionTicks));
     });
 
-    public static void OpenChannel(Item channel) => Guard(async () =>
+    /// <param name="from">Odtwarzacz, w którym użytkownik ponawia próbę.</param>
+    public static void OpenChannel(Item channel, PlayerView? from = null) => Guard(async () =>
     {
         var s = Shell.Session!;
         if (await s.Api.OpenChannel(channel.Id) is not { } live) { Shell.Toast(S.T("errchannel")); return; }
+        if (Shell.Session != s || from is { disposed: true }) { await s.Api.CloseChannel(live.LiveStreamId); return; }
         Start(s, new(channel, live.Url, s.Api.PlayerAuthorization, live.MediaSourceId, 0, [], Live: live));
     });
 
@@ -96,7 +99,7 @@ class PlayerView : ContentControl, ILayer, IDisposable
         Content = new Border { Background = System.Windows.Media.Brushes.Black, Child = host };
         overlay = new PlayerOverlay(this);
         host.Ready += Begin;
-        progress.Tick += (_, _) => Report(PlayReport.Progress);
+        progress.Tick += (_, _) => _ = Report(PlayReport.Progress);
         Loaded += (_, _) => { if (!disposed) overlay.Attach(Shell, this); };
     }
 
@@ -115,10 +118,10 @@ class PlayerView : ContentControl, ILayer, IDisposable
             Mpv = new Mpv(window, options, a => Dispatcher.BeginInvoke(a));
         }
         catch (Exception e) when (e is DllNotFoundException or BadImageFormatException or InvalidOperationException) { overlay.Error(S.T("errmpv")); return; }
-        Mpv.Changed += () => { overlay.Sync(); if (Mpv.Loaded && Mpv.Paused != wasPaused) { wasPaused = Mpv.Paused; Awake(!wasPaused); Report(PlayReport.Progress); } };
-        Mpv.LoadedFile += () => { Awake(true); Report(PlayReport.Start); progress.Start(); };
+        Mpv.Changed += () => { overlay.Sync(); if (Mpv.Loaded && Mpv.Paused != wasPaused) { wasPaused = Mpv.Paused; Awake(!wasPaused); _ = Report(PlayReport.Progress); } };
+        Mpv.LoadedFile += () => { Awake(true); _ = Report(PlayReport.Start); progress.Start(); };
         Mpv.Finished += OnFinished;
-        Mpv.Failed += () => { progress.Stop(); Awake(false); Report(PlayReport.Stop); overlay.Error(S.T(Mpv.Loaded ? "errlost" : "errplay")); };
+        Mpv.Failed += () => { progress.Stop(); Awake(false); Stop(); overlay.Error(S.T(Mpv.Loaded ? "errlost" : "errplay")); };
         Mpv.Load(what.Url, what.Start, what.Auth, what.Subtitles);
         _ = FindNext();
     }
@@ -138,7 +141,7 @@ class PlayerView : ContentControl, ILayer, IDisposable
 
     long Ticks => (long)(Mpv!.Position * Format.TicksPerSecond);
 
-    async void Report(PlayReport kind)
+    async Task Report(PlayReport kind)
     {
         if (what.Trailer || Mpv is not { Loaded: true } mpv) return;
         var finished = mpv.Ended && what.Live == null && Mpv.ReachedEnd(mpv.Position, mpv.Duration);
@@ -147,19 +150,34 @@ class PlayerView : ContentControl, ILayer, IDisposable
         if (what.Local is { } d) Shell.Downloads.SavePosition(d, finished ? 0 : ticks, finished);
         try
         {
-            await session.Api.Report(kind, what.Item.Id, what.SourceId, ticks, mpv.Paused, what.Live?.LiveStreamId);
-            if (kind != PlayReport.Stop) return;
-            if (what.Local != null) await Shell.Downloads.SyncPositions(session.Api, session.Profile);
-            if (what.Live != null) await session.Api.CloseChannel(what.Live.LiveStreamId);
+            await session.Api.Report(kind, what.Item.Id, what.SourceId, ticks, mpv.Paused, what.Live?.LiveStreamId).ConfigureAwait(false);
+            if (kind == PlayReport.Stop && what.Local != null) await Shell.Downloads.SyncPositions(session.Api, session.Profile).ConfigureAwait(false);
         }
         // Brak sieci nie przerywa oglądania; pobrane filmy wyślą pozycję później.
         catch (Exception e) when (Session.IsNetwork(e)) { }
     }
 
+    bool stopped;
+    /// <summary>Ostatnie zgłoszenie zatrzymania; zamykana aplikacja na nie czeka.</summary>
+    public static Task LastStop { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Raz na odtwarzacz: pozycja i zwolnienie tunera, także gdy kanał nie zdążył ruszyć.</summary>
+    void Stop()
+    {
+        if (stopped) return;
+        stopped = true;
+        LastStop = Send();
+        async Task Send()
+        {
+            await Report(PlayReport.Stop).ConfigureAwait(false);
+            if (what.Live != null) await session.Api.CloseChannel(what.Live.LiveStreamId).ConfigureAwait(false);
+        }
+    }
+
     void OnFinished()
     {
         progress.Stop();
-        Report(PlayReport.Stop);
+        Stop();
         if (what.Live != null) { overlay.Error(S.T("errlost")); return; }
         if (Next != null && Shell.Settings.Autoplay) PlayNext(); else Shell.StopPlaying();
     }
@@ -174,7 +192,12 @@ class PlayerView : ContentControl, ILayer, IDisposable
         });
     }
 
-    public void Retry() => Start(session, what with { Start = Mpv?.Position ?? what.Start });
+    public void Retry()
+    {
+        // Strumień kanału jest już zamknięty na serwerze i trzeba go otworzyć od nowa.
+        if (what.Live != null) OpenChannel(what.Item, this);
+        else Start(session, what with { Start = Mpv?.Position ?? what.Start });
+    }
 
     // ───── Sterowanie
 
@@ -211,8 +234,7 @@ class PlayerView : ContentControl, ILayer, IDisposable
     public void Dispose()
     {
         if (disposed) return;
-        // Po błędzie i końcu filmu postęp jest już wysłany.
-        if (Mpv is { Ended: false }) Report(PlayReport.Stop);
+        Stop();
         disposed = true;
         progress.Stop();
         Awake(false);

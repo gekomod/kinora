@@ -84,6 +84,16 @@ class PlayerOverlay : Window
         Wake();
     }
 
+    /// <summary>Alt+F4 trafia tutaj, bo to okno ma fokus, a użytkownik zamyka aplikację.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (player.Disposed || owner == null) return;
+        e.Cancel = true;
+        // Gdy zamyka się samo okno główne, Windows zabiera to okno razem z nim.
+        Dispatcher.BeginInvoke(() => { if (!player.Disposed && PresentationSource.FromVisual(owner) != null) owner.Close(); });
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         hide.Stop();
