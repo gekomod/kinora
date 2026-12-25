@@ -33,6 +33,7 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
   Telewizory Samsung i LG oraz Switch proszą serwer o transkodowanie tylko wtedy, gdy same nie dają rady.
 - **Języki:** polski, angielski i niemiecki (Android, Samsung, LG, Switch).
 - **Pilot Magic** na LG: kursor, kółko i przewijanie po pasku filmu.
+- **Wygaszacz ekranu** na wszystkich platformach: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach (na Switchu kafelkiem w rzędzie „Biblioteki”).
 
 ## Stan testów
 
