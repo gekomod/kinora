@@ -48,7 +48,10 @@ class ScreensTest {
         while (true) {
             if (!app.mainClock.autoAdvance) app.mainClock.advanceTimeBy(100)
             if (found()) return
-            check(System.currentTimeMillis() < end) { "Nie doczekaliśmy się ekranu" }
+            if (System.currentTimeMillis() >= end) {
+                shot("blad")
+                error("Nie doczekaliśmy się ekranu")
+            }
             Thread.sleep(100)
         }
     }
