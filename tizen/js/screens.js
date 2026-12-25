@@ -298,7 +298,25 @@ Screens.home = function (el, params, state) {
     var hero = d.featured[state.hero || 0] || d.featured[0];
     if (hero) {
       var box = add(main, h('<div class="hero" data-top></div>'));
+      var timer = null;
+      // Baner sam się przesuwa; czeka, gdy gra zwiastun albo otwarty jest odtwarzacz.
+      var advance = function () {
+        if (!document.body.contains(box)) return;
+        if (HeroTrailer.node || document.querySelector('.player')) { schedule(); return; }
+        var focused = box.querySelector('.f.focus');
+        var key = focused && focused.getAttribute('data-key');
+        state.hero = (state.hero + 1) % d.featured.length;
+        paint(d.featured[state.hero]);
+        if (key) Nav.focus(box.querySelector('[data-key="' + key + '"]'));
+      };
+      var schedule = function () {
+        clearTimeout(timer);
+        // Dłużej niż 10 s do startu zwiastuna, żeby zdążył ruszyć.
+        if (d.featured.length > 1) timer = setTimeout(advance, window.HERO_DELAY || 16000);
+      };
       var paint = function (item) {
+        state.hero = d.featured.indexOf(item);
+        schedule();
         var logo = api.logo(item);
         var facts = (item.Genres || []).slice(0, 2).concat([item.ProductionYear, item.Type !== 'Series' && item.RunTimeTicks ? Lib.formatDuration(item.RunTimeTicks) : null]).filter(Boolean);
         box.innerHTML = '<img class="bg" src="' + esc(api.backdrop(item) || '') + '" alt=""><div class="fade"></div><div class="info">' +

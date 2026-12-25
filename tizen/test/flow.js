@@ -58,6 +58,18 @@ module.exports = async function flow(page, { server, shots, mock }) {
   assert.strictEqual(await focused(), 'hero', 'fokus zaczyna na „Oglądaj teraz”');
   await shot('start');
   if (mock) {
+    // Baner sam się przesuwa, a fokus zostaje na tym samym przycisku.
+    const shown = () => page.evaluate(() => document.querySelector('.hero .bg').getAttribute('src'));
+    const first = await shown();
+    await page.evaluate(() => { window.HERO_DELAY = 500; });
+    await key(RIGHT); await key(RIGHT); await key(OK); // ręczne „›” uruchamia odliczanie z nowym czasem
+    const second = await shown();
+    await page.waitForFunction((src) => document.querySelector('.hero .bg').getAttribute('src') !== src, second, { timeout: 5000 });
+    assert.strictEqual(await focused(), 'hero-next', 'po samoczynnej zmianie fokus zostaje na „›”');
+    await page.evaluate(() => { window.HERO_DELAY = 600000; });
+    await key(OK, 8);
+    while ((await shown()) !== first) await key(OK);
+    await goTo('hero', LEFT, 3);
     // Zwiastun na banerze: plik z serwera, potem (po przejściu dalej) ramka z YouTube.
     await page.evaluate((s) => { window.TRAILER_DELAY = 800; window.TRAILER_PAGE_TEST = 'http://' + s + '/fake-trailer.html'; }, server);
     await key(RIGHT); // zmiana fokusu w banerze uruchamia odliczanie od nowa
