@@ -156,7 +156,7 @@ private fun Shell(screen: Screen, nav: Navigator, content: @Composable () -> Uni
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 Column(
-                    Modifier.width(88.dp).fillMaxHeight().background(Color(0xFF0D0B28)),
+                    Modifier.width(88.dp).fillMaxHeight().background(Color(0xFF0E171D)),
                     Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     LogoMark(Modifier.padding(bottom = 16.dp).size(34.dp, 28.dp))
@@ -168,7 +168,7 @@ private fun Shell(screen: Screen, nav: Navigator, content: @Composable () -> Uni
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 Row(
-                    Modifier.fillMaxWidth().background(Color(0xFF0D0B28)).navigationBarsPadding().padding(horizontal = 6.dp),
+                    Modifier.fillMaxWidth().background(Color(0xFF0E171D)).navigationBarsPadding().padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.take(2).forEach { NavItem(it, it.screen == screen, nav, Modifier.weight(1f)) }

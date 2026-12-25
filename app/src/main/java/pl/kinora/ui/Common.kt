@@ -111,7 +111,7 @@ fun WideCard(api: Jellyfin, item: Item, onClick: () -> Unit) {
             .clickable(onClick = onClick),
     ) {
         AsyncImage(api.backdrop(item) ?: api.poster(item), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE07061A)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xEE0B1217)))))
         Box(
             Modifier.align(Alignment.CenterEnd).padding(12.dp).size(36.dp).border(1.5.dp, Color.White, CircleShape)
                 .clip(CircleShape).background(Color(0x66000000)),

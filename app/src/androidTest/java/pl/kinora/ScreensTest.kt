@@ -1,0 +1,82 @@
+package pl.kinora
+
+import android.graphics.Bitmap
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/** Przejście przez całą aplikację z prawdziwym serwerem Jellyfin (scripts/jellyfin-test.sh). */
+class ScreensTest {
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    private fun shot(name: String) {
+        Thread.sleep(2_500)
+        val dir = File("/sdcard/Download/kinora")
+        instrumentation.uiAutomation.executeShellCommand("mkdir -p ${dir.path}").close()
+        instrumentation.uiAutomation.executeShellCommand("screencap -p ${dir.path}/$name.png").close()
+        Thread.sleep(1_500)
+    }
+
+    private fun waitTag(tag: String) = app.waitUntil(60_000) {
+        app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun waitText(text: String) = app.waitUntil(60_000) {
+        app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun text(id: Int) = app.activity.getString(id)
+
+    @Test fun loginBrowseAndPlay() {
+        // Baner sam się przewija, więc zegar testu nie może czekać na bezczynność w nieskończoność.
+        shot("1-serwer")
+        app.onNodeWithTag("server").performTextInput("10.0.2.2")
+        app.onNodeWithTag("submit").performClick()
+        waitTag("user")
+        app.onNodeWithTag("user").performTextInput("test")
+        app.onNodeWithTag("password").performTextInput("test1234")
+        shot("2-logowanie")
+        app.onNodeWithTag("submit").performClick()
+        waitText(text(R.string.who_watches))
+        shot("3-profile")
+        app.mainClock.autoAdvance = false
+        app.onAllNodesWithText("test").onFirst().performClick()
+        app.mainClock.advanceTimeBy(500)
+        waitTag("home")
+        app.mainClock.advanceTimeBy(1_000)
+        shot("4-start")
+        app.onNodeWithText(text(R.string.details)).performClick()
+        app.mainClock.autoAdvance = true
+        waitTag("detail")
+        shot("5-szczegoly")
+        app.onNodeWithText(text(R.string.watch_now)).performClick()
+        app.mainClock.autoAdvance = false
+        app.mainClock.advanceTimeBy(500)
+        waitTag("seek")
+        // Czekamy, aż mpv załaduje plik i ruszy.
+        Thread.sleep(8_000)
+        app.mainClock.advanceTimeBy(1_000)
+        shot("6-odtwarzacz")
+        app.onNodeWithTag("seek").performTouchInput { down(center); up() }
+        app.mainClock.advanceTimeBy(1_000)
+        Thread.sleep(3_000)
+        app.mainClock.advanceTimeBy(1_000)
+        shot("7-po-przewinieciu")
+        // Film testowy ma 10 minut; po dotknięciu środka paska pozycja musi być około 5:00.
+        val moved = app.onAllNodes(androidx.compose.ui.test.hasText("5:", substring = true)).fetchSemanticsNodes()
+        assertTrue("Pasek nie przewinął filmu", moved.isNotEmpty())
+    }
+}

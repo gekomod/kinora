@@ -78,7 +78,7 @@ import pl.kinora.data.ProfileStore
 import pl.kinora.data.User
 import pl.kinora.data.findServer
 
-private val tileColors = listOf(Color(0xFF7B2FF7), Color(0xFF2F80ED), Color(0xFFE5489D), Color(0xFF20B8A0), Color(0xFFF5A524))
+private val tileColors = listOf(Color(0xFF2A8C86), Color(0xFF2F80ED), Color(0xFFB86B77), Color(0xFF20B8A0), Color(0xFFF5A524))
 
 @Composable
 private fun Brand(subtitle: Boolean = true) {
@@ -110,7 +110,7 @@ private fun Field(
         shape = Card,
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedBorderColor = Line, focusedBorderColor = AccentLight,
-            unfocusedContainerColor = Color(0x99120F33), focusedContainerColor = Color(0xCC1B1550),
+            unfocusedContainerColor = Color(0x99111C23), focusedContainerColor = Color(0xCC1A2C36),
         ),
         visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(

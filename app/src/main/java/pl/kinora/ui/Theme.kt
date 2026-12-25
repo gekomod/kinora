@@ -41,14 +41,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Night = Color(0xFF07061A)
-val Panel = Color(0xFF15123A)
-val Accent = Color(0xFFB45CFF)
-val AccentLight = Color(0xFFDD6BFF)
-val AccentDeep = Color(0xFF5B12E8)
-val Line = Color(0x558F7CFF)
-val Muted = Color(0xFFB9B4D6)
-val AccentBrush = Brush.linearGradient(listOf(AccentLight, AccentDeep))
+val Night = Color(0xFF0B1217)
+val Panel = Color(0xFF17242D)
+val Accent = Color(0xFF4DB6AC)
+val AccentLight = Color(0xFF7FD6C9)
+val AccentDeep = Color(0xFF1D5F74)
+val Line = Color(0x4D8FB8C0)
+val Muted = Color(0xFFA7BAC2)
+val AccentBrush = Brush.linearGradient(listOf(Color(0xFF23867F), Color(0xFF1D5F74)))
 val Pill = RoundedCornerShape(50)
 val Card = RoundedCornerShape(14.dp)
 
@@ -78,7 +78,7 @@ fun FocusButton(
 ) {
     Row(
         modifier.tvFocus(Pill).clip(Pill)
-            .then(if (primary) Modifier.background(AccentBrush) else Modifier.background(Color(0x99151240)))
+            .then(if (primary) Modifier.background(AccentBrush) else Modifier.background(Color(0x9917242D)))
             .border(1.dp, if (primary) AccentLight else Line, Pill)
             .clickable(onClick = onClick).height(48.dp).padding(horizontal = 22.dp),
         Arrangement.Center, Alignment.CenterVertically,
@@ -91,7 +91,7 @@ fun FocusButton(
 @Composable
 fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, size: Dp = 46.dp, tint: Color = Color.White, onClick: () -> Unit) {
     Box(
-        modifier.tvFocus(CircleShape).size(size).clip(CircleShape).background(Color(0x66151240))
+        modifier.tvFocus(CircleShape).size(size).clip(CircleShape).background(Color(0x6617242D))
             .clickable(onClick = onClick),
         Alignment.Center,
     ) { Icon(icon, label, Modifier.size(size * 0.55f), tint = tint) }
@@ -125,9 +125,9 @@ fun Aurora(modifier: Modifier) {
         fun glow(color: Color, x: Float, y: Float, r: Float) = drawCircle(
             Brush.radialGradient(listOf(color, Color.Transparent), Offset(w * x, h * y), w * r), w * r, Offset(w * x, h * y),
         )
-        glow(Color(0x8820E0C0), 0.3f, 0.04f, 0.6f)
-        glow(Color(0x996A2CFF), 0.85f, 0.14f, 0.8f)
-        glow(Color(0x66C040FF), 0.1f, 0.3f, 0.7f)
+        glow(Color(0x662FA89A), 0.3f, 0.04f, 0.6f)
+        glow(Color(0x77245A7A), 0.85f, 0.14f, 0.8f)
+        glow(Color(0x44367F8C), 0.1f, 0.3f, 0.7f)
         fun ridge(color: Color, base: Float, peaks: List<Float>) {
             val path = Path().apply {
                 moveTo(0f, h * base)
@@ -139,7 +139,7 @@ fun Aurora(modifier: Modifier) {
             }
             drawPath(path, Brush.verticalGradient(listOf(color, Night), h * (base - 0.12f), h * (base + 0.12f)))
         }
-        ridge(Color(0xFF2A2270), 0.36f, listOf(0.28f, 0.33f, 0.25f, 0.34f, 0.29f, 0.32f, 0.27f))
-        ridge(Color(0xFF15124A), 0.40f, listOf(0.36f, 0.31f, 0.38f, 0.34f, 0.39f))
+        ridge(Color(0xFF1C3D4A), 0.36f, listOf(0.28f, 0.33f, 0.25f, 0.34f, 0.29f, 0.32f, 0.27f))
+        ridge(Color(0xFF132B35), 0.40f, listOf(0.36f, 0.31f, 0.38f, 0.34f, 0.39f))
     }
 }

@@ -169,7 +169,7 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
             }
             item {
                 LazyRow(
-                    Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(Card).background(Color(0x99151240)),
+                    Modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(Card).background(Color(0x9917242D)),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     items(data.views) { v ->

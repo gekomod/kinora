@@ -139,7 +139,7 @@ fun DetailScreen(api: Jellyfin, nav: Navigator, id: String, onExpired: () -> Uni
                             }
                         }
                     }
-                    Text(item.overview.orEmpty(), color = Color(0xFFE4E1F5), fontSize = 14.sp, lineHeight = 21.sp)
+                    Text(item.overview.orEmpty(), color = Color(0xFFDDE7EA), fontSize = 14.sp, lineHeight = 21.sp)
                 }
             }
             if (item.type == "Series") item { Seasons(api, nav, item, onExpired) }
