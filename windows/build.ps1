@@ -2,15 +2,16 @@
 param([string]$Version = '0.1.0', [int]$Build = 0)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+# Parametry -p: muszą być w cudzysłowie, inaczej PowerShell 7 rozdziela je na dwa.
 function Invoke-Dotnet { dotnet @args; if ($LASTEXITCODE) { throw "dotnet $($args[0]): $LASTEXITCODE" } }
 
 if (-not (Test-Path libmpv/libmpv-2.dll)) { ./libmpv.ps1 }
 if (Test-Path out) { Remove-Item out -Recurse -Force }
 $app = "$PSScriptRoot/out/app"
 
-Invoke-Dotnet publish Kinora.App -c Release -r win-x64 --self-contained true -o $app "-p:Version=$Version" "-p:KinoraBuild=$Build" -p:DebugType=none -p:PublishReadyToRun=true -v q --nologo
+Invoke-Dotnet publish Kinora.App -c Release -r win-x64 --self-contained true -o $app "-p:Version=$Version" "-p:KinoraBuild=$Build" '-p:DebugType=none' '-p:PublishReadyToRun=true' -v q --nologo
 # Ten sam program bez pakietu jest dezinstalatorem.
-Invoke-Dotnet build Kinora.Setup -c Release -o "$PSScriptRoot/out/uninstall" "-p:Version=$Version" -p:DebugType=none -v q --nologo
+Invoke-Dotnet build Kinora.Setup -c Release -o "$PSScriptRoot/out/uninstall" "-p:Version=$Version" '-p:DebugType=none' -v q --nologo
 Copy-Item out/uninstall/Kinora-Windows-Setup.exe "$app/Uninstall.exe"
 Copy-Item ../LICENSE "$app/LICENSE.txt"
 Copy-Item LICENSES.md, Kinora.App/Fonts/OFL-Figtree.txt, Kinora.App/Fonts/OFL-Montserrat.txt $app
@@ -25,7 +26,7 @@ foreach ($f in Get-ChildItem $app -Recurse -File) {
 }
 $zip.Dispose()
 
-Invoke-Dotnet build Kinora.Setup -c Release -o "$PSScriptRoot/out/setup" "-p:Version=$Version" "-p:Payload=$PSScriptRoot/out/payload.zip" -p:DebugType=none -v q --nologo --no-incremental
+Invoke-Dotnet build Kinora.Setup -c Release -o "$PSScriptRoot/out/setup" "-p:Version=$Version" "-p:Payload=$PSScriptRoot/out/payload.zip" '-p:DebugType=none' -v q --nologo --no-incremental
 Move-Item out/setup/Kinora-Windows-Setup.exe out/
 $hash = (Get-FileHash out/Kinora-Windows-Setup.exe -Algorithm SHA256).Hash.ToLower()
 [IO.File]::WriteAllText("$PSScriptRoot/out/windows.json", (@{ build = $Build; version = $Version; sha256 = $hash } | ConvertTo-Json))
