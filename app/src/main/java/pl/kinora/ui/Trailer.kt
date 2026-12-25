@@ -3,6 +3,10 @@ package pl.kinora.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.WebResourceError
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -27,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import pl.kinora.BuildConfig
 import pl.kinora.R
 
 /** Zwiastun w oficjalnym odtwarzaczu osadzonym YouTube. */
@@ -46,13 +51,26 @@ fun TrailerScreen(videoId: String, onExit: () -> Unit) {
             AndroidView(
                 factory = {
                     WebView(it).apply {
+                        // Bez tego WebView w Compose liczy wysokość 100% jako zero.
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                         setBackgroundColor(android.graphics.Color.BLACK)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.mediaPlaybackRequiresUserGesture = false
-                        webChromeClient = WebChromeClient()
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                                if (BuildConfig.DEBUG) Log.d("KinoraTrailer", "console: ${message.message()}")
+                                return true
+                            }
+                        }
                         webViewClient = object : WebViewClient() {
                             // Nie wychodzimy z odtwarzacza na inne strony.
+                            override fun onPageFinished(view: WebView, url: String) {
+                                if (BuildConfig.DEBUG) Log.d("KinoraTrailer", "page ${view.width}x${view.height} content=${view.contentHeight}")
+                            }
+                            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                                if (BuildConfig.DEBUG) Log.d("KinoraTrailer", "error ${request.url.host}: ${error.description}")
+                            }
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.isForMainFrame
                         }
                         val html = """<html style="height:100%"><body style="margin:0;height:100%;background:#000">
