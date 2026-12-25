@@ -18,9 +18,23 @@ var Nav = {
     el.classList.add('focus');
     if (el.tagName !== 'INPUT' && document.activeElement) document.activeElement.blur();
     if (el.tagName === 'INPUT') el.focus();
-    el.scrollIntoView({ block: el.getAttribute('data-block') || 'nearest', inline: 'nearest' });
+    Nav.reveal(el);
     var top = el.closest('[data-top]');
     if (top) top.closest('.scroll').scrollTop = 0;
+  },
+  // scrollIntoView z „nearest” jest dopiero od Chrome 61, a Tizen 4.0 ma Chrome 56.
+  reveal: function (el) {
+    var margin = 24;
+    for (var box = el.parentElement; box; box = box.parentElement) {
+      var vertical = box.classList.contains('scroll'), horizontal = box.classList.contains('row');
+      if (!vertical && !horizontal) continue;
+      var r = el.getBoundingClientRect(), c = box.getBoundingClientRect();
+      if (vertical) {
+        if (r.top < c.top + margin) box.scrollTop -= c.top + margin - r.top;
+        else if (r.bottom > c.bottom - margin) box.scrollTop += r.bottom - c.bottom + margin;
+      } else if (r.left < c.left + 50) box.scrollLeft -= c.left + 50 - r.left;
+      else if (r.right > c.right - 50) box.scrollLeft += r.right - c.right + 50;
+    }
   },
   first: function () {
     var scope = Nav.scope();

@@ -44,7 +44,7 @@ function start(port, video) {
       if (p.endsWith('/stream')) {
         const size = fs.statSync(video).size, range = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
         const from = range ? +range[1] : 0, to = range && range[2] ? +range[2] : size - 1;
-        res.writeHead(range ? 206 : 200, { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1, ...(range && { 'Content-Range': `bytes ${from}-${to}/${size}` }) });
+        res.writeHead(range ? 206 : 200, { 'Content-Type': video.endsWith('.webm') ? 'video/webm' : 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1, ...(range && { 'Content-Range': `bytes ${from}-${to}/${size}` }) });
         return fs.createReadStream(video, { start: from, end: to }).pipe(res);
       }
       if (p === 'System/Info/Public') return send({ Id: 'mock', Version: '10' });

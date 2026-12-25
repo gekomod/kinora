@@ -1,4 +1,4 @@
-# Kinora dla Samsung TV (Tizen 5.0+, modele od 2019 r.)
+# Kinora dla Samsung TV (Tizen 4.0+, modele od 2018 r.)
 
 ## Instalacja
 1. Na telewizorze włącz tryb dewelopera (Apps, wpisz 12345) i podaj adres IP komputera.
