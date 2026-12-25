@@ -116,6 +116,29 @@ fun Item.badges(): List<String> {
     )
 }
 
+enum class Sort(val by: String, val order: String) {
+    NAME("SortName", "Ascending"),
+    ADDED("DateCreated", "Descending"),
+    YEAR("PremiereDate,SortName", "Descending"),
+    RATING("CommunityRating,SortName", "Descending"),
+}
+
+enum class Filter(val api: String?) { ALL(null), UNWATCHED("IsUnplayed"), STARTED("IsResumable"), FAVORITE("IsFavorite") }
+
+/** "PL-7" albo "7" -> "7+"; inne oznaczenia (np. PG-13) bez zmian. */
+fun ageLabel(rating: String?): String? {
+    val value = rating?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val number = value.removePrefix("PL-").removeSuffix("+")
+    return if (number.toIntOrNull() != null) "$number+" else value
+}
+
+/** Procent obejrzenia albo null, gdy nie ma czego pokazać. */
+fun Item.watchedPercent(): Int? {
+    val run = runTimeTicks ?: return null
+    if (run <= 0 || resumeTicks <= 0) return null
+    return (resumeTicks * 100 / run).toInt().coerceIn(1, 99)
+}
+
 const val TICKS_PER_SECOND = 10_000_000L
 
 fun formatTime(seconds: Long): String {

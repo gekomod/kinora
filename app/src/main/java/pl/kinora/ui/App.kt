@@ -82,6 +82,8 @@ fun KinoraApp() {
     var session by remember { mutableStateOf<Profile?>(null) }
     val api: Jellyfin? = remember(profile) { profile?.let(store::client) }
     val saved = rememberSaveableStateHolder()
+    // Wczytane listy biblioteki, żeby po powrocie nie zaczynać od góry.
+    val cache = remember(api) { LibraryCache() }
 
     val enter: (Profile) -> Unit = { profile = it; nav.reset(Screen.Home) }
     // Token wygasł: usuwamy profil i prosimy o hasło ponownie.
@@ -114,9 +116,9 @@ fun KinoraApp() {
                         when (screen) {
                             Screen.Home -> HomeScreen(api, nav, profile!!, expired)
                             Screen.Discover -> DiscoverScreen(api, nav, expired)
-                            Screen.Libraries -> LibrariesScreen(api, nav, expired)
+                            Screen.Libraries -> LibraryScreen(api, nav, profile!!, cache, null, expired)
                             Screen.Favorites -> FavoritesScreen(api, nav, expired)
-                            is Screen.Library -> LibraryScreen(api, nav, screen, expired)
+                            is Screen.Library -> LibraryScreen(api, nav, profile!!, cache, screen, expired)
                             else -> Unit
                         }
                     }
@@ -126,7 +128,9 @@ fun KinoraApp() {
     }
 }
 
-private class Tab(val screen: Screen, val label: Int, val icon: ImageVector)
+private class Tab(val screen: Screen, val label: Int, val icon: ImageVector) {
+    fun selected(current: Screen) = screen == current || (screen == Screen.Libraries && current is Screen.Library)
+}
 
 private val tabs = listOf(
     Tab(Screen.Home, R.string.start, Icons.Rounded.Home),
@@ -160,7 +164,7 @@ private fun Shell(screen: Screen, nav: Navigator, content: @Composable () -> Uni
                     Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     LogoMark(Modifier.padding(bottom = 16.dp).size(34.dp, 28.dp))
-                    tabs.forEach { NavItem(it, it.screen == screen, nav, Modifier.width(76.dp)) }
+                    tabs.forEach { NavItem(it, it.selected(screen), nav, Modifier.width(76.dp)) }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) { content() }
             }
@@ -171,13 +175,13 @@ private fun Shell(screen: Screen, nav: Navigator, content: @Composable () -> Uni
                     Modifier.fillMaxWidth().background(Color(0xFF0E171D)).navigationBarsPadding().padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    tabs.take(2).forEach { NavItem(it, it.screen == screen, nav, Modifier.weight(1f)) }
+                    tabs.take(2).forEach { NavItem(it, it.selected(screen), nav, Modifier.weight(1f)) }
                     Box(
                         Modifier.padding(6.dp).tvFocus(CircleShape).size(56.dp).clip(CircleShape).background(Panel)
                             .clickable { nav.tab(Screen.Home) },
                         Alignment.Center,
                     ) { LogoMark(Modifier.size(28.dp, 24.dp)) }
-                    tabs.drop(2).forEach { NavItem(it, it.screen == screen, nav, Modifier.weight(1f)) }
+                    tabs.drop(2).forEach { NavItem(it, it.selected(screen), nav, Modifier.weight(1f)) }
                 }
             }
         }

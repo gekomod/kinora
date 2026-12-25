@@ -53,4 +53,19 @@
     <string name="error_network">Cannot connect to the server</string>
     <string name="error_server">No Jellyfin server found at this address</string>
     <string name="error_play">This file cannot be played on this device</string>
+    <string name="all">All</string>
+    <string name="titles">titles</string>
+    <string name="search_library">Search the library…</string>
+    <string name="filters">Filters</string>
+    <string name="unwatched">Unwatched</string>
+    <string name="started">In progress</string>
+    <string name="favorites">Favorites</string>
+    <string name="watched">Watched</string>
+    <string name="sort">Sort: %1$s</string>
+    <string name="sort_name">A–Z</string>
+    <string name="sort_added">Recently added</string>
+    <string name="sort_year">Newest</string>
+    <string name="sort_rating">Rating</string>
+    <string name="grid_view">Grid</string>
+    <string name="list_view">List</string>
 </resources>

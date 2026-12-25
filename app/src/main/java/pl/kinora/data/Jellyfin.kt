@@ -153,18 +153,32 @@ class Jellyfin(
     suspend fun latest(parentId: String): List<Item> =
         get(url("Items/Latest", "userId" to userId, "parentId" to parentId, "limit" to 20))
 
-    /** W bibliotekach filmów i seriali szukamy też w podfolderach. */
-    suspend fun library(parentId: String, collectionType: String?, start: Int): ItemList {
-        val type = when (collectionType) {
-            "movies" -> "Movie"
-            "tvshows" -> "Series"
+    /**
+     * Przeglądanie biblioteki. Bez [parentId] to wszystkie filmy i seriale.
+     * W bibliotekach filmów i seriali szukamy też w podfolderach.
+     */
+    suspend fun browse(
+        parentId: String?,
+        collectionType: String?,
+        start: Int = 0,
+        limit: Int = 60,
+        sort: Sort = Sort.NAME,
+        filter: Filter = Filter.ALL,
+        search: String = "",
+    ): ItemList {
+        val type = when {
+            collectionType == "movies" -> "Movie"
+            collectionType == "tvshows" -> "Series"
+            parentId == null -> "Movie,Series"
+            // W folderach i kolekcjach pokazujemy zawartość; przy szukaniu schodzimy głębiej.
+            search.isNotBlank() -> "Movie,Series,Video"
             else -> null
         }
         return get(
             url(
-                "Items", "userId" to userId, "parentId" to parentId, "sortBy" to "SortName",
-                "recursive" to type?.let { true }, "includeItemTypes" to type,
-                "startIndex" to start, "limit" to 100,
+                "Items", "userId" to userId, "parentId" to parentId, "sortBy" to sort.by, "sortOrder" to sort.order,
+                "recursive" to type?.let { true }, "includeItemTypes" to type, "filters" to filter.api,
+                "searchTerm" to search.trim().ifEmpty { null }, "startIndex" to start, "limit" to limit,
             ),
         )
     }

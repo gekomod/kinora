@@ -53,4 +53,19 @@
     <string name="error_network">Nie można połączyć z serwerem</string>
     <string name="error_server">Pod tym adresem nie ma serwera Jellyfin</string>
     <string name="error_play">Nie można odtworzyć tego pliku na tym urządzeniu</string>
+    <string name="all">Wszystko</string>
+    <string name="titles">tytułów</string>
+    <string name="search_library">Szukaj w bibliotece…</string>
+    <string name="filters">Filtry</string>
+    <string name="unwatched">Nieobejrzane</string>
+    <string name="started">Rozpoczęte</string>
+    <string name="favorites">Ulubione</string>
+    <string name="watched">Obejrzane</string>
+    <string name="sort">Sortuj: %1$s</string>
+    <string name="sort_name">A–Z</string>
+    <string name="sort_added">Ostatnio dodane</string>
+    <string name="sort_year">Od najnowszych</string>
+    <string name="sort_rating">Ocena</string>
+    <string name="grid_view">Siatka</string>
+    <string name="list_view">Lista</string>
 </resources>

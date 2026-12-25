@@ -68,7 +68,7 @@ class JellyfinTest {
 
     @Test fun movieLibraryIsSearchedRecursively() = runTest {
         server.enqueue(MockResponse().setBody("""{"Items":[]}"""))
-        Jellyfin(base(), device, "t", "u").library("lib", "movies", 0)
+        Jellyfin(base(), device, "t", "u").browse("lib", "movies")
         val path = server.takeRequest().path!!
         assertTrue(path.contains("recursive=true") && path.contains("includeItemTypes=Movie"))
     }
@@ -92,6 +92,26 @@ class JellyfinTest {
         ))))
         assertEquals(listOf("4K UHD", "HDR10", "Dolby Atmos"), item.badges())
         assertEquals("1 h 32 min", formatDuration(5520 * TICKS_PER_SECOND))
+    }
+
+    @Test fun browseSendsSortFilterAndSearch() = runTest {
+        server.enqueue(MockResponse().setBody("""{"Items":[],"TotalRecordCount":7}"""))
+        val found = Jellyfin(base(), device, "t", "u")
+            .browse(null, null, sort = Sort.ADDED, filter = Filter.UNWATCHED, search = " shrek ")
+        val url = server.takeRequest().requestUrl!!
+        assertEquals("DateCreated", url.queryParameter("sortBy"))
+        assertEquals("IsUnplayed", url.queryParameter("filters"))
+        assertEquals("shrek", url.queryParameter("searchTerm"))
+        assertEquals("Movie,Series", url.queryParameter("includeItemTypes"))
+        assertEquals(7, found.total)
+    }
+
+    @Test fun ageAndProgressLabels() {
+        assertEquals("7+", ageLabel("PL-7"))
+        assertEquals("PG-13", ageLabel("PG-13"))
+        assertNull(ageLabel(" "))
+        assertEquals(36, Item(id = "i", runTimeTicks = 100, userData = UserData(36)).watchedPercent())
+        assertNull(Item(id = "i").watchedPercent())
     }
 
     @Test fun timeFormat() {

@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -100,5 +101,22 @@ class ScreensTest {
         // Film testowy ma 10 minut; po dotknięciu środka paska pozycja musi być około 5:00.
         val moved = app.onAllNodes(androidx.compose.ui.test.hasText("5:", substring = true)).fetchSemanticsNodes()
         assertTrue("Pasek nie przewinął filmu", moved.isNotEmpty())
+
+        // Powrót z odtwarzacza i szczegółów, potem biblioteka „Bajki”.
+        app.mainClock.autoAdvance = true
+        app.onNodeWithContentDescription(text(R.string.back)).performClick()
+        waitTag("detail")
+        app.onNodeWithContentDescription(text(R.string.back)).performClick()
+        waitTag("home")
+        app.mainClock.autoAdvance = false
+        shot("8-start-po-ogladaniu")
+        app.onNodeWithText(text(R.string.library)).performClick()
+        app.mainClock.autoAdvance = true
+        waitTag("library")
+        app.onAllNodesWithText("Bajki").onFirst().performClick()
+        waitText("Wesoła Łąka")
+        shot("9-bajki")
+        app.onNodeWithContentDescription(text(R.string.list_view)).performClick()
+        shot("10-bajki-lista")
     }
 }

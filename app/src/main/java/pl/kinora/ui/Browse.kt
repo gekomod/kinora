@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,9 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import pl.kinora.R
 import pl.kinora.data.Item
 import pl.kinora.data.Jellyfin
@@ -66,52 +63,9 @@ private fun Items(api: Jellyfin, nav: Navigator, items: List<Item>) {
 }
 
 @Composable
-fun LibrariesScreen(api: Jellyfin, nav: Navigator, onExpired: () -> Unit) {
-    Page(stringResource(R.string.library)) {
-        Load(api, { api.views().filter { it.isVideoLibrary } }, onExpired) { views ->
-            Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-                views.forEach { v ->
-                    FocusButton(v.name, Modifier.fillMaxWidth(), primary = false) { nav.open(Screen.Library(v.id, v.name, v.collectionType)) }
-                }
-                FocusButton(stringResource(R.string.my_list), Modifier.fillMaxWidth()) { nav.open(Screen.Favorites) }
-            }
-        }
-    }
-}
-
-@Composable
 fun FavoritesScreen(api: Jellyfin, nav: Navigator, onExpired: () -> Unit) {
     Page(stringResource(R.string.my_list)) {
         Load(api, { api.favorites() }, onExpired) { Items(api, nav, it) }
-    }
-}
-
-@Composable
-fun LibraryScreen(api: Jellyfin, nav: Navigator, screen: Screen.Library, onExpired: () -> Unit) {
-    Page(screen.name) {
-        Load(screen.id, { api.library(screen.id, screen.collectionType, 0) }, onExpired) { first ->
-            var items by remember { mutableStateOf(first.items) }
-            var loading by remember { mutableStateOf(false) }
-            val scope = rememberCoroutineScope()
-            if (items.isEmpty()) Text(stringResource(R.string.empty), Modifier.padding(16.dp), color = Muted)
-            PosterGrid(api, items, nav, if (items.size < first.total) ({
-                FocusButton(stringResource(R.string.more), primary = false) {
-                    if (!loading) {
-                        loading = true
-                        scope.launch {
-                            try {
-                                items = items + api.library(screen.id, screen.collectionType, items.size).items
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                // Przycisk zostaje, można spróbować ponownie.
-                            }
-                            loading = false
-                        }
-                    }
-                }
-            }) else null)
-        }
     }
 }
 

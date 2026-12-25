@@ -1,15 +1,28 @@
 #!/usr/bin/env bash
 # Testowy Jellyfin w Dockerze z jednym wygenerowanym filmem. Tylko do CI.
 set -euo pipefail
-mkdir -p "$PWD/testmedia/Film Testowy (2024)"
-F="$PWD/testmedia/Film Testowy (2024)/Film Testowy (2024)"
+mkdir -p "$PWD/testmedia/Filmy/Film Testowy (2024)"
+F="$PWD/testmedia/Filmy/Film Testowy (2024)/Film Testowy (2024)"
 sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null)
 ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i sine=frequency=300 -t 600 \
   -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 48 -c:a aac -shortest "$F.mkv"
 ffmpeg -loglevel error -f lavfi -i gradients=s=1920x1080:c0=0x0e3a4a:c1=0x2a8c86 -frames:v 1 "$(dirname "$F")/backdrop.jpg"
 ffmpeg -loglevel error -f lavfi -i gradients=s=600x900:c0=0x17242d:c1=0x4db6ac -frames:v 1 "$(dirname "$F")/poster.jpg"
 
-docker run -d --name jf -p 8096:8096 -v "$PWD/testmedia:/media" jellyfin/jellyfin:latest >/dev/null
+# Kilka tytułów w dwóch bibliotekach (ten sam obraz, różne plakaty i kategorie wiekowe).
+add() { # folder tytuł rok wiek kolor
+  local d="$PWD/testmedia/$1/$2 ($3)"; mkdir -p "$d"
+  ln "$F.mkv" "$d/$2 ($3).mkv"
+  ffmpeg -loglevel error -f lavfi -i "gradients=s=600x900:c0=$5:c1=0x17242d" -frames:v 1 "$d/poster.jpg"
+  printf '<movie><title>%s</title><year>%s</year><mpaa>PL-%s</mpaa></movie>' "$2" "$3" "$4" > "$d/movie.nfo"
+}
+add Bajki "Wesoła Łąka" 2019 6 0xc9703a
+add Bajki "Mały Żagiel" 2021 6 0x3a7bc9
+add Bajki "Dzielny Borsuk i Zaginiona Latarnia" 2016 7 0x7a9c3a
+add Bajki "Księżycowy Pociąg" 2007 7 0x8a4fb0
+add Bajki "Śnieżna Wyprawa" 2014 6 0x4fb0a8
+
+docker run -d --name jf -p 8096:8096 -v "$PWD/testmedia/Filmy:/media" -v "$PWD/testmedia/Bajki:/bajki" jellyfin/jellyfin:latest >/dev/null
 J=http://localhost:8096
 AUTH='Authorization: MediaBrowser Client="ci", Device="ci", DeviceId="ci", Version="1"'
 json() { curl -fsS -H "$AUTH" -H 'Content-Type: application/json' "$@"; }
@@ -21,10 +34,11 @@ json -X POST $J/Startup/Complete
 TOKEN=$(json -X POST $J/Users/AuthenticateByName -d '{"Username":"test","Pw":"test1234"}' | jq -r .AccessToken)
 AUTH="$AUTH, Token=\"$TOKEN\""
 json -X POST "$J/Library/VirtualFolders?name=Filmy&collectionType=movies&paths=%2Fmedia&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/media"}]}}'
+json -X POST "$J/Library/VirtualFolders?name=Bajki&collectionType=movies&paths=%2Fbajki&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/bajki"}]}}'
 json -X POST $J/Library/Refresh
 for _ in $(seq 60); do
   n=$(json "$J/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount)
-  [ "$n" -ge 1 ] && exit 0
+  [ "$n" -ge 6 ] && exit 0
   sleep 3
 done
 echo "Film nie pojawił się w bibliotece" >&2
