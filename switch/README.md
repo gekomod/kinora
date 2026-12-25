@@ -1,6 +1,6 @@
 # Kinora na Nintendo Switch
 
-Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seriale i odtwarzacz (PL/EN/DE, według języka konsoli).
+Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seriale i odtwarzacz (PL/EN/DE). Switch nie ma polskiego wśród języków systemu, więc język wybiera się w aplikacji: przycisk „Language” na ekranie logowania albo kafelek w wierszu „Biblioteki”.
 
 ## Instalacja
 

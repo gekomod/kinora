@@ -150,7 +150,7 @@ const Texture* poster(const std::string& id, int width) {
 // ---- zapis logowania ----
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
-    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}}.dump();
+    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}}.dump();
 }
 void load() {
     std::ifstream in(settingsFile());
@@ -160,6 +160,7 @@ void load() {
         api.token = j.value("token", "");
         api.userId = j.value("userId", "");
         api.deviceId = j.value("deviceId", "");
+        i18n::setLanguage(j.value("language", i18n::language()));
     }
     if (api.deviceId.empty() || api.deviceId == "switch") api.deviceId = "switch-" + std::to_string(SDL_GetPerformanceCounter());
 }
@@ -216,6 +217,10 @@ void loadScreen(std::shared_ptr<Screen> screen) {
             out.type = "SignOut";
             out.name = T("Wyloguj");
             std::vector<Item> tiles = views;
+            Item lang;
+            lang.type = "Language";
+            lang.name = T("Język: {0}", i18n::name());
+            tiles.push_back(lang);
             tiles.push_back(out);
             add(T("Biblioteki"), tiles, true);
             for (const Item& view : views) add(view.name, j.latest(view.id), false);
@@ -466,6 +471,11 @@ void playerKey(Key key) {
 
 void open(const Item& item) {
     if (item.type == "SignOut") signOut();
+    else if (item.type == "Language") {
+        i18n::next();
+        save();
+        showHome();
+    }
     else if (item.type == "CollectionFolder" || item.type == "BoxSet" || item.type == "Folder" || item.type == "UserView") push(Kind::Grid, item);
     else if (item.type == "Episode") play(item, false);
     else push(Kind::Detail, item);
@@ -473,12 +483,16 @@ void open(const Item& item) {
 
 void loginKey(Key key) {
     if (key == Key::Up) field = std::max(0, field - 1);
-    if (key == Key::Down) field = std::min(3, field + 1);
+    if (key == Key::Down) field = std::min(4, field + 1);
     if (key != Key::A) return;
     if (field == 0) platform::keyboard(T("Serwer"), address, false);
     else if (field == 1) platform::keyboard(T("Nazwa użytkownika"), user, false);
     else if (field == 2) platform::keyboard(T("Hasło"), password, true);
-    else if (worker->idle()) signIn();
+    else if (field == 4) {
+        i18n::next();
+        message.clear();
+        save();
+    } else if (worker->idle()) signIn();
 }
 
 constexpr int COLUMNS = 6;
@@ -537,7 +551,7 @@ void button(const std::string& label, float x, float y, float w, bool focused) {
 
 void card(const Item& item, float x, float y, float w, float h, bool focused, bool wide) {
     gfx::rect(x, y, w, h, PANEL);
-    bool tile = item.type == "SignOut";
+    bool tile = item.type == "SignOut" || item.type == "Language";
     if (!tile) {
         const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
         if (t && t->id) gfx::image(*t, x, y, w, h);
@@ -582,6 +596,7 @@ void draw() {
             gfx::text(values[i].empty() ? hints[i] : values[i], 410, y + 15, 22, values[i].empty() ? MUTED : WHITE, 460);
         }
         button(T("Zaloguj się"), 390, 420, 500, field == 3);
+        button(T("Język: {0}", i18n::name()), 390, 560, 500, field == 4);
         gfx::text(message, (gfx::W - gfx::textWidth(message, 20)) / 2, 500, 20, ERROR_COLOR);
     } else if (s.failed) {
         std::string error = T("Nie można połączyć z serwerem");

@@ -25,7 +25,7 @@ std::string systemLanguage() {
     u64 code = 0;
     SetLanguage language = SetLanguage_ENUS;
     if (R_SUCCEEDED(setGetSystemLanguage(&code))) setMakeLanguage(code, &language);
-    if (language == SetLanguage_PL) return "pl";
+    // Switch nie ma polskiego wśród języków systemu; wybiera się go w aplikacji.
     if (language == SetLanguage_DE) return "de";
     return "en";
 }

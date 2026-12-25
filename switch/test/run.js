@@ -19,8 +19,9 @@ const { spawn, execFileSync } = require('child_process');
   });
   const shot = (name) => 'shot:' + path.join(shots, name + '.png');
   try {
-    await run([shot('01-logowanie'), 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
+    await run([shot('01-logowanie'), 'down', 'down', 'down', 'down', 'a', shot('00-english'), 'a', 'a', 'up', 'up', 'up', 'up', 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
     assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"token":"t"'), 'logowanie zapamiętane');
+    assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"language":"pl"'), 'język zapamiętany');
     // Kontynuuj oglądanie -> film -> wznowienie.
     await run(['wait', 'a', shot('03-film'), 'a', 'wait', shot('04-odtwarzacz'), 'right', 'a', 'b', 'wait']);
     assert.ok(mock.reports.includes('Sessions/Playing'), 'start zgłoszony');
