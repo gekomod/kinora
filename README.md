@@ -37,7 +37,8 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 ## Stan testów
 
 Aplikacje są sprawdzane automatycznie, w większości z testowym serwerem i w przeglądarce lub emulatorze.
-Na prawdziwym sprzęcie nie wszystko było jeszcze sprawdzone, w szczególności wersje na **LG** i **Nintendo Switch**.
+Wersja na **LG** została sprawdzona na dwóch telewizorach.
+Na prawdziwym sprzęcie nie wszystko było jeszcze sprawdzone, w szczególności wersja na **Nintendo Switch**.
 Błędy zgłaszaj w [Issues](https://github.com/gekomod/kinora/issues): napisz, na jakim urządzeniu i na którym ekranie.
 
 ## Budowanie
