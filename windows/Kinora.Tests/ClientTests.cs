@@ -40,7 +40,7 @@ public sealed class ClientTests : IDisposable
     public async Task Start_i_szukanie_zwracają_dane()
     {
         var api = await SignIn();
-        Assert.Equal(6, (await api.Views()).Count);
+        Assert.Equal(["Filmy", "Seriale", "Bajki", "Anime", "Dokumenty"], (await api.Views()).Select(v => v.Name));
         Assert.Equal("Wesoła Łąka", (await api.Resume())[0].Name);
         Assert.Equal("Mały Żagiel", (await api.Search("żagiel")).Single().Name);
         Assert.Equal("Anna Przykładowa", (await api.SearchPeople("anna")).Single().Name);

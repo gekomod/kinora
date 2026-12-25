@@ -107,7 +107,7 @@ public class JellyfinClient(string server, Device device, string? token = null, 
 
     public async Task<bool> CanDownload() => (await Get<User>(Url("Users/Me")).ConfigureAwait(false)).Policy?.EnableContentDownloading == true;
 
-    public async Task<List<Item>> Views() => [.. (await Items(Url("UserViews", ("userId", userId)))).Where(v => v.IsVideoLibrary || v.CollectionType == "livetv" || v.CollectionType == "music")];
+    public async Task<List<Item>> Views() => [.. (await Items(Url("UserViews", ("userId", userId))).ConfigureAwait(false)).Where(v => v.IsVideoLibrary)];
     public Task<List<Item>> Suggestions() => Items(Url("Items/Suggestions", ("userId", userId), ("type", "Movie,Series"), ("limit", 20), ("fields", Dates)));
 
     /// <summary>Pozycje na baner: losowe filmy i seriale, które mają tło.</summary>

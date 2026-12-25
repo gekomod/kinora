@@ -281,8 +281,9 @@ public static class Program
     /// <summary>Kinora.Mock [port] [plik wideo]</summary>
     public static async Task Main(string[] args)
     {
+        var video = args.Length > 1 ? File.ReadAllBytes(args[1]) : TestVideo.Create(30, 640, 360);
         using var server = MockJellyfin.Start(args.Length > 0 ? int.Parse(args[0]) : 18096);
-        if (args.Length > 1) server.Video = File.ReadAllBytes(args[1]);
+        server.Video = video;
         Console.WriteLine(server.Url);
         await Task.Delay(-1);
     }

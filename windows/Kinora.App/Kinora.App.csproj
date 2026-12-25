@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>KINORA</AssemblyName>
+    <RootNamespace>Kinora.App</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ApplicationIcon>../Shared/kinora.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>KINORA</AssemblyTitle>
+    <!-- Numer porównywany z windows.json przy aktualizacji -->
+    <KinoraBuild Condition="'$(KinoraBuild)' == ''">0</KinoraBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Kinora.Core/Kinora.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <Compile Include="../Shared/Artwork.cs" Link="Shared/Artwork.cs" />
+    <Page Include="../Shared/Theme.xaml" Link="Shared/Theme.xaml" />
+    <Resource Include="Fonts/*.ttf" />
+    <Resource Include="../Shared/kinora.ico" Link="kinora.ico" />
+    <None Include="../libmpv/libmpv-2.dll" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" Condition="Exists('../libmpv/libmpv-2.dll')" />
+    <AssemblyMetadata Include="KinoraBuild" Value="$(KinoraBuild)" />
+    <InternalsVisibleTo Include="Kinora.Tests" />
+  </ItemGroup>
+</Project>

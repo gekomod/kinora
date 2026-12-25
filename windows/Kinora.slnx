@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Kinora.Core/Kinora.Core.csproj" />
+  <Project Path="Kinora.App/Kinora.App.csproj" />
   <Project Path="Kinora.Mock/Kinora.Mock.csproj" />
   <Project Path="Kinora.Tests/Kinora.Tests.csproj" />
 </Solution>
