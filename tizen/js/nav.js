@@ -11,16 +11,17 @@ var Nav = {
   list: function () {
     return [].slice.call(Nav.scope().querySelectorAll('.f')).filter(function (e) { return e.offsetParent !== null || e.getClientRects().length; });
   },
-  focus: function (el) {
+  // quiet: zaznaczenie kursorem, bez przewijania ekranu pod kursorem.
+  focus: function (el, quiet) {
     if (!el) return;
     if (Nav.current) Nav.current.classList.remove('focus');
     Nav.current = el;
     el.classList.add('focus');
     if (el.tagName !== 'INPUT' && document.activeElement) document.activeElement.blur();
     if (el.tagName === 'INPUT') el.focus();
-    Nav.reveal(el);
+    if (!quiet) Nav.reveal(el);
     if (Nav.changed) Nav.changed(el);
-    var top = el.closest('[data-top]');
+    var top = !quiet && el.closest('[data-top]');
     if (top) top.closest('.scroll').scrollTop = 0;
   },
   // scrollIntoView z „nearest” jest dopiero od Chrome 61, a Tizen 4.0 ma Chrome 56.

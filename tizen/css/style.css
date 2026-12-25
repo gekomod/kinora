@@ -113,7 +113,7 @@ section h2 { padding: 0 50px; }
 .player .subs { position: absolute; left: 160px; right: 160px; bottom: 80px; text-align: center; white-space: pre-line; font-size: 46px; text-shadow: 0 0 6px #000, 2px 2px 4px #000; }
 .osd { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 80px 50px; background: linear-gradient(0deg, rgba(0,0,0,.9), transparent); }
 .osd.hidden { display: none; }
-.bar { display: flex; align-items: center; margin-bottom: 26px; }
+.bar { display: flex; align-items: center; margin-bottom: 2px; padding: 24px 0; cursor: pointer; }
 .track { flex: 1; height: 10px; margin: 0 24px; border-radius: 5px; background: rgba(255,255,255,.35); }
 
 .icon { width: 1em; height: 1em; vertical-align: -0.12em; flex: none; }
@@ -130,3 +130,8 @@ section h2 { padding: 0 50px; }
 .osd-top.hidden { display: none; }
 .osd-top img { display: block; height: 130px; max-width: 460px; object-fit: contain; object-position: left top; }
 .osd-top h1 { text-shadow: 0 0 10px #000; }
+/* Kursor (pilot Magic) */
+.track { position: relative; }
+.tip { position: absolute; bottom: 34px; width: 140px; margin-left: -70px; text-align: center; font-size: 30px; text-shadow: 0 0 8px #000; }
+.tip.hidden { display: none; }
+.arrow { position: fixed; display: none; width: 70px; height: 120px; line-height: 108px; text-align: center; font-size: 90px; color: #fff; background: rgba(0,0,0,.65); border-radius: 12px; cursor: pointer; z-index: 5; }

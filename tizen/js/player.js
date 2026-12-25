@@ -73,11 +73,11 @@ var Player = null;
 Screens.player = function (el, params) {
   var api = App.api;
   el.className = 'screen player';
-  el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd-top hidden"></div><div class="osd hidden"><h2></h2><div class="bar"><span class="now"></span><div class="track"><s></s></div><span class="total"></span></div><div class="actions"></div></div>';
+  el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd-top hidden"></div><div class="osd hidden"><h2></h2><div class="bar"><span class="now"></span><div class="track"><s></s><b class="tip hidden"></b></div><span class="total"></span></div><div class="actions"></div></div>';
   var osd = el.querySelector('.osd'), top = el.querySelector('.osd-top'), subs = el.querySelector('.subs'), spinner = el.querySelector('.spinner');
   var engine = null, item = null, sourceId = null, position = 0, paused = false, ready = false, closed = false;
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
-  var pending = null, seekTimer = null;
+  var pending = null, seekTimer = null, dragging = false;
   // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
   var level = 0, session = null, run = 0;
 
@@ -96,7 +96,7 @@ Screens.player = function (el, params) {
     top.classList.remove('hidden');
     draw();
     clearTimeout(hideTimer);
-    if (!paused) hideTimer = setTimeout(hideOsd, 5000);
+    if (!paused && !dragging) hideTimer = setTimeout(hideOsd, 5000);
   }
   function hideOsd() {
     osd.classList.add('hidden');
@@ -129,10 +129,45 @@ Screens.player = function (el, params) {
     pending = Math.max(0, Math.min(duration - 1, (pending !== null ? pending : position) + delta));
     showOsd();
     clearTimeout(seekTimer);
-    seekTimer = setTimeout(function () {
-      var target = pending;
-      engine.seek(target, function () { position = target; pending = null; draw(); report('progress'); });
-    }, 400);
+    seekTimer = setTimeout(commitSeek, 400);
+  }
+  function commitSeek() {
+    var target = pending;
+    if (target === null || !ready) return;
+    engine.seek(target, function () { position = target; if (pending === target) pending = null; draw(); report('progress'); });
+  }
+  // Czas pod kursorem na pasku.
+  function timeAt(clientX) {
+    var r = osd.querySelector('.track').getBoundingClientRect();
+    var duration = engine.duration() || 0;
+    return Math.max(0, Math.min(duration - 1, (clientX - r.left) / r.width * duration));
+  }
+  function pointer(type, e) {
+    if (el.querySelector('.center')) return;
+    var onBar = !!e.target.closest('.bar');
+    var tip = osd.querySelector('.tip');
+    if (type === 'down' && onBar && ready) {
+      dragging = true;
+      clearTimeout(seekTimer);
+      pending = timeAt(e.clientX);
+      showOsd();
+    } else if (type === 'move') {
+      if (dragging) pending = timeAt(e.clientX);
+      showOsd();
+      if (ready && (onBar || dragging)) {
+        var at = timeAt(e.clientX), duration = engine.duration();
+        tip.textContent = Lib.formatTime(at);
+        tip.style.left = (duration ? at * 100 / duration : 0) + '%';
+        tip.classList.remove('hidden');
+      } else tip.classList.add('hidden');
+    } else if (type === 'up' && dragging) {
+      dragging = false;
+      pending = timeAt(e.clientX);
+      commitSeek();
+      showOsd();
+    } else if (type === 'click' && !e.target.closest('.osd, .osd-top')) {
+      setPaused(!paused);
+    }
   }
   function trackName(list, i, off) {
     return i < 0 || !list[i] ? off : (list[i].DisplayTitle || list[i].Language || String(i + 1));
@@ -211,6 +246,8 @@ Screens.player = function (el, params) {
 
   Player = {
     close: close,
+    pointer: pointer,
+    wheel: function (dir) { if (!el.querySelector('.center')) seekBy(dir * 10); },
     suspend: function () { if (engine && ready) { report('progress'); engine.suspend(); } },
     restore: function () { if (engine && ready) { engine.restore(); paused = true; label(playButton, 'play', T('Odtwarzaj')); showOsd(); } },
     // Zwraca true, gdy klawisz został obsłużony.
@@ -243,6 +280,7 @@ Screens.player = function (el, params) {
     level = wanted;
     ready = false;
     pending = null;
+    dragging = false;
     clearTimeout(seekTimer);
     clearInterval(reportTimer);
     if (engine) engine.close();

@@ -22,7 +22,7 @@ write('js/polyfills.js', [
   read(path.join(__dirname, 'dom.js')),
 ].join(';\n'));
 
-const css = postcss([autoprefixer({ overrideBrowserslist: ['Chrome 38'] })]).process(read(path.join(tv, 'css', 'style.css')), { from: undefined }).css;
+const css = postcss([autoprefixer({ overrideBrowserslist: ['Chrome 38', 'Safari 8'] })]).process(read(path.join(tv, 'css', 'style.css')), { from: undefined }).css;
 write('css/style.css', css);
 
 const index = read(path.join(tv, 'index.html'));
