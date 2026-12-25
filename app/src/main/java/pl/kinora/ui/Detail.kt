@@ -51,6 +51,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -147,10 +148,17 @@ private fun Card(api: Jellyfin, nav: Navigator, title: Title, onExpired: () -> U
         }
     }
 
-    // Co uruchomi „Oglądaj teraz” i który odcinek wyróżniamy.
-    val current = episodes?.let { list -> list.firstOrNull { it.id == title.next?.id } ?: list.firstOrNull { it.userData?.played != true } ?: list.firstOrNull() }
-    val playable = if (series) title.next ?: current else item.takeIf { it.isPlayable }
-    val quality = (if (series) current else item)?.badges().orEmpty()
+    // Co uruchomi „Oglądaj teraz” i który odcinek wyróżniamy. Stan pochodny,
+    // żeby wiersze listy zawsze widziały aktualną wartość po wczytaniu odcinków.
+    val current by remember {
+        derivedStateOf {
+            episodes?.let { list ->
+                list.firstOrNull { it.id == title.next?.id } ?: list.firstOrNull { it.userData?.played != true } ?: list.firstOrNull()
+            }
+        }
+    }
+    val playable by remember { derivedStateOf { if (series) title.next ?: current else item.takeIf { it.isPlayable } } }
+    val quality by remember { derivedStateOf { (if (series) current else item)?.badges().orEmpty() } }
 
     fun toggleFavorite() {
         val wanted = !favorite
@@ -166,12 +174,13 @@ private fun Card(api: Jellyfin, nav: Navigator, title: Title, onExpired: () -> U
             item { Facts(item, title.seasons.size, quality) }
             item {
                 Row(Modifier.fillMaxWidth().padding(16.dp, 14.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
-                    if (playable != null) {
-                        val resume = playable.resumeTicks
+                    val target = playable
+                    if (target != null) {
+                        val resume = target.resumeTicks
                         val label = if (resume > 0) stringResource(R.string.resume_from, formatTime(resume / TICKS_PER_SECOND))
                         else stringResource(R.string.watch_now)
                         Action(label, Icons.Rounded.PlayArrow, Modifier.weight(1.35f).initialFocus(), primary = true) {
-                            nav.open(Screen.Player(playable.id, false))
+                            nav.open(Screen.Player(target.id, false))
                         }
                     }
                     trailer?.let { video ->

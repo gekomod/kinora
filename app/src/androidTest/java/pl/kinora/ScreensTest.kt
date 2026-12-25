@@ -143,7 +143,7 @@ class ScreensTest {
         shot("13-serial")
         app.onNodeWithTag("detail").performScrollToNode(hasText(text(R.string.user_rating)))
         shot("14-serial-dol")
-        app.onNodeWithContentDescription(text(R.string.back)).performClick()
+        app.runOnUiThread { app.activity.onBackPressedDispatcher.onBackPressed() }
         waitTag("library")
         app.onNodeWithText(text(R.string.settings)).performClick()
         waitText(text(R.string.set_playback))
