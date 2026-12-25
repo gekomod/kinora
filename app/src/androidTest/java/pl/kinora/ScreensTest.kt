@@ -2,6 +2,8 @@ package pl.kinora
 
 import android.graphics.Bitmap
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -125,7 +127,20 @@ class ScreensTest {
         shot("11-karta-ze-zwiastunem")
         app.onNodeWithText(text(R.string.trailer)).performClick()
         waitTag("trailer")
-        Thread.sleep(8_000)
+        Thread.sleep(20_000)
         shot("12-zwiastun")
+
+        // Karta serialu.
+        app.onNodeWithContentDescription(text(R.string.back)).performClick()
+        waitTag("detail")
+        app.onNodeWithContentDescription(text(R.string.back)).performClick()
+        waitTag("library")
+        app.onAllNodesWithText("Seriale").onFirst().performClick()
+        waitText("Testowi Odkrywcy")
+        app.onAllNodesWithText("Testowi Odkrywcy").onFirst().performClick()
+        waitText("1. Niespodziewane moce")
+        shot("13-serial")
+        app.onNodeWithTag("detail").performScrollToNode(hasText(text(R.string.user_rating)))
+        shot("14-serial-dol")
     }
 }

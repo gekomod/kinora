@@ -72,4 +72,17 @@
     <string name="premiere">PREMIERA</string>
     <string name="trailer">Zwiastun</string>
     <string name="open_youtube">Otwórz w YouTube</string>
+    <string name="kind_series">SERIAL</string>
+    <string name="kind_movie">FILM</string>
+    <string name="kind_episode">ODCINEK</string>
+    <string name="season_count">Sezony: %1$d</string>
+    <string name="episode_count">Odcinki: %1$d</string>
+    <string name="season">Sezon</string>
+    <string name="user_rating">Ocena użytkowników</string>
+    <string name="picture">Obraz</string>
+    <string name="sound">Dźwięk</string>
+    <string name="mark_watched">Oznacz jako obejrzane</string>
+    <string name="mark_unwatched">Oznacz jako nieobejrzane</string>
+    <string name="about_series">O serialu</string>
+    <string name="options">Opcje</string>
 </resources>

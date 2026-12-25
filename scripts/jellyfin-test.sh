@@ -25,7 +25,21 @@ add Bajki "Śnieżna Wyprawa" 2014 6 0x4fb0a8
 add Bajki "Big Buck Bunny" 2008 6 0x5a9a4a
 sed -i 's#</movie>#<trailer>https://www.youtube.com/watch?v=aqz-KE-bpKQ</trailer></movie>#' "$PWD/testmedia/Bajki/Big Buck Bunny (2008)/movie.nfo"
 
-docker run -d --name jf -p 8096:8096 -v "$PWD/testmedia/Filmy:/media" -v "$PWD/testmedia/Bajki:/bajki" jellyfin/jellyfin:latest >/dev/null
+# Serial z jednym sezonem i trzema odcinkami.
+S="$PWD/testmedia/Seriale/Testowi Odkrywcy (2026)"
+mkdir -p "$S/Season 01"
+printf '<tvshow><title>Testowi Odkrywcy</title><year>2026</year><mpaa>PL-12</mpaa><rating>8.7</rating><genre>Komedia</genre><genre>Przygodowy</genre><plot>Grupa przyjaciół przypadkiem odkrywa niezwykłe zdolności i musi nauczyć się z nich korzystać.</plot><trailer>https://www.youtube.com/watch?v=aqz-KE-bpKQ</trailer></tvshow>' > "$S/tvshow.nfo"
+cp "$(dirname "$F")/backdrop.jpg" "$S/backdrop.jpg"
+ffmpeg -loglevel error -f lavfi -i gradients=s=600x900:c0=0x7b3fa0:c1=0x17242d -frames:v 1 "$S/poster.jpg"
+n=0
+for title in "Niespodziewane moce" "Pierwsza misja" "Rośnie zagrożenie"; do
+  n=$((n+1)); E="$S/Season 01/Testowi Odkrywcy S01E0$n"
+  ln "$F.mkv" "$E.mkv"
+  ffmpeg -loglevel error -f lavfi -i "gradients=s=640x360:c0=0x2a8c86:c1=0x17242d:seed=$n" -frames:v 1 "$E-thumb.jpg"
+  printf '<episodedetails><title>%s</title><season>1</season><episode>%s</episode><plot>Zwyczajny dzień zmienia się w chaos, gdy bohaterowie odkrywają coś, czego nie potrafią wyjaśnić.</plot></episodedetails>' "$title" "$n" > "$E.nfo"
+done
+
+docker run -d --name jf -p 8096:8096 -v "$PWD/testmedia/Filmy:/media" -v "$PWD/testmedia/Bajki:/bajki" -v "$PWD/testmedia/Seriale:/seriale" jellyfin/jellyfin:latest >/dev/null
 J=http://localhost:8096
 AUTH='Authorization: MediaBrowser Client="ci", Device="ci", DeviceId="ci", Version="1"'
 json() { curl -fsS -H "$AUTH" -H 'Content-Type: application/json' "$@"; }
@@ -38,10 +52,12 @@ TOKEN=$(json -X POST $J/Users/AuthenticateByName -d '{"Username":"test","Pw":"te
 AUTH="$AUTH, Token=\"$TOKEN\""
 json -X POST "$J/Library/VirtualFolders?name=Filmy&collectionType=movies&paths=%2Fmedia&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/media"}]}}'
 json -X POST "$J/Library/VirtualFolders?name=Bajki&collectionType=movies&paths=%2Fbajki&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/bajki"}]}}'
+json -X POST "$J/Library/VirtualFolders?name=Seriale&collectionType=tvshows&paths=%2Fseriale&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/seriale"}]}}'
 json -X POST $J/Library/Refresh
 for _ in $(seq 60); do
   n=$(json "$J/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount)
-  [ "$n" -ge 7 ] && exit 0
+  e=$(json "$J/Items?recursive=true&includeItemTypes=Episode" | jq .TotalRecordCount)
+  [ "$n" -ge 7 ] && [ "$e" -ge 3 ] && exit 0
   sleep 3
 done
 echo "Film nie pojawił się w bibliotece" >&2

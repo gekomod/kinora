@@ -138,6 +138,16 @@ class Jellyfin(
         if (favorite) call(target, JsonObject(emptyMap())) else call(target, delete = true)
     }
 
+    /** Odcinek, od którego należy kontynuować serial. */
+    suspend fun nextEpisode(seriesId: String): Item? = get<ItemList>(
+        url("Shows/NextUp", "userId" to userId, "seriesId" to seriesId, "enableResumable" to true, "limit" to 1),
+    ).items.firstOrNull()
+
+    suspend fun setPlayed(itemId: String, played: Boolean) {
+        val target = url("UserPlayedItems/$itemId", "userId" to userId)
+        if (played) call(target, JsonObject(emptyMap())) else call(target, delete = true)
+    }
+
     suspend fun similar(itemId: String): List<Item> =
         get<ItemList>(url("Items/$itemId/Similar", "userId" to userId, "limit" to 12)).items
 
@@ -196,7 +206,7 @@ class Jellyfin(
         get<ItemList>(url("Shows/$seriesId/Seasons", "userId" to userId)).items
 
     suspend fun episodes(seriesId: String, seasonId: String): List<Item> = get<ItemList>(
-        url("Shows/$seriesId/Episodes", "userId" to userId, "seasonId" to seasonId, "fields" to "Overview"),
+        url("Shows/$seriesId/Episodes", "userId" to userId, "seasonId" to seasonId, "fields" to "Overview,MediaSources"),
     ).items
 
     /** Zawsze oryginalny plik: static=true wyłącza jakiekolwiek przetwarzanie po stronie serwera. */

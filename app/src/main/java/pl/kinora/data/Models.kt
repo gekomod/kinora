@@ -38,6 +38,7 @@ data class Item(
     @SerialName("ProductionYear") val year: Int? = null,
     @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
     @SerialName("SeriesId") val seriesId: String? = null,
+    @SerialName("SeasonId") val seasonId: String? = null,
     @SerialName("SeriesName") val seriesName: String? = null,
     @SerialName("ParentIndexNumber") val season: Int? = null,
     @SerialName("IndexNumber") val episode: Int? = null,

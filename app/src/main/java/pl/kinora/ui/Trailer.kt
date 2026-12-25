@@ -55,7 +55,7 @@ fun TrailerScreen(videoId: String, onExit: () -> Unit) {
                             // Nie wychodzimy z odtwarzacza na inne strony.
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = request.isForMainFrame
                         }
-                        val html = """<html><body style="margin:0;background:#000">
+                        val html = """<html style="height:100%"><body style="margin:0;height:100%;background:#000">
                             <iframe width="100%" height="100%" frameborder="0" allow="autoplay; encrypted-media"
                             src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&playsinline=1&rel=0"></iframe>
                             </body></html>"""
