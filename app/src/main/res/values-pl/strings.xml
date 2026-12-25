@@ -124,4 +124,5 @@
     <string name="pin_remove_profile">Usuń profil</string>
     <string name="cancel">Anuluj</string>
     <string name="pin_kids_hint">Profil dziecka: załóż mu w Jellyfin osobnego użytkownika z dostępem tylko do bajek, a swój profil zabezpiecz PIN-em.</string>
+    <string name="set_saver">Wygaszacz ekranu (po 2 minutach)</string>
 </resources>

@@ -88,6 +88,7 @@ class MainWindow : Window
         Closed += (_, _) => { (layer.Content as IDisposable)?.Dispose(); Downloads.Dispose(); Settings.Save(); };
         ShowProfiles();
         _ = UpdateLoop();
+        Screensaver.Watch(this);
     }
 
     public event Action? DownloadsChanged;
@@ -345,9 +346,9 @@ class MainWindow : Window
         (old as IDisposable)?.Dispose();
     }
 
+    public object? Layer => layer.Content;
 #if DEBUG
     public string LayerName => layer.Content?.GetType().Name ?? "";
-    public object? Layer => layer.Content;
 #endif
     public void CloseLayer() { var old = layer.Content; layer.Content = null; (old as IDisposable)?.Dispose(); }
 

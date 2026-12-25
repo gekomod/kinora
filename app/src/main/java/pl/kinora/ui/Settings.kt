@@ -148,6 +148,9 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                     currentLanguage(context),
                 ) { setLanguage(context, it) }
             }
+            Box(Modifier.fillMaxWidth().clip(Card).background(Color(0x9917242D)).border(1.dp, Line, Card).padding(16.dp)) {
+                Toggle(stringResource(R.string.set_saver), Saver.enabled) { Saver.enable(context, it) }
+            }
             Section(
                 Icons.Outlined.Info, stringResource(R.string.set_about), stringResource(R.string.version, BuildConfig.VERSION_NAME),
                 open = open == "about", onClick = { flip("about") },

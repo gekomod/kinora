@@ -124,4 +124,5 @@
     <string name="pin_remove_profile">Remove profile</string>
     <string name="cancel">Cancel</string>
     <string name="pin_kids_hint">For a child: create a separate Jellyfin user with access to kids libraries only, and protect your own profile with a PIN.</string>
+    <string name="set_saver">Screensaver (after 2 minutes)</string>
 </resources>

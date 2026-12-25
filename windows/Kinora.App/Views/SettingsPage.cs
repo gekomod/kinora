@@ -62,7 +62,8 @@ class SettingsPage : Page
         var languages = new (string, string)[] { ("", S.T("langfile")), ("pl", S.T("pl")), ("en", S.T("en")) };
         Group("playcircle", S.T("playback"), Line(S.T("audiolang"), Ui.Choice(languages, Settings.Audio, v => Save(() => Settings.Audio = v))),
             Line(S.T("sublang"), Ui.Choice([.. languages, ("no", S.T("off"))], Settings.Subtitles, v => Save(() => Settings.Subtitles = v))),
-            Check(S.T("autoplay"), Settings.Autoplay, v => Settings.Autoplay = v), Check(S.T("fill"), Settings.Fill, v => Settings.Fill = v));
+            Check(S.T("autoplay"), Settings.Autoplay, v => Settings.Autoplay = v), Check(S.T("fill"), Settings.Fill, v => Settings.Fill = v),
+            Check(S.T("screensaver"), Settings.Screensaver, v => Settings.Screensaver = v));
         Group("download", S.T("downloads"), Line(S.T("downloaddir"), Ui.Pill("Ghost", "folder", S.T("change"), PickFolder, 42), Settings.DownloadDir));
         Group("globe", S.T("language"), Line(S.T("language"), Ui.Choice([("", S.T("system")), ("pl", "Polski"), ("en", "English")], Settings.Language, v => { Save(() => Settings.Language = v); Shell.Rebuild(); })));
         Group("info", S.T("about"), Line(S.T("version", App.Version), Shell.Update != null ? Ui.Pill("Primary", null, S.T("updatenow"), () => _ = Shell.InstallUpdate(), 42) : Ui.Pill("Ghost", null, S.T("checknow"), CheckNow, 42), S.T("license")),

@@ -42,6 +42,15 @@ module.exports = async function flow(page, { server, shots, mock }) {
 
   await see('input');
   await shot('serwer');
+  // LG: „Wstecz” na ekranie głównym zamyka aplikację do końca, także gdy stoimy w polu tekstowym.
+  const closes = async () => {
+    await page.evaluate(() => { window.closed_ = 0; window.close_ = window.close; window.close = () => { window.closed_++; }; window.palm_ = window.PalmSystem; window.PalmSystem = {}; });
+    await key(461);
+    const count = await page.evaluate(() => { window.close = window.close_; window.PalmSystem = window.palm_; return window.closed_; });
+    return count === 1;
+  };
+  assert.ok(await closes(), '„Wstecz” na logowaniu zamyka aplikację');
+  await page.evaluate(() => document.querySelector('.f.focus').focus());
   await page.keyboard.type(server);
   await key(OK);
   await see('input[type=password]');
@@ -57,7 +66,36 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await see('.row .card');
   assert.strictEqual(await focused(), 'hero', 'fokus zaczyna na „Oglądaj teraz”');
   await shot('start');
+  assert.ok(await closes(), '„Wstecz” na starcie zamyka aplikację');
+  await page.evaluate(() => { window.SAVER_DELAY = 1000; Saver.poke(); });
+  await page.waitForSelector('.saver', { timeout: 10000 });
+  await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 700 })));
+  assert.ok(!(await page.$('.saver')), 'ruch kursora zamyka wygaszacz');
+  await page.evaluate(() => { store.set('settings', Object.assign(settings(), { saver: false })); Saver.poke(); });
+  await page.waitForTimeout(2500);
+  assert.ok(!(await page.$('.saver')), 'wyłączony w ustawieniach');
+  await page.evaluate(() => { store.set('settings', Object.assign(settings(), { saver: true })); window.SAVER_DELAY = 600000; Saver.poke(); });
+  const mouse = (type, selector, fx = 0.5, more = {}) => page.evaluate((a) => {
+    const e = document.querySelector(a.selector);
+    const r = e.getBoundingClientRect();
+    const init = Object.assign({ bubbles: true, cancelable: true, clientX: r.left + r.width * a.fx, clientY: r.top + r.height / 2 }, a.more);
+    e.dispatchEvent(a.type === 'wheel' ? new WheelEvent(a.type, init) : new MouseEvent(a.type, init));
+  }, { type, selector, fx, more });
   if (mock) {
+  // Pilot Magic (kursor): najechanie zaznacza, kółko przewija, strzałki przesuwają rząd.
+  await mouse('mousemove', '.row .card');
+  assert.ok(await page.$('.row .card.focus'), 'najechanie kursorem zaznacza kafelek');
+  const top = () => page.evaluate(() => document.querySelector('main.scroll').scrollTop);
+  await mouse('wheel', '.row .card', 0.5, { deltaY: 120 });
+  assert.ok((await top()) > 0, 'kółko przewija stronę');
+  await mouse('wheel', '.row .card', 0.5, { deltaY: -120 });
+  assert.strictEqual(await top(), 0, 'kółko wraca na górę');
+  await page.evaluate(() => { document.querySelector('.row .card').closest('.row').style.width = '200px'; });
+  await mouse('mousemove', '.row .card', 0.4);
+  await mouse('click', '.arrow.right');
+  assert.ok(await page.evaluate(() => document.querySelector('.row .card').closest('.row').scrollLeft > 0), 'strzałka przewija rząd');
+  await page.evaluate(() => { const r = document.querySelector('.row .card').closest('.row'); r.style.width = ''; r.scrollLeft = 0; });
+  await key(UP, 6);
     // Baner sam się przesuwa, a fokus zostaje na tym samym przycisku.
     const shown = () => page.evaluate(() => document.querySelector('.hero .bg').getAttribute('src'));
     const first = await shown();
@@ -129,6 +167,20 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
   await see('.osd-top h1, .osd-top img');
   await shot('odtwarzacz');
+  // Wygaszacz: w czasie filmu nigdy, po dłuższej pauzie tak; pierwszy przycisk tylko go zamyka.
+  const saver = () => page.evaluate(() => !!document.querySelector('.saver'));
+  await page.evaluate(() => { window.SAVER_DELAY = 1500; Saver.poke(); });
+  await page.waitForTimeout(3500);
+  assert.ok(!(await saver()), 'film gra: bez wygaszacza');
+  await key(19); // pauza
+  await see('.saver');
+  await page.waitForFunction(() => document.querySelector('.saver h2') && document.querySelector('.saver h2').textContent !== '');
+  await shot('wygaszacz');
+  await key(BACK);
+  assert.ok(!(await saver()), 'przycisk zamyka wygaszacz');
+  assert.ok(await page.$('.player'), '„Wstecz” tylko zamknęło wygaszacz, film został');
+  await page.evaluate(() => { window.SAVER_DELAY = 600000; Saver.poke(); });
+  await key(415); // gramy dalej
   await key(RIGHT);
   await key(OK); // −10 s
   await key(BACK);
@@ -136,6 +188,29 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(RIGHT, 6);
   await page.waitForFunction(() => document.querySelector('video').currentTime > 50, null, { timeout: 15000 });
   await shot('przewiniete');
+  // Kursor w odtwarzaczu: klik i przeciąganie po pasku, kółko, klik w obraz.
+  const time = () => page.evaluate(() => document.querySelector('video').currentTime);
+  const near = (from, to) => page.waitForFunction((a) => { const t = document.querySelector('video').currentTime; return t > a[0] && t < a[1]; }, [from, to], { timeout: 15000 });
+  await mouse('mousemove', '.player', 0.3);
+  await see('.player .osd:not(.hidden)');
+  await mouse('mousedown', '.osd .track', 0.5);
+  await mouse('mouseup', '.osd .track', 0.5);
+  await near(298, 320);
+  await mouse('mousedown', '.osd .track', 0.5);
+  await mouse('mousemove', '.osd .track', 0.8);
+  const tip = await page.evaluate(() => document.querySelector('.osd .tip').textContent);
+  assert.ok(/^(7:59|8:0\d)$/.test(tip), 'podpowiedź czasu pod kursorem: ' + tip);
+  await mouse('mouseup', '.osd .track', 0.8);
+  await near(478, 500);
+  const before = await time();
+  await mouse('wheel', '.player', 0.5, { deltaY: -120 });
+  await mouse('wheel', '.player', 0.5, { deltaY: -120 });
+  await near(before + 18, before + 40);
+  const paused = () => page.evaluate(() => document.querySelector('video').paused);
+  await mouse('mousedown', '.player', 0.3); await mouse('mouseup', '.player', 0.3); await mouse('click', '.player', 0.3);
+  assert.ok(await paused(), 'klik w obraz pauzuje');
+  await mouse('mousedown', '.player', 0.3); await mouse('mouseup', '.player', 0.3); await mouse('click', '.player', 0.3);
+  assert.ok(!(await paused()), 'drugi klik wznawia');
   await key(BACK);
   if (await page.$('.player')) await key(BACK);
   await see('.episode');

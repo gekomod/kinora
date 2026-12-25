@@ -125,13 +125,13 @@ void release(Texture& texture) {
     texture = Texture();
 }
 
-void image(const Texture& t, float x, float y, float w, float h) {
+void image(const Texture& t, float x, float y, float w, float h, Uint8 alpha) {
     if (!t.id) return;
     float u = 0, v = 0, source = static_cast<float>(t.w) / t.h, target = w / h;
     if (source > target) u = (1 - target / source) / 2;
     else v = (1 - source / target) / 2;
     glBindTexture(GL_TEXTURE_2D, t.id);
-    Color tint{255, 255, 255, 255};
+    Color tint{255, 255, 255, alpha};
     quad(x, y, w, h, u, v, 1 - u, 1 - v, tint, tint, true);
 }
 

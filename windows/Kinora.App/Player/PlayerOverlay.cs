@@ -26,6 +26,7 @@ class PlayerOverlay : Window
     Window? owner;
     Point lastMouse;
     bool failed;
+    public bool Failed => failed;
 
     public PlayerOverlay(PlayerView player)
     {

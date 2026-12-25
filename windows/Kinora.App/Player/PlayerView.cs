@@ -157,6 +157,9 @@ class PlayerView : ContentControl, ILayer, IDisposable
         catch (Exception e) when (Session.IsNetwork(e)) { }
     }
 
+    /// <summary>Film gra albo dopiero się ładuje; na pauzie i po błędzie nie.</summary>
+    public bool Playing => !overlay.Failed && Mpv is not { Paused: true };
+
     bool stopped;
     /// <summary>Ostatnie zgłoszenie zatrzymania; zamykana aplikacja na nie czeka.</summary>
     public static Task LastStop { get; private set; } = Task.CompletedTask;

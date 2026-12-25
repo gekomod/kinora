@@ -13,3 +13,10 @@ Tryb developera wygasa: trzeba go co jakiś czas przedłużać w aplikacji Devel
     npm install
     ./package.sh 0.1.0 Kinora-LG-webOS.ipk
     node build.js && ATOM=/ścieżka/atom-shell-0.19.0/atom xvfb-run -a -s "-screen 0 1920x1080x24" node test/run.js
+
+## Pilot Magic
+
+Kursor zaznacza to, na co wskazuje; kółko przewija listy, a w odtwarzaczu film o 10 s. Po pasku filmu można klikać i przeciągać, klik w obraz pauzuje. „Wstecz” na ekranie głównym zamyka aplikację.
+
+Telewizory z 2015 r. (webOS 2.0): paczka zawiera przedrostki CSS dla ich silnika, ale nie była na takim telewizorze ani w takim silniku sprawdzona.
+

@@ -22,7 +22,7 @@ void frame(float x, float y, float w, float h, float thickness, Color color);
 void gradient(float x, float y, float w, float h, Color top, Color bottom);
 Texture upload(SDL_Surface* surface);
 void release(Texture& texture);
-void image(const Texture& texture, float x, float y, float w, float h);  // przycina do proporcji
+void image(const Texture& texture, float x, float y, float w, float h, Uint8 alpha = 255);  // przycina do proporcji
 int text(const std::string& value, float x, float y, int size, Color color, float maxWidth = 0);
 int textWidth(const std::string& value, int size);
 int wrapped(const std::string& value, float x, float y, int size, Color color, float width, int lines);

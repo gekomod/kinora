@@ -174,6 +174,7 @@ fun KinoraApp() {
                     }
                 }
             }
+            Screensaver(api)
         }
         }
     }

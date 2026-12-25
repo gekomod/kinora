@@ -13,7 +13,7 @@
   }
   // Każda zmiana ekranu zamyka odtwarzacz.
   var draw = window.render;
-  window.render = function () { if (Player) Player.close(); HeroTrailer.stop(); draw(); };
+  window.render = function () { if (Player) Player.close(); HeroTrailer.stop(); Pointer.reset(); draw(); };
   Nav.changed = HeroTrailer.update;
 
   document.addEventListener('keydown', function (e) {
@@ -21,6 +21,7 @@
     var code = e.keyCode === KEYS.LG_BACK ? KEYS.BACK : e.keyCode;
     var current = Nav.current;
     var typing = current && current.tagName === 'INPUT' && document.activeElement === current;
+    if (typing && code === KEYS.BACK && !keyboardOpen) { current.blur(); typing = false; }
 
     if (Modal.digit && code >= 48 && code <= 57) { Modal.digit(String(code - 48)); e.preventDefault(); return; }
     if (Modal.digit && code >= 96 && code <= 105) { Modal.digit(String(code - 96)); e.preventDefault(); return; }
@@ -33,6 +34,7 @@
       return;
     }
     if (typing && (code === KEYS.LEFT || code === KEYS.RIGHT || code === KEYS.BACKSPACE)) return;
+    if (Pointer.swallow(code)) { e.preventDefault(); return; }
     if (Player && !Modal.close && Player.key(code)) { e.preventDefault(); return; }
 
     var dir = code === KEYS.LEFT ? 'left' : code === KEYS.RIGHT ? 'right' : code === KEYS.UP ? 'up' : code === KEYS.DOWN ? 'down' : null;
@@ -65,6 +67,12 @@
       Player.restore();
     }
   });
+
+  // Klawiatura ekranowa LG: dopóki jest otwarta, „Wstecz” zamyka tylko ją.
+  var keyboardOpen = false;
+  document.addEventListener('keyboardStateChange', function (e) { keyboardOpen = !!(e.detail && e.detail.visibility); });
+  Saver.start();
+  Pointer.start(function () { return keyboardOpen; });
 
   if (profiles().length) reset('profiles'); else reset('login', {});
 })();
