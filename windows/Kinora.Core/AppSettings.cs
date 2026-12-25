@@ -19,6 +19,10 @@ public class AppSettings
     public bool Screensaver { get; set; } = true;
     public double Volume { get; set; } = 100;
     public string DownloadDir { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "KINORA");
+    /// <summary>Kolor aplikacji; nieznany oznacza fioletowy.</summary>
+    public string Theme { get; set; } = "violet";
+    /// <summary>Widoczne sekcje strony głównej w kolejności profilu.</summary>
+    public Dictionary<string, List<string>> Home { get; set; } = [];
     /// <summary>Kiedy profil ostatnio otworzył dzwonek.</summary>
     public Dictionary<string, DateTimeOffset> BellSeen { get; set; } = [];
 

@@ -18,6 +18,29 @@ public class AppTests
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(code, @"Icons\.Make\(""(\w+)""")) Assert.True(Icons.Has(m.Groups[1].Value), m.Value);
     }
 
+    [Fact]
+    public void Każdy_kolor_i_sekcja_mają_nazwę()
+    {
+        Assert.All(Palette.All, p => Assert.True(S.All.ContainsKey(p.Id), p.Id));
+        Assert.All(HomeLayout.All, id => Assert.True(S.All.ContainsKey(id == "hero" ? "homehero" : id == "tiles" ? "hometiles" : id), id));
+    }
+
+    [Fact]
+    public void Kolor_aplikacji_zmienia_odcień_ale_nie_jasność()
+    {
+        var violet = System.Windows.Media.Color.FromArgb(0x80, 0x8C, 0x2F, 0xF9);
+        var yellow = System.Windows.Media.Color.FromRgb(0xF5, 0xD9, 0x0A);
+        Assert.Equal(violet, Palette.Map(violet, Palette.All[0].Hue));
+        foreach (var (id, hue) in Palette.All.Skip(1))
+        {
+            var c = Palette.Map(violet, hue);
+            Assert.NotEqual(violet, c);
+            Assert.Equal(violet.A, c.A);
+            Assert.True(Math.Abs(Palette.Luminance(violet) - Palette.Luminance(c)) < .01, id);
+            Assert.Equal(yellow, Palette.Map(yellow, hue));
+        }
+    }
+
     [Theory]
     [InlineData("Bajki", "movies", "bear")]
     [InlineData("Anime", "tvshows", "torii")]

@@ -15,7 +15,8 @@ static class Ui
     public static readonly FontFamily Body = new(new Uri("pack://application:,,,/KINORA;component/"), "./Fonts/#Figtree");
     public static readonly FontFamily Title = new(new Uri("pack://application:,,,/KINORA;component/"), "./Fonts/#Montserrat");
     public static Brush Res(string key) => (Brush)Application.Current.Resources[key];
-    public static Color Hex(string c) => (Color)ColorConverter.ConvertFromString(c);
+    /// <summary>Kolor z makiety, przeliczony na wybrany kolor aplikacji.</summary>
+    public static Color Hex(string c) => Palette.Map((Color)ColorConverter.ConvertFromString(c));
     public static Brush Solid(string c) { var b = new SolidColorBrush(Hex(c)); b.Freeze(); return b; }
 
     public static TextBlock Text(string text, double size = 16, FontWeight? weight = null, Brush? brush = null) => new()
@@ -115,6 +116,13 @@ static class Ui
         var link = Button("Button", Row(12, Text(more!, 14.3), Icons.Make("right", 12, null, 2.8)), click, 32, 8, more);
         link.Padding = new(8, 0, 4, 0);
         return Between(title, link);
+    }
+
+    /// <summary>Obraz, który gaśnie w bok i w dół zamiast kończyć się krawędzią. Pary: miejsce i widoczność (0–1).</summary>
+    public static UIElement Fade(UIElement picture, (double At, double Alpha)[] across, (double At, double Alpha)[] down)
+    {
+        static Brush Mask((double At, double Alpha)[] stops, double angle) => new LinearGradientBrush(new GradientStopCollection(stops.Select(s => new GradientStop(Color.FromArgb((byte)(s.Alpha * 255), 0, 0, 0), s.At))), angle);
+        return Layers(Layers(picture).Set(g => g.OpacityMask = Mask(down, 90))).Set(g => g.OpacityMask = Mask(across, 0));
     }
 
     public static ScrollViewer Scroll(UIElement content) => new()
