@@ -83,7 +83,7 @@ abstract class Page : ContentControl
         var shade = new Border { CornerRadius = new(16), Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#00040314"), .35), new(Ui.Hex("#D8040314"), .95) }, 90) };
         var watched = item.WatchedPercent() is { } p ? ((FrameworkElement)Ui.Progress(p, 6)).Margin(16, 0, 16, 8).Set(g => g.VerticalAlignment = VerticalAlignment.Bottom) : null;
         return Ui.Button("Card", Ui.Layers(Pictures.Cover(16, 640, Api.Backdrop(item, 800), Api.Poster(item)), shade, ((FrameworkElement)caption).Margin(16, 0, 16, 18).Set(c => c.VerticalAlignment = VerticalAlignment.Bottom), watched,
-            item.IsNew(DateTimeOffset.Now) ? Ui.Badge(S.T("new"), 13.2).Margin(14, 10) : item.UserData.Played ? Seen() : null), () => OpenItem(item), double.NaN, 16, item.Label);
+            item.IsNew(DateTimeOffset.Now) ? Ui.Badge(S.T("new"), 13).Margin(9.5, 7.5) : item.UserData.Played ? Seen() : null), () => OpenItem(item), double.NaN, 16, item.Label);
     }
 
     static Border Seen() => new() { Width = 28, Height = 28, CornerRadius = new(14), Background = Ui.Res("Violet"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(12), Child = Icons.Make("check", 15, null, 3) };
@@ -109,20 +109,20 @@ abstract class Page : ContentControl
     {
         var total = item.RunTimeTicks ?? 0;
         var bar = new DockPanel { Height = 22 };
-        var time = Ui.Text($"{Format.Duration(item.UserData.PlaybackPositionTicks)} / {Format.Duration(total)}", 16).Margin(20);
+        var time = Ui.Text($"{Format.Duration(item.UserData.PlaybackPositionTicks)} / {Format.Duration(total)}", 14.6).Margin(18);
         DockPanel.SetDock(time, Dock.Right);
         bar.Children.Add(time);
-        bar.Children.Add(Ui.Progress(item.WatchedPercent() ?? 0));
+        bar.Children.Add(Ui.Progress(item.WatchedPercent() ?? 0, 10));
         var shade = new Border { CornerRadius = new(16), Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#A0040314"), 0), new(Ui.Hex("#20040314"), .6), new(Ui.Hex("#60040314"), 1) }, 0) };
         var card = Ui.Button("Card", Ui.Layers(Pictures.Cover(16, 1000, Api.Backdrop(item, 1280), Api.Poster(item)), shade,
-            Ui.Text(item.Label, 20, FontWeights.SemiBold).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(22, 37, 80), bar.Margin(22, 0, 17, 9).Set(b => b.VerticalAlignment = VerticalAlignment.Bottom)), () => OpenItem(item), double.NaN, 16, item.Label);
-        var play = Ui.Round("play", S.T("resume") + ": " + item.Label, () => PlayerView.Open(item, item.UserData.PlaybackPositionTicks), 46);
-        (play.BorderBrush, play.Content, play.HorizontalAlignment, play.VerticalAlignment, play.Margin, play.ToolTip) = (Brushes.White, ((FrameworkElement)Icons.Make("play", 20)).Margin(3), HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 9, 18, 0), S.T("resume"));
+            Ui.Text(item.Label, 19.5, FontWeights.Bold).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(20, 33, 80), bar.Margin(20, 0, 18, 9).Set(b => b.VerticalAlignment = VerticalAlignment.Bottom)), () => OpenItem(item), double.NaN, 16, item.Label);
+        var play = Ui.Round("play", S.T("resume") + ": " + item.Label, () => PlayerView.Open(item, item.UserData.PlaybackPositionTicks), 41);
+        (play.BorderBrush, play.Content, play.HorizontalAlignment, play.VerticalAlignment, play.Margin, play.ToolTip) = (Brushes.White, ((FrameworkElement)Icons.Make("play", 18)).Margin(3), HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 13, 17, 0), S.T("resume"));
         play.BorderThickness = new(2);
         return Ui.Layers(card, play);
     }
 
-    protected static FluidGrid Cards(IEnumerable<Item> items, int rows = int.MaxValue) { var g = new FluidGrid { MinItemWidth = 235, Gap = 15.5, ItemHeight = 204, MaxRows = rows }; foreach (var i in items) g.Children.Add(TitleCard(i)); return g; }
+    protected static FluidGrid Cards(IEnumerable<Item> items, int rows = int.MaxValue) { var g = new FluidGrid { MinItemWidth = 235, Gap = 15.5, ItemHeight = 179, MaxRows = rows }; foreach (var i in items) g.Children.Add(TitleCard(i)); return g; }
     public static FluidGrid Posters(IEnumerable<Item> items, int rows = int.MaxValue) { var g = new FluidGrid { MinItemWidth = 165, Gap = 16, Ratio = 1.82, MaxRows = rows }; foreach (var i in items) g.Children.Add(PosterCard(i)); return g; }
     protected static UIElement? Section(string title, IReadOnlyCollection<Item> items, Func<IEnumerable<Item>, UIElement> show) => items.Count == 0 ? null : Ui.Column(12, Ui.Header(title), show(items));
 }

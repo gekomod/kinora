@@ -104,7 +104,7 @@ static class Pictures
         var back = new Border { CornerRadius = new(size / 2), Background = new LinearGradientBrush(Ui.Hex("#5B7CFA"), Ui.Hex("#B02FFA"), 45), Child = letter };
         var picture = Cover(size / 2, (int)(size * 2), url);
         picture.Background = Brushes.Transparent;
-        return Ui.Layers(back, picture, new Border { CornerRadius = new(size / 2), BorderBrush = Ui.Solid("#D8D0FF"), BorderThickness = new(1.6) }).Set(g => { (g.Width, g.Height) = (size, size); g.VerticalAlignment = VerticalAlignment.Center; });
+        return Ui.Layers(back, picture, new Border { CornerRadius = new(size / 2), BorderBrush = Ui.Solid("#C77BFF"), BorderThickness = new(1.8), Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Ui.Hex("#A030FF"), BlurRadius = 9, ShadowDepth = 0 } }).Set(g => { (g.Width, g.Height) = (size, size); g.VerticalAlignment = VerticalAlignment.Center; });
     }
 
     /// <summary>Trzyma pamięć podręczną poniżej 400 MB.</summary>

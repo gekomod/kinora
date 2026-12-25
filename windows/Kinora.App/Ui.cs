@@ -92,7 +92,7 @@ static class Ui
 
     public static Border Badge(string text, double size = 13.5) => new()
     {
-        Background = Res("Violet"), BorderBrush = Res("PinkLine"), BorderThickness = new(1), CornerRadius = new(size), Padding = new(size * .8, size * .22, size * .8, size * .28),
+        Background = Solid("#8A36DD"), BorderBrush = Solid("#B468F2"), BorderThickness = new(1), CornerRadius = new(size), Padding = new(size * .8, size * .22, size * .8, size * .28),
         HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
         Child = new TextBlock { Text = text, FontSize = size, FontWeight = FontWeights.Bold, Foreground = Brushes.White, FontFamily = Body },
     };
@@ -109,10 +109,10 @@ static class Ui
 
     public static UIElement Header(string text, string? more = null, Action? click = null)
     {
-        var bar = new Border { Width = 5, Height = 25, CornerRadius = new(2.5), Background = Solid("#DD6DFA"), Effect = new DropShadowEffect { Color = Hex("#B02FFA"), BlurRadius = 12, ShadowDepth = 0 } };
-        var title = Row(16, bar, Text(text, 24, FontWeights.Bold));
+        var bar = new Border { Width = 5, Height = 21, CornerRadius = new(2.5), Background = Solid("#DD6DFA"), Effect = new DropShadowEffect { Color = Hex("#B02FFA"), BlurRadius = 10, ShadowDepth = 0 } };
+        var title = Row(13.5, bar, Text(text, 22, FontWeights.Bold));
         if (click == null) return title.Set(t => t.Height = 32);
-        var link = Button("Button", Row(12, Text(more!, 16), Icons.Make("right", 13, null, 3)), click, 32, 8, more);
+        var link = Button("Button", Row(12, Text(more!, 14.3), Icons.Make("right", 12, null, 2.8)), click, 32, 8, more);
         link.Padding = new(8, 0, 4, 0);
         return Between(title, link);
     }

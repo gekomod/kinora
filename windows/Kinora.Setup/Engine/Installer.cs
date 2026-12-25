@@ -41,7 +41,7 @@ namespace Kinora.Setup.Engine
     {
         public const string ListFile = "install.json";
 
-        public static void Run(InstallOptions options, Payload payload, ISystem system, IProgress<double>? progress, CancellationToken cancel)
+        public static void Run(InstallOptions options, Payload payload, ISystem system, IProgress<double>? progress, CancellationToken cancel, Action<string>? copying = null)
         {
             var dir = options.Dir;
             // Zapas na katalogi i zaokrąglenie do klastrów.
@@ -56,7 +56,7 @@ namespace Kinora.Setup.Engine
             {
                 CreateDirectories(Path.GetDirectoryName(dir)!, undo);
                 Directory.CreateDirectory(fresh);
-                payload.Extract(fresh, p => progress?.Report(p * .9), cancel);
+                payload.Extract(fresh, p => progress?.Report(p * .9), cancel, copying);
 
                 var before = FileList.Read(dir);
                 var next = new FileList { Version = options.Version, Files = payload.Files };

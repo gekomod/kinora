@@ -63,6 +63,14 @@ public sealed class SetupTests : IDisposable
         NoLeftovers();
     }
 
+    [Fact]
+    public void Widać_nazwę_kopiowanego_pliku()
+    {
+        var names = new List<string>();
+        using (var payload = V1) Installer.Run(new InstallOptions { Dir = Target, Version = "0.1.1" }, payload, system, null, default, names.Add);
+        Assert.Equal(["Uninstall.exe", "KINORA.exe", "stary.dll", "jezyki/pl.dll"], names);
+    }
+
     class Now(Action<double> report) : IProgress<double> { public void Report(double v) => report(v); }
 
     [Fact]

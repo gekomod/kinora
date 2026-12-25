@@ -31,8 +31,9 @@ class MainWindow : Window
     public Update? Update { get; private set; }
 
     readonly Grid root = new() { ClipToBounds = true };
-    readonly Grid titleBar = new() { Height = 54, VerticalAlignment = VerticalAlignment.Top };
-    readonly Grid appArea = new() { Margin = new(0, 54, 0, 0) };
+    const double Bar = 59;
+    readonly Grid titleBar = new() { Height = Bar, VerticalAlignment = VerticalAlignment.Top };
+    readonly Grid appArea = new() { Margin = new(0, Bar, 0, 0) };
     readonly ContentControl content = new() { Focusable = false }, sidebar = new() { Focusable = false }, modal = new() { Focusable = false }, layer = new() { Focusable = false }, toastHost = new() { Focusable = false, IsHitTestVisible = false };
     Grid searchHost = new(), accountHost = new();
     readonly TextBox searchBox = new();
@@ -91,14 +92,14 @@ class MainWindow : Window
 
     static UIElement Backdrop()
     {
-        // Poświata przy dolnej krawędzi, jak na makiecie.
-        var glow = new Ellipse { Height = 120, Margin = new(-60, 0, -60, -92), VerticalAlignment = VerticalAlignment.Bottom, Fill = new RadialGradientBrush(Ui.Hex("#C07A22F0"), Ui.Hex("#007A22F0")) };
-        return Ui.Layers(new Rectangle { Fill = new LinearGradientBrush(Ui.Hex("#020318"), Ui.Hex("#03021C"), 90) }, glow);
+        // Fioletowa mgiełka w lewym dolnym rogu, jak na makiecie.
+        var haze = new Rectangle { Width = 520, Height = 460, Margin = new(-60, 0, 0, -120), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Fill = new RadialGradientBrush(Ui.Hex("#50401A80"), Ui.Hex("#00401A80")) };
+        return Ui.Layers(new Rectangle { Fill = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#090C18"), 0), new(Ui.Hex("#080B18"), .15), new(Ui.Hex("#060813"), .4), new(Ui.Hex("#060813"), 1) }, 0) }, haze);
     }
 
     // ───── Ramka okna
 
-    void ApplyChrome() => WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 54, ResizeBorderThickness = new(6), GlassFrameThickness = new(0, 0, 0, 1), CornerRadius = new(0), UseAeroCaptionButtons = false });
+    void ApplyChrome() => WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = Bar, ResizeBorderThickness = new(6), GlassFrameThickness = new(0, 0, 0, 1), CornerRadius = new(0), UseAeroCaptionButtons = false });
 
     void FitState()
     {
@@ -116,44 +117,44 @@ class MainWindow : Window
         (searchHost, accountHost) = (new(), new() { VerticalAlignment = VerticalAlignment.Center });
         (searchBox.Parent as Panel)?.Children.Clear();
         titleBar.ColumnDefinitions.Clear();
-        foreach (var w in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto }) titleBar.ColumnDefinitions.Add(new() { Width = w });
-        titleBar.Children.Add(new Border { BorderBrush = Ui.Solid("#1D1B3C"), BorderThickness = new(0, 0, 0, 1), Background = Ui.Solid("#80060718") }.Set(b => Grid.SetColumnSpan(b, 3)));
+        foreach (var w in new[] { compact || Session == null ? GridLength.Auto : new GridLength(335), new GridLength(1, GridUnitType.Star), GridLength.Auto }) titleBar.ColumnDefinitions.Add(new() { Width = w });
+        titleBar.Children.Add(new Border { BorderBrush = Ui.Solid("#1B2036"), BorderThickness = new(0, 0, 0, 1), Background = Ui.Solid("#FF090C19") }.Set(b => Grid.SetColumnSpan(b, 3)));
 
-        var brand = Ui.Row(8, new LogoMark { Height = 24, VerticalAlignment = VerticalAlignment.Center }, Ui.Text("KINORA", 21, FontWeights.Bold).Set(t => t.FontFamily = Ui.Title),
-            compact ? null : new Rectangle { Width = 1, Height = 22, Fill = Ui.Solid("#3A3660") }.Margin(12), compact ? null : Ui.Text("Premium Cinema", 14.5, FontWeights.Medium, Ui.Solid("#E4E0F5")).Margin(12)).Margin(31, 0, 20);
+        var name = Ui.Column(0, Ui.Text("KINORA", 21.4, FontWeights.Bold).Set(t => (t.FontFamily, t.LineHeight, t.LineStackingStrategy) = (Ui.Title, 21, LineStackingStrategy.BlockLineHeight)), Ui.Text("Premium Cinema", 11.7, FontWeights.SemiBold).Set(t => (t.LineHeight, t.LineStackingStrategy) = (12, LineStackingStrategy.BlockLineHeight)));
+        var brand = Ui.Row(8.5, new LogoMark { Height = 30, VerticalAlignment = VerticalAlignment.Center }, name.Set(n => n.VerticalAlignment = VerticalAlignment.Center)).Margin(28, 0, 20);
+        brand.HorizontalAlignment = HorizontalAlignment.Left;
         titleBar.Children.Add(brand);
 
         if (Session != null)
         {
-            var field = Ui.Field(searchBox, S.T("search"), "search", 41, 20.5);
-            (searchBox.FontSize, field.MaxWidth) = (17, 616);
-            ((TextBlock)field.Children[1]).FontSize = 17.5;
-            ((TextBlock)field.Children[1]).Margin = new(62, 0, 14, 0);
-            ((FrameworkElement)field.Children[2]).Margin = new(19, 0, 0, 0);
-            searchBox.Padding = new(59, 0, 40, 0);
-            searchHost.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star), MaxWidth = 616 });
+            var field = Ui.Field(searchBox, S.T("search"), "search", 37, 18.5);
+            (searchBox.FontSize, field.MaxWidth) = (16.3, 625);
+            ((TextBlock)field.Children[1]).FontSize = 16.3;
+            ((TextBlock)field.Children[1]).Margin = new(53, 0, 14, 0);
+            ((FrameworkElement)field.Children[2]).Margin = new(16.5, 0, 0, 0);
+            searchBox.Padding = new(50, 0, 40, 0);
+            searchHost.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star), MaxWidth = 625 });
             searchHost.Children.Add(Live(field));
-            // Na makiecie pole zaczyna się 90 px za napisem.
-            searchHost.Margin = compact ? new(0) : new(68, 2, 60, 0);
+            searchHost.Margin = compact ? new(0) : new(0, 0, 40, 0);
             titleBar.Children.Add(searchHost);
             Grid.SetColumn(searchHost, 1);
 
-            var bell = Ui.Button("Button", Icons.Make("bell", 30, null, 1.7), OpenBell, 44, 22, S.T("news"));
+            var bell = Ui.Button("Button", Icons.Make("bell", 28, null, 1.8), OpenBell, 44, 22, S.T("news"));
             bell.Width = 44;
-            bellDot = new Border { Width = 11, Height = 11, CornerRadius = new(6), Background = Ui.Res("Bar"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, 3, 3, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
-            var avatar = Ui.Button("Button", Pictures.Avatar(Session.Api.Avatar(Session.Profile.UserId, Session.Profile.ImageTag), Session.Profile.UserName, 44), ShowProfiles, 46, 23, S.T("switch"));
-            (avatar.Width, avatar.ToolTip) = (46, S.T("switch"));
-            accountHost.Children.Add(Ui.Row(30, Live(Ui.Layers(bell, bellDot)), Live(avatar), new Rectangle { Width = 1, Height = 22, Fill = Ui.Solid("#3A3660") }.Margin(-11)));
+            bellDot = new Border { Width = 9, Height = 9, CornerRadius = new(4.5), Background = Ui.Res("Bar"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(0, 6, 5, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+            var avatar = Ui.Button("Button", Ui.Row(15, Pictures.Avatar(Session.Api.Avatar(Session.Profile.UserId, Session.Profile.ImageTag), Session.Profile.UserName, 41), Icons.Make("down", 12, null, 3)), ShowProfiles, 45, 22, S.T("switch"));
+            (avatar.Padding, avatar.ToolTip) = (new(2, 0, 7, 0), S.T("switch"));
+            accountHost.Children.Add(Ui.Row(14, Live(Ui.Layers(bell, bellDot)), Live(avatar)).Margin(0, 0, 25));
         }
 
         Button Control(string icon, string name, Action click, double size)
         {
             var b = Ui.Button("Button", Icons.Make(icon, size, null, 2), click, 40, 8, S.T(name));
-            (b.Width, b.ToolTip) = (47, S.T(name));
+            (b.Width, b.ToolTip) = (56.5, S.T(name));
             return Live(b);
         }
         maxButton = Control("max", "maximize", ToggleMax, 19);
-        var controls = Ui.Row(0, accountHost, Control("min", "minimize", () => WindowState = WindowState.Minimized, 21).Margin(9), maxButton, Control("close", "close", Close, 21)).Margin(0, 0, 14);
+        var controls = Ui.Row(0, accountHost, Control("min", "minimize", () => WindowState = WindowState.Minimized, 21), maxButton, Control("close", "close", Close, 21)).Margin(0, 0, 7);
         Grid.SetColumn(controls, 2);
         titleBar.Children.Add(controls);
         FitState();
@@ -191,81 +192,53 @@ class MainWindow : Window
         if (Session == null) { sidebar.Content = null; return; }
         var items = new StackPanel();
 
-        Button Item(string id, string icon, string text, Action go, bool sub = false, UIElement? right = null)
+        Button Item(string id, string icon, string text, Action go, bool sub = false, UIElement? right = null, bool lower = false)
         {
             var active = nav == id;
-            var label = Ui.Text(text, sub ? 16.5 : 18.5, active ? FontWeights.SemiBold : FontWeights.Medium);
-            UIElement glyph = Icons.Make(icon, sub ? 23 : 27, null, sub ? 1.6 : 1.8);
-            var row = compact ? Ui.Layers(((FrameworkElement)glyph).Align(HorizontalAlignment.Center)) : (UIElement)Ui.Between(Ui.Row(sub ? 16 : 26, glyph, label), right);
-            var b = Ui.Button(active ? "Primary" : "Button", row, go, compact && low ? 37 : sub ? 35.6 : active ? 46 : 47.2, 12, text);
+            var label = Ui.Text(text, sub ? 14.7 : 16.6, active ? FontWeights.SemiBold : FontWeights.Medium);
+            UIElement glyph = Icons.Make(icon, sub ? 23 : 25, null, sub ? 1.8 : 1.75);
+            var row = compact ? Ui.Layers(((FrameworkElement)glyph).Align(HorizontalAlignment.Center)) : (UIElement)Ui.Between(Ui.Row(sub ? 16.5 : 20.5, glyph, label), right);
+            var b = Ui.Button(active ? "Solid" : "Button", row, go, compact && low ? 37 : sub ? 35.2 : lower ? 47.5 : active ? 46 : 50, 10, text);
+            if (active && !sub && !lower) b.Margin = new(0, 2, 0, 2);
             b.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            b.Padding = compact ? new(0) : new(sub ? 55 : 25.5, 0, 12, 0);
+            b.Padding = compact ? new(0) : new(sub ? 48.5 : lower ? 23.5 : 15.5, 0, 6, 0);
             if (compact) b.ToolTip = text;
             AutomationProperties.SetAutomationId(b, "nav-" + id);
             return b;
         }
 
         items.Children.Add(Item("start", "home", S.T("start"), () => Open(new HomePage(), "start")));
-        items.Children.Add(Item("discover", "compass", S.T("discover"), () => Open(new DiscoverPage(), "discover")).Margin(0, nav == "start" ? 5 : 0));
+        items.Children.Add(Item("discover", "compass", S.T("discover"), () => Open(new DiscoverPage(), "discover")).Set(b => b.Margin = new(0, b.Margin.Top + 5, 0, b.Margin.Bottom)));
         if (compact)
-            items.Children.Add(Item("library", "film", S.T("library"), () => Open(new LibrariesPage(), "library")));
+            items.Children.Add(Item("library", "library", S.T("library"), () => Open(new LibrariesPage(), "library")));
         else
         {
-            items.Children.Add(Item("library", "film", S.T("library"), () => { libraryOpen = !libraryOpen; BuildSidebar(); }, false,
-                ((FrameworkElement)Icons.Make(libraryOpen ? "down" : "right", 15, null, 3)).Margin(0, 0, 4)).Set(b => AutomationProperties.SetHelpText(b, libraryOpen ? "−" : "+")));
+            items.Children.Add(Item("library", "library", S.T("library"), () => { libraryOpen = !libraryOpen; BuildSidebar(); }, false,
+                ((FrameworkElement)Icons.Make(libraryOpen ? "down" : "right", 13, null, 2.8)).Margin(0, 0, 6)).Set(b => AutomationProperties.SetHelpText(b, libraryOpen ? "−" : "+")));
             if (libraryOpen)
                 items.Children.Add(new Border { Height = 2 });
             if (libraryOpen)
                 foreach (var v in Session.Views) items.Children.Add(Item(v.Id, Session.IconFor(v), v.Name, () => Open(new LibraryPage(v), v.Id), true));
         }
-        items.Children.Add(new Rectangle { Height = 1.4, Fill = Ui.Solid("#3A3668"), Margin = compact ? new(10, 5, 10, 5) : new(10, 9, 10, 8) });
-        if (Session.HasLiveTv && compact) items.Children.Add(Item("livetv", "live", S.T("livetv"), () => Open(new LiveTvPage(), "livetv")));
-        items.Children.Add(Item("mylist", "star", S.T("mylist"), () => Open(new MyListPage(), "mylist")));
-        items.Children.Add(Item("downloads", "download", S.T("downloads"), () => Open(new DownloadsPage(), "downloads")));
-        items.Children.Add(Item("settings", "gear", S.T("settings"), () => Open(new SettingsPage(), "settings")));
-
-        var logo = compact && low ? new Border { Height = 10 } : compact ? (UIElement)new LogoMark { Height = 26, HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 18, 0, 16) }
-            : Ui.Column(0, new LogoMark { Height = 57, HorizontalAlignment = HorizontalAlignment.Center, Effect = new DropShadowEffect { Color = Ui.Hex("#8A2BFF"), BlurRadius = 24, ShadowDepth = 0, Opacity = .45 } }.Margin(0, 23),
-                Ui.Spaced("KINORA", 27.5, 7.6, FontWeights.SemiBold).Margin(0, 9), Ui.Spaced("PREMIUM CINEMA", 10.8, 2.9, FontWeights.SemiBold).Margin(0, 2, 0, 28));
+        items.Children.Add(new Rectangle { Height = 1.2, Fill = Ui.Solid("#2C2F48"), Margin = compact ? new(10, 5, 10, 5) : new(2, 15, 2, 9) });
+        if (Session.HasLiveTv && compact) items.Children.Add(Item("livetv", "live", S.T("livetv"), () => Open(new LiveTvPage(), "livetv"), lower: true));
+        items.Children.Add(Item("mylist", "star", S.T("mylist"), () => Open(new MyListPage(), "mylist"), lower: true));
+        items.Children.Add(Item("downloads", "download", S.T("downloads"), () => Open(new DownloadsPage(), "downloads"), lower: true));
+        items.Children.Add(Item("settings", "gear", S.T("settings"), () => Open(new SettingsPage(), "settings"), lower: true));
 
         var p = Session.Profile;
-        var picture = Pictures.Avatar(Session.Api.Avatar(p.UserId, p.ImageTag), p.UserName, compact ? 40 : 66);
-        var account = Ui.Button("Card", compact ? picture : Ui.Layers(new Border { CornerRadius = new(16), Background = new LinearGradientBrush(Ui.Hex("#241B48"), Ui.Hex("#15112F"), 90) },
-            Ui.Between(Ui.Row(12, picture, Ui.Column(6, Ui.Text(p.UserName, 17.5), Ui.Badge(S.T("premium"), 13)).Align(HorizontalAlignment.Left)).Margin(6), ((FrameworkElement)Icons.Make("right", 17, null, 2.8)).Margin(0, 0, 12))), ShowProfiles, compact ? 48 : 77, compact ? 24 : 16, S.T("switch"));
+        var picture = Pictures.Avatar(Session.Api.Avatar(p.UserId, p.ImageTag), p.UserName, compact ? 40 : 52);
+        var account = Ui.Button("Card", compact ? picture : Ui.Layers(new Border { CornerRadius = new(20), Background = Ui.Solid("#C0111228") },
+            Ui.Between(Ui.Row(20, picture, Ui.Column(4, Ui.Text(p.UserName, 16.3), Ui.Badge(S.T("premium"), 12.3)).Align(HorizontalAlignment.Left)).Margin(13), ((FrameworkElement)Icons.Make("right", 14, null, 2.8)).Margin(0, 0, 19))), ShowProfiles, compact ? 48 : 75, compact ? 24 : 20, S.T("switch"));
         if (compact) account.Width = 48;
 
-        var panel = new DockPanel { LastChildFill = true };
-        DockPanel.SetDock(logo, Dock.Top);
-        panel.Children.Add(logo);
-        account.Margin = compact ? new(0, 8, 0, 14) : new(11, 8, 11, 16);
+        var panel = new DockPanel { LastChildFill = true, Width = compact ? 72 : 238 };
+        account.Margin = compact ? new(0, 8, 0, 14) : new(20, 8, 0, 27);
         DockPanel.SetDock(account, Dock.Bottom);
         panel.Children.Add(account);
-        panel.Children.Add(Ui.Scroll(items).Set(s => s.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden).Margin(compact ? 9 : 11, 0, compact ? 9 : 11));
-
-        var glow = new LinearGradientBrush(Ui.Hex("#006A1FD0"), Ui.Hex("#706A1FD0"), 90);
-        sidebar.Content = new Border
-        {
-            Width = compact ? 72 : 254, Margin = new(12, 12, 0, 16), CornerRadius = new(18), BorderThickness = new(1.2),
-            BorderBrush = new LinearGradientBrush(Ui.Hex("#2E2A58"), Ui.Hex("#7A35C0"), 90), Background = new LinearGradientBrush(Ui.Hex("#0C0C27"), Ui.Hex("#07071E"), 90),
-            Child = Ui.Layers(compact ? null : new Wave { VerticalAlignment = VerticalAlignment.Bottom, Height = 230, IsHitTestVisible = false },
-                new Border { Height = 40, VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new(0, 0, 17, 17), Background = glow, IsHitTestVisible = false }, panel),
-        };
-    }
-
-    /// <summary>Świetlna fala nad kartą profilu.</summary>
-    class Wave : FrameworkElement
-    {
-        protected override void OnRender(DrawingContext dc)
-        {
-            double w = ActualWidth, h = ActualHeight;
-            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
-            dc.DrawRectangle(new RadialGradientBrush(Ui.Hex("#5A7A20F0"), Ui.Hex("#007A20F0")) { Center = new(.72, .42), GradientOrigin = new(.72, .36), RadiusX = .9, RadiusY = .41 }, null, new Rect(0, 0, w, h));
-            Geometry Line(double shift) => Geometry.Parse(FormattableString.Invariant($"M0,{h * .4 + shift} C{w * .3},{h * .5 + shift} {w * .5},{h * .4} {w * .68},{h * .31 - shift} S{w * .9},{h * .24 - shift} {w},{h * .26 - shift}"));
-            foreach (var (shift, alpha) in new[] { (9, 40), (4, 70), (-5, 45) }) dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)alpha, 150, 50, 255)), 1), Line(shift));
-            foreach (var (width, alpha) in new[] { (22, 18), (13, 26), (7, 50), (3.4, 120) }) dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)alpha, 165, 50, 255)), width), Line(0));
-            dc.DrawGeometry(null, new Pen(new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#7A2BE8"), 0), new(Ui.Hex("#F0A0FF"), .6), new(Ui.Hex("#C060FF"), 1) }, 0), 1.6), Line(0));
-            dc.Pop();
-        }
+        panel.Children.Add(Ui.Scroll(items).Set(s => s.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden).Margin(compact ? 9 : 26, 0, compact ? 9 : 30));
+        items.Margin = new(0, compact ? low ? 8 : 20 : 42, 0, 0);
+        sidebar.Content = panel;
     }
 
     // ───── Nawigacja
@@ -359,7 +332,7 @@ class MainWindow : Window
     /// <summary>Ekran bez menu, ale z ramką okna.</summary>
     public void Under(UIElement view)
     {
-        (view as FrameworkElement)!.Margin = new(0, fullscreen ? 0 : 54, 0, 0);
+        (view as FrameworkElement)!.Margin = new(0, fullscreen ? 0 : Bar, 0, 0);
         var old = layer.Content;
         layer.Content = view;
         // Poprzedni odtwarzacz ma własne okno i dźwięk, więc sam nie zniknie.
@@ -429,7 +402,7 @@ class MainWindow : Window
                 WindowState = before;
             }
             titleBar.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
-            if (layer.Content is FrameworkElement f) f.Margin = new(0, value ? 0 : 54, 0, 0);
+            if (layer.Content is FrameworkElement f) f.Margin = new(0, value ? 0 : Bar, 0, 0);
             FitState();
         }
     }

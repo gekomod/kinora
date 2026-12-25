@@ -18,7 +18,7 @@ namespace Kinora.Setup.Engine
         public long Size => Entries.Sum(e => e.Length);
         public List<string> Files => Entries.Select(e => e.FullName.Replace('\\', '/')).ToList();
 
-        public void Extract(string dir, Action<double> progress, CancellationToken cancel)
+        public void Extract(string dir, Action<double> progress, CancellationToken cancel, Action<string>? copying = null)
         {
             var bad = Files.FirstOrDefault(f => !FileList.IsSafe(f));
             if (bad != null) throw new InvalidDataException("Niedozwolona ścieżka w pakiecie");
@@ -27,6 +27,7 @@ namespace Kinora.Setup.Engine
             foreach (var entry in Entries)
             {
                 var file = Path.Combine(dir, entry.FullName.Replace('/', '\\'));
+                copying?.Invoke(entry.FullName.Replace((char)92, (char)47));
                 Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                 using (var from = entry.Open())
                 using (var to = new FileStream(file, FileMode.CreateNew))

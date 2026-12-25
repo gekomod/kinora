@@ -11,7 +11,7 @@ static class S
         ["downloads"] = ("Pobrane", "Downloads"), ["settings"] = ("Ustawienia", "Settings"), ["livetv"] = ("TV na żywo", "Live TV"),
         ["search"] = ("Szukaj filmów, seriali, aktorów...", "Search movies, series, actors..."), ["searchlib"] = ("Szukaj w bibliotece…", "Search this library…"),
         ["premiere"] = ("PREMIERA", "NEW RELEASE"), ["new"] = ("NOWOŚĆ", "NEW"), ["watch"] = ("Oglądaj teraz", "Watch now"), ["trailer"] = ("Zwiastun", "Trailer"),
-        ["continue"] = ("Kontynuuj oglądanie", "Continue watching"), ["latest"] = ("Ostatnio dodane", "Recently added"), ["seeall"] = ("Zobacz wszystko", "See all"), ["seeall2"] = ("Zobacz wszystkie", "See all"),
+        ["continue"] = ("Kontynuuj oglądanie", "Continue watching"), ["latest"] = ("Ostatnio dodane", "Recently added"), ["seeall"] = ("Zobacz wszystko", "See all"), ["seeall2"] = ("Zobacz wszystko", "See all"),
         ["nextup"] = ("Następne odcinki", "Next up"), ["foryou"] = ("Polecane dla Ciebie", "Recommended for you"), ["random"] = ("Może to?", "How about these?"),
         ["who"] = ("Kto ogląda?", "Who's watching?"), ["add"] = ("Dodaj", "Add"), ["manage"] = ("Zarządzaj profilami", "Manage profiles"), ["done"] = ("Gotowe", "Done"),
         ["connect"] = ("Połącz z serwerem", "Connect to server"), ["connecthint"] = ("Wpisz sam adres, bez http i https", "Just the address, no http or https"),

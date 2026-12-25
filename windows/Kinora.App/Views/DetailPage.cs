@@ -76,8 +76,8 @@ class DetailPage : Page
         column.Margin = Inset;
 
         var picture = Pictures.Cover(0, 1920, Api.Backdrop(item));
-        var fade = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#30020318"), 0), new(Ui.Hex("#FF020318"), 1) }, 90) };
-        var side = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#F0020318"), 0), new(Ui.Hex("#90020318"), .45), new(Ui.Hex("#00020318"), .8) }, 0) };
+        var fade = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#30060813"), 0), new(Ui.Hex("#FF060813"), 1) }, 90) };
+        var side = new Border { Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#F0060813"), 0), new(Ui.Hex("#90060813"), .45), new(Ui.Hex("#00060813"), .8) }, 0) };
         var back = Ui.Round("left", S.T("back"), Shell.Back, 46).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(30, 18);
         return Ui.Layers(Ui.Layers(picture, side, fade).Set(g => { g.Height = 560; g.VerticalAlignment = VerticalAlignment.Top; }), Ui.Scroll(column), back);
     }

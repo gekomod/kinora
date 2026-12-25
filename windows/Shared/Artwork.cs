@@ -5,9 +5,12 @@ using System.Windows.Media;
 
 namespace Kinora.Shared
 {
-    /// <summary>Litera K z makiety, rysowana wektorowo. Proporcje 1,68:1.</summary>
+    /// <summary>Litera K z makiety, rysowana wektorowo.</summary>
     public class LogoMark : FrameworkElement
     {
+        /// <summary>Szerokość do wysokości.</summary>
+        public const double Ratio = 1.4;
+
         static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
         static Geometry Shape(Size s, params double[] p)
@@ -34,18 +37,19 @@ namespace Kinora.Shared
         {
             // Obrys w kolorze wypełnienia zaokrągla rogi jak na makiecie.
             Pen Round(Brush b) => new Pen(b, s.Height * .035) { LineJoin = PenLineJoin.Round };
-            var left = Down("#F46AF6", "#C04BFF", "#A02EFF", "#CC49FF");
-            var right = Down("#EE66F6", "#BF4DFF", "#9A3BFF", "#C94BFF");
-            dc.DrawGeometry(left, Round(left), Shape(s, .265, .02, .465, .02, .215, .98, .015, .98));
-            dc.DrawGeometry(right, Round(right), Shape(s, .74, .02, .985, .02, .622, .51, .865, .98, .597, .98, .463, .676, .33, .75, .39, .48));
-            dc.DrawGeometry(Down("#8A3CFF", "#8433FF", "#B445FF"), null, Shape(s, .06, .82, .37, .47, .345, .56, .24, .94, .02, .97));
-            dc.DrawGeometry(Down("#8B45FF", "#7C31FF"), null, Shape(s, .4, .47, .625, .505, .463, .676, .33, .75));
+            var arm = new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#4E27A8"), .27), new GradientStop(C("#8A42E6"), .4), new GradientStop(C("#A855F0"), .58), new GradientStop(C("#D56CF6"), 1) }, 0);
+            arm.Freeze();
+            var leg = Down("#8A3DE4", "#9A45EA", "#BC52F4");
+            var bar = Down("#E07AF8", "#CF62F4", "#D05CF4");
+            dc.DrawGeometry(arm, Round(arm), Shape(s, .76, .02, .98, .02, .275, .85, .39, .435));
+            dc.DrawGeometry(leg, Round(leg), Shape(s, .638, .55, .925, .98, .685, .98, .49, .68, .56, .59));
+            dc.DrawGeometry(bar, Round(bar), Shape(s, .275, .02, .46, .02, .245, .9, .19, .98, .02, .98));
         }
 
         protected override Size MeasureOverride(Size available)
         {
-            var h = double.IsInfinity(available.Height) ? available.Width / 1.68 : available.Height;
-            return new Size(h * 1.68, h);
+            var h = double.IsInfinity(available.Height) ? available.Width / Ratio : available.Height;
+            return new Size(h * Ratio, h);
         }
 
         protected override void OnRender(DrawingContext dc) => Draw(dc, RenderSize);
@@ -127,6 +131,68 @@ namespace Kinora.Shared
         }
     }
 
+    /// <summary>Spokojna noc nad górami: panel instalatora.</summary>
+    public class Night : FrameworkElement
+    {
+        /// <summary>Fioletowa łuna z lewej, jak na ekranie powitalnym.</summary>
+        public bool Dusk { get; set; }
+        /// <summary>Wysokość szczytów (0–1).</summary>
+        public double Horizon { get; set; } = .72;
+        /// <summary>Szczyty: położenie w szerokości panelu, wysokość, odległość.</summary>
+        public double[][] Peaks { get; set; } = { new[] { .24, 2.6, 5.5 }, new[] { 1.0, 2.7, 6.0 }, new[] { .56, 1.9, 9.0 } };
+
+        static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            double w = ActualWidth, h = ActualHeight;
+            if (w <= 0 || h <= 0) return;
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
+            dc.DrawRectangle(new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(C("#05070F"), 0), new GradientStop(C("#080C1C"), Horizon * .4), new GradientStop(C("#16213F"), Horizon * .8), new GradientStop(C("#4A70B4"), Horizon + .08), new GradientStop(C("#5E86C8"), 1),
+            }, 90), null, new Rect(0, 0, w, h));
+            void Glow(string color, double x, double y, double rx, double ry)
+            {
+                var c = C(color);
+                dc.DrawEllipse(new RadialGradientBrush(new GradientStopCollection { new GradientStop(c, 0), new GradientStop(Color.FromArgb((byte)(c.A * .45), c.R, c.G, c.B), .45), new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1) }), null, new Point(x * w, y * h), rx * w, ry * h);
+            }
+            if (Dusk)
+            {
+                Glow("#F0C88AE4", -.08, Horizon + .05, .6, .2);
+                Glow("#806A3CB0", .1, Horizon, .7, .24);
+            }
+            Glow("#A08CC4F8", .8, Horizon + .06, .5, .17);
+            dc.DrawImage(Rays(), new Rect(0, 0, w, h));
+            // Horyzont obrazu gór jest w połowie jego wysokości, a szczyty nieco wyżej.
+            double wide = Math.Max(w * 1.5, h * .9), tall = wide * .8;
+            dc.DrawImage(Mountains.Render(900, 720, 4.2, Peaks.Select(p => new[] { .5 + (p[0] - .5) * w / wide, p[1], p[2] }).ToArray()), new Rect((w - wide) / 2, h * Horizon - tall * .3, wide, tall));
+            dc.DrawRectangle(new LinearGradientBrush(Color.FromArgb(0, 14, 18, 34), C("#D00E1222"), 90), null, new Rect(0, h * (Horizon + .06), w, h * (.94 - Horizon) + 1));
+            dc.Pop();
+        }
+
+        /// <summary>Ledwo widoczne pionowe smugi światła nad horyzontem.</summary>
+        ImageSource Rays()
+        {
+            const int cw = 240, ch = 200;
+            var pixels = new byte[cw * ch * 4];
+            for (var x = 0; x < cw; x++)
+            {
+                var t = x / (double)cw;
+                var strength = .1 + .1 * Math.Sin(t * 31 + 1) * Math.Sin(t * 11) + .05 * Math.Sin(t * 67);
+                for (var y = 0; y < ch; y++)
+                {
+                    var d = (Horizon + .06 - y / (double)ch) / .34;
+                    var a = d < 0 ? 0 : Math.Max(0, Math.Min(1, d * 4)) * Math.Max(0, 1 - d) * Math.Max(0, strength);
+                    var i = (y * cw + x) * 4;
+                    double r = Dusk ? 200 - 90 * t : 110, g = Dusk ? 130 + 50 * t : 180;
+                    pixels[i] = (byte)(245 * a); pixels[i + 1] = (byte)(g * a); pixels[i + 2] = (byte)(r * a); pixels[i + 3] = (byte)(255 * a);
+                }
+            }
+            return System.Windows.Media.Imaging.BitmapSource.Create(cw, ch, 96, 96, PixelFormats.Pbgra32, null, pixels, cw * 4);
+        }
+    }
+
     /// <summary>Ośnieżone góry liczone z szumu: kolumna po kolumnie, od najbliższego planu, ze światłem z prawej.</summary>
     static class Mountains
     {
@@ -170,10 +236,28 @@ namespace Kinora.Shared
             return sum;
         }
 
-        public static ImageSource Render(int w, int h, double offset)
+        /// <summary>Stożki szczytów porżnięte żlebami, a między nimi niskie wzgórza.</summary>
+        static double Massif(double x, double z, double[][] peaks, double view)
+        {
+            var sum = .28 * Height(x * 1.5 + 9, z * 1.5);
+            foreach (var p in peaks)
+            {
+                double dx = x - (p[0] - .5) * view * p[2], dz = z - p[2], d = Math.Sqrt(dx * dx + dz * dz), r = p[1] * 1.35;
+                if (d >= r) continue;
+                var angle = Math.Atan2(dz, dx) + .35 * Math.Sin(d * 2.1);
+                var gully = Math.Abs(Noise(angle * 2.4 + p[1] * 40, d * .7) * 2 - 1) * .6 + Math.Abs(Noise(angle * 5.5 + 60, d * 1.7) * 2 - 1) * .4;
+                var fall = 1 - d / r;
+                sum = Math.Max(sum, p[1] * Math.Pow(fall, 1.22) - gully * Math.Min(d * .75, .55) * fall + .16 * Height(x * 3.1, z * 3.1) * Math.Min(1, d * 2));
+            }
+            return sum;
+        }
+
+        public static ImageSource Render(int w, int h, double offset, double[][]? peaks = null)
         {
             var pixels = new byte[w * h * 4];
             double unit = h * 1.05, horizon = h * .5, view = w / unit;
+            var night = peaks != null;
+            double Height(double x, double z) => night ? Massif(x - offset, z, peaks!, view) : Mountains.Height(x, z);
             System.Threading.Tasks.Parallel.For(0, w, x =>
             {
                 var lowest = h;
@@ -183,19 +267,21 @@ namespace Kinora.Shared
                     var rise = Math.Min(1, Math.Max(0, (z - 1.4) / 6));
                     double wx = offset + dir * z, e = .012 * z;
                     var ground = Height(wx, z);
-                    var y = (int)(horizon + (1.5 - ground * (.35 + 1.45 * rise)) / z * unit);
+                    var y = (int)(horizon + (1.5 - ground * (night ? 1 : .35 + 1.45 * rise)) / z * unit);
                     if (y >= lowest) continue;
                     double dx = (Height(wx + e, z) - ground) / e, dz = (Height(wx, z + e) - ground) / e;
                     var light = Math.Max(0, (-dx * .75 - dz * .25 + .38) / Math.Sqrt(1 + dx * dx + dz * dz));
                     var snow = Math.Min(1, light * light * 1.5) * (.25 + .75 * rise);
                     var fog = Math.Min(1, Math.Max(0, (z - 6) / 12));
                     double r = 9 + 120 * snow, g = 13 + 135 * snow, b = 52 + 195 * snow;
-                    r += (62 - r) * fog; g += (58 - g) * fog; b += (165 - b) * fog;
+                    if (night) { snow = Math.Min(1, .1 + light * 1.15); r = 10 + 112 * snow; g = 16 + 132 * snow; b = 34 + 168 * snow; r += (72 - r) * fog; g += (92 - g) * fog; b += (140 - b) * fog; }
+                    else { r += (62 - r) * fog; g += (58 - g) * fog; b += (165 - b) * fog; }
                     for (var row = Math.Max(0, y); row < lowest; row++)
                     {
                         var i = (row * w + x) * 4;
                         // Dół obrazu przechodzi w granat, żeby napisy i przyciski były czytelne.
                         var fade = Math.Min(1, Math.Max(0, (row / (double)h - .5) / .45));
+                        if (night) fade = 0;
                         pixels[i] = (byte)Math.Min(255, b + (82 - b) * fade * .8);
                         pixels[i + 1] = (byte)Math.Min(255, g + (22 - g) * fade * .8);
                         pixels[i + 2] = (byte)Math.Min(255, r + (12 - r) * fade * .8);

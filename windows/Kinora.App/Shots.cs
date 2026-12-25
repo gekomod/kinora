@@ -137,9 +137,9 @@ static class Shots
             using (var dc = visual.RenderOpen())
             {
                 dc.DrawRoundedRectangle(new LinearGradientBrush(Ui.Hex("#1B1440"), Ui.Hex("#07061C"), 90), null, new Rect(0, 0, size, size), size * .22, size * .22);
-                var h = size * .46;
-                dc.PushTransform(new TranslateTransform((size - h * 1.68) / 2, (size - h) / 2));
-                LogoMark.Draw(dc, new Size(h * 1.68, h));
+                var h = size * .54;
+                dc.PushTransform(new TranslateTransform((size - h * LogoMark.Ratio) / 2, (size - h) / 2));
+                LogoMark.Draw(dc, new Size(h * LogoMark.Ratio, h));
             }
             var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(visual);

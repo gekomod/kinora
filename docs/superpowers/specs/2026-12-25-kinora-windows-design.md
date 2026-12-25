@@ -6,7 +6,7 @@ Oznaczenia: **[U]** decyzja użytkownika, **[M]** moja decyzja, do poprawienia p
 Kinora na komputer: ten sam klient Jellyfin co na Androidzie i TV, odtwarzający oryginalne pliki bez transkodowania, instalowany zwykłym instalatorem. Aplikacja i instalator mają wyglądać identycznie jak makiety **[U]**.
 
 ## Makiety (wzorzec wyglądu)
-Leżą lokalnie w `windows/makiety/` i nie trafiają do publicznego repozytorium bez zgody **[M]**:
+Leżą lokalnie w `windows/makiety/` i nie trafiają do publicznego repozytorium bez zgody **[M]**: **Od 25.12.2026 (wieczór) wzorcem są nowe pliki `1.png` (aplikacja) i `2.png` (instalator); starsze dwa zostają tylko dla historii.** Zmiany: menu bez ramki i bez dużego logo, baner na całą szerokość ze świetlną falą, kategorie bez kafelków, instalator w stonowanych barwach z ikonami kroków i ekranem „Instalowanie”.
 - `Kinora_ Fioletowe kino premium (1).png` – ekran startowy aplikacji (1672×941),
 - `Kinora_ Instalator Windows krok po kroku.png` – pięć kroków instalatora. Górna część to grafika reklamowa, nie ekran do zbudowania.
 
