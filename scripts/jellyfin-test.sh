@@ -20,11 +20,16 @@ json -X POST $J/Startup/User -d '{"Name":"test","Password":"test1234"}'
 json -X POST $J/Startup/Complete
 TOKEN=$(json -X POST $J/Users/AuthenticateByName -d '{"Username":"test","Pw":"test1234"}' | jq -r .AccessToken)
 AUTH="$AUTH, Token=\"$TOKEN\""
-json -X POST "$J/Library/VirtualFolders?name=Filmy&collectionType=movies&paths=%2Fmedia&refreshLibrary=true" -d '{}'
+json -X POST "$J/Library/VirtualFolders?name=Filmy&collectionType=movies&paths=%2Fmedia&refreshLibrary=true" -d '{"LibraryOptions":{"PathInfos":[{"Path":"/media"}]}}'
+json -X POST $J/Library/Refresh
 for _ in $(seq 60); do
   n=$(json "$J/Items?recursive=true&includeItemTypes=Movie" | jq .TotalRecordCount)
   [ "$n" -ge 1 ] && exit 0
   sleep 3
 done
 echo "Film nie pojawił się w bibliotece" >&2
+json $J/Library/VirtualFolders >&2 || true
+json "$J/Items?recursive=true" >&2 || true
+docker exec jf ls -laR /media >&2 || true
+docker logs jf 2>&1 | grep -iE "error|warn|scan|media|version" | tail -60 >&2
 exit 1
