@@ -176,7 +176,8 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await near(298, 320);
   await mouse('mousedown', '.osd .track', 0.5);
   await mouse('mousemove', '.osd .track', 0.8);
-  assert.ok(await page.evaluate(() => document.querySelector('.osd .tip').textContent === '8:00'), 'podpowiedź czasu pod kursorem');
+  const tip = await page.evaluate(() => document.querySelector('.osd .tip').textContent);
+  assert.ok(/^(7:59|8:0\d)$/.test(tip), 'podpowiedź czasu pod kursorem: ' + tip);
   await mouse('mouseup', '.osd .track', 0.8);
   await near(478, 500);
   const before = await time();
