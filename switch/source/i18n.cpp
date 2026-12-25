@@ -1,0 +1,48 @@
+#include "i18n.h"
+#include <map>
+
+namespace {
+std::string current = "en";
+const std::map<std::string, std::pair<const char*, const char*>> TEXTS = {
+    {"Serwer", {"Server", "Server"}},
+    {"Nazwa użytkownika", {"Username", "Benutzername"}},
+    {"Hasło", {"Password", "Passwort"}},
+    {"Zaloguj się", {"Sign in", "Anmelden"}},
+    {"Łączenie…", {"Connecting…", "Verbinden…"}},
+    {"Błędna nazwa użytkownika lub hasło", {"Wrong username or password", "Benutzername oder Passwort falsch"}},
+    {"Nie można połączyć z serwerem", {"Cannot connect to the server", "Keine Verbindung zum Server"}},
+    {"Kontynuuj oglądanie", {"Continue watching", "Weiterschauen"}},
+    {"Następne odcinki", {"Next up", "Nächste Folgen"}},
+    {"Biblioteki", {"Libraries", "Bibliotheken"}},
+    {"Ostatnio dodane", {"Recently added", "Neu hinzugefügt"}},
+    {"Wyloguj", {"Sign out", "Abmelden"}},
+    {"Oglądaj", {"Watch", "Ansehen"}},
+    {"Wznów od {0}", {"Resume {0}", "Fortsetzen ab {0}"}},
+    {"Od początku", {"From the beginning", "Von Anfang an"}},
+    {"Sezon {0}", {"Season {0}", "Staffel {0}"}},
+    {"Nic tu jeszcze nie ma", {"Nothing here yet", "Hier ist noch nichts"}},
+    {"Spróbuj ponownie", {"Try again", "Erneut versuchen"}},
+    {"Transkodowanie", {"Transcoding", "Transkodierung"}},
+    {"Nie można odtworzyć tego pliku", {"Cannot play this file", "Diese Datei kann nicht abgespielt werden"}},
+    {"Dźwięk: {0}", {"Audio: {0}", "Ton: {0}"}},
+    {"Napisy: {0}", {"Subtitles: {0}", "Untertitel: {0}"}},
+    {"wyłączone", {"off", "aus"}},
+    {"A wybierz   B wstecz   + wyjście", {"A select   B back   + exit", "A wählen   B zurück   + beenden"}},
+    {"A pauza   ←→ 10 s   L/R 60 s   Y dźwięk   X napisy   B wstecz",
+     {"A pause   ←→ 10 s   L/R 60 s   Y audio   X subtitles   B back", "A Pause   ←→ 10 s   L/R 60 s   Y Ton   X Untertitel   B zurück"}},
+};
+}
+
+void i18n::setLanguage(const std::string& code) { current = code == "pl" || code == "de" ? code : "en"; }
+const std::string& i18n::language() { return current; }
+
+std::string T(const char* text, const std::string& value) {
+    std::string out = text;
+    if (current != "pl") {
+        auto row = TEXTS.find(text);
+        if (row != TEXTS.end()) out = current == "de" ? row->second.second : row->second.first;
+    }
+    auto at = out.find("{0}");
+    if (at != std::string::npos) out.replace(at, 3, value);
+    return out;
+}

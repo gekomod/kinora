@@ -52,5 +52,29 @@ jobs:
           (cd webos && npm ci --no-audit --no-fund && ./package.sh "0.1.${GITHUB_RUN_NUMBER}" "$GITHUB_WORKSPACE/out/Kinora-LG-webOS.ipk")
           gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.manifest.json --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk." \
+            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro." \
             --target "$GITHUB_SHA"
+
+  switch:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kinora.nro
+        run: bash switch/build.sh "0.1.${GITHUB_RUN_NUMBER}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinora-switch
+          path: switch/build/Kinora.nro
+
+  switch-release:
+    needs: [apk, switch]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: kinora-switch }
+      - name: Dodaj do wydania
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v0.1.${GITHUB_RUN_NUMBER}" Kinora.nro --repo "$GITHUB_REPOSITORY"
