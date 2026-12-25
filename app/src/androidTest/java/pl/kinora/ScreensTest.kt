@@ -74,6 +74,8 @@ class ScreensTest {
     private fun text(id: Int) = app.activity.getString(id)
 
     @Test fun loginBrowseAndPlay() {
+        // Jednorazowa podpowiedź o pełnym ekranie przejęłaby przyciski testu.
+        instrumentation.uiAutomation.executeShellCommand("settings put secure immersive_mode_confirmations confirmed").close()
         // Baner sam się przewija, więc zegar testu nie może czekać na bezczynność w nieskończoność.
         shot("1-serwer")
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
