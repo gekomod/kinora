@@ -23,6 +23,8 @@ Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seri
 
 Konsola dekoduje film procesorem, więc oryginał idzie tylko do 1080p H.264 (8-bit) albo do 720p w innych kodekach. Większe pliki serwer przerabia na 720p H.264 (w Jellyfin musi być włączone transkodowanie).
 
+Serwer po `https://` też działa: film przechodzi przez mały pośrednik w aplikacji (słucha tylko na samej konsoli), bo biblioteka wideo na Switcha nie obsługuje https.
+
 ## Budowanie i test
 
 - `./build.sh 0.1.0` w obrazie `devkitpro/devkita64` tworzy `build/Kinora.nro` (robi to też GitHub Actions).

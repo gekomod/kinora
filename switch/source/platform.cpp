@@ -10,7 +10,11 @@ namespace platform {
 static PlFontData sharedFont;
 
 void init() {
-    socketInitializeDefault();
+    // Więcej sesji niż domyślne 3: pobieranie plakatów, odtwarzacz i pośrednik czekają na sieć jednocześnie.
+    SocketInitConfig sockets = *socketGetDefaultInitConfig();
+    sockets.num_bsd_sessions = 12;
+    socketInitialize(&sockets);
+    sslInitialize(8);
     plInitialize(PlServiceType_User);
     plGetSharedFontByType(&sharedFont, PlSharedFontType_Standard);
     setInitialize();
@@ -19,6 +23,7 @@ void init() {
 void shutdown() {
     setExit();
     plExit();
+    sslExit();
     socketExit();
 }
 std::string systemLanguage() {

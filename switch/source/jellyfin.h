@@ -48,5 +48,5 @@ public:
     std::string subtitleUrl(const Item& item, int index) const;
     std::string imageUrl(const std::string& id, const char* kind, int width) const;
     // Pobiera dowolny adres; używane też do plakatów.
-    std::string fetch(const std::string& method, const std::string& url, const std::string& body = "") const;
+    std::string fetch(const std::string& method, const std::string& url, const std::string& body = "", std::string* effective = nullptr) const;
 };

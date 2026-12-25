@@ -1,7 +1,7 @@
 #include "jellyfin.h"
 #include <curl/curl.h>
 #include <nlohmann/json.hpp>
-#include <SDL_log.h>
+#include <cstdlib>
 
 using nlohmann::json;
 
@@ -103,7 +103,7 @@ std::vector<std::string> serverCandidates(std::string input) {
     return out;
 }
 
-std::string Jellyfin::fetch(const std::string& method, const std::string& url, const std::string& body) const {
+std::string Jellyfin::fetch(const std::string& method, const std::string& url, const std::string& body, std::string* effective) const {
     CURL* curl = curl_easy_init();
     if (!curl) throw HttpError{0};
     std::string out;
@@ -121,16 +121,22 @@ std::string Jellyfin::fetch(const std::string& method, const std::string& url, c
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 20L);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+#ifndef __SWITCH__
+    if (const char* ca = getenv("KINORA_CA")) curl_easy_setopt(curl, CURLOPT_CAINFO, ca);
+#endif
     CURLcode result = curl_easy_perform(curl);
+    if (effective) {
+        char* last = nullptr;
+        curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL, &last);
+        if (last) *effective = last;
+    }
     long status = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
     curl_slist_free_all(headers);
     curl_easy_cleanup(curl);
     if (result != CURLE_OK) {
-        SDL_Log("Kinora: %s %s", curl_easy_strerror(result), url.c_str());
         throw HttpError{0};
     }
-    if (status >= 400) SDL_Log("Kinora: %s %ld %s", method.c_str(), status, url.c_str());
     if (status >= 400) throw HttpError{status};
     return out;
 }
@@ -138,16 +144,22 @@ std::string Jellyfin::fetch(const std::string& method, const std::string& url, c
 void Jellyfin::login(const std::string& address, const std::string& user, const std::string& password) {
     token.clear();
     for (const std::string& candidate : serverCandidates(address)) {
+        std::string found = candidate;
         try {
-            json info = json::parse(fetch("GET", candidate + "/System/Info/Public"), nullptr, false);
+            const std::string probe = "/System/Info/Public";
+            std::string last;
+            json info = json::parse(fetch("GET", candidate + probe, "", &last), nullptr, false);
             if (info.is_discarded() || !has(info, "Id")) continue;
+            // Serwer mógł przekierować (zwykle na https): dalej rozmawiamy z celem.
+            if (last.size() > probe.size() && last.compare(last.size() - probe.size(), probe.size(), probe) == 0)
+                found = last.substr(0, last.size() - probe.size());
         } catch (const HttpError&) {
             continue;
         }
         json body = {{"Username", user}, {"Pw", password}};
-        json answer = json::parse(fetch("POST", candidate + "/Users/AuthenticateByName", body.dump()), nullptr, false);
+        json answer = json::parse(fetch("POST", found + "/Users/AuthenticateByName", body.dump()), nullptr, false);
         if (answer.is_discarded() || !has(answer, "User")) throw HttpError{500};
-        server = candidate;
+        server = found;
         token = text(answer, "AccessToken");
         userId = text(answer["User"], "Id");
         return;

@@ -20,6 +20,7 @@
 #include "jellyfin.h"
 #include "platform.h"
 #include "player.h"
+#include "proxy.h"
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
@@ -324,6 +325,13 @@ void endSession() {
     });
 }
 
+// Adres dla odtwarzacza: https idzie przez lokalnego pośrednika.
+std::string proxied;
+std::string forPlayer(const std::string& url) {
+    if (proxied.empty() || url.rfind(api.server, 0) != 0) return url;
+    return proxied + url.substr(api.server.size());
+}
+
 std::string languages() {
     const std::string& l = i18n::language();
     return l == "pl" ? "pol,pl" : l == "de" ? "ger,deu,de" : "eng,en";
@@ -335,10 +343,10 @@ void openStream(bool server, double from) {
     playback.failed = false;
     std::vector<std::string> subtitles;
     for (const Stream& s : playback.item.streams)
-        if (s.type == "Subtitle" && s.external) subtitles.push_back(api.subtitleUrl(playback.item, s.index));
+        if (s.type == "Subtitle" && s.external) subtitles.push_back(forPlayer(api.subtitleUrl(playback.item, s.index)));
     gfx::yield();
     if (!server) {
-        if (!player.open(api.streamUrl(playback.item), from, languages(), subtitles)) playback.failed = true;
+        if (!player.open(forPlayer(api.streamUrl(playback.item)), from, languages(), subtitles)) playback.failed = true;
         return;
     }
     player.close();
@@ -350,7 +358,7 @@ void openStream(bool server, double from) {
             return [url, session, from, subtitles, item] {
                 if (!playback.active || playback.item.id != item.id) return;
                 playback.session = session;
-                if (!player.open(url, from, languages(), subtitles)) playback.failed = true;
+                if (!player.open(forPlayer(url), from, languages(), subtitles)) playback.failed = true;
             };
         } catch (const HttpError&) {
             return [] { playback.failed = true; };
@@ -364,6 +372,7 @@ void play(const Item& item, bool fromStart) {
     playback.item = item;
     playback.item.streams.clear();
     playback.last = fromStart ? 0 : item.position / 1e7;
+    proxied = api.server.rfind("https://", 0) == 0 ? proxy::start(api.server) : "";
 #ifdef __SWITCH__
     appletSetMediaPlaybackState(true);
 #endif
@@ -388,6 +397,7 @@ void stopPlayback() {
     if (!playback.active) return;
     if (playback.started) report("stop");
     player.close();
+    proxy::stop();
     endSession();
     playback.active = false;
 #ifdef __SWITCH__
@@ -660,7 +670,7 @@ void drawPlayer() {
     if (total > 0) gfx::rect(150, gfx::H - 92, 960 * std::min(1.0, at / total), 6, ACCENT);
     gfx::text(clockTime(total), 1130, gfx::H - 102, 18, WHITE);
     std::string audio = player.audioName(), subtitle = player.subtitleName();
-    std::string tracks = T("Dźwięk: {0}", audio) + "     " + T("Napisy: {0}", subtitle.empty() ? T("wyłączone") : subtitle);
+    std::string tracks = T("Dźwięk: {0}", audio.empty() ? "—" : audio) + "     " + T("Napisy: {0}", subtitle.empty() ? T("wyłączone") : subtitle);
     gfx::text(tracks, 48, gfx::H - 70, 18, MUTED, gfx::W - 96);
     gfx::text(T("A pauza   ←→ 10 s   L/R 60 s   Y dźwięk   X napisy   B wstecz"), 48, gfx::H - 36, 16, MUTED);
 }
