@@ -49,7 +49,8 @@ jobs:
             n=$(basename "$f" -debug.apk); cp "$f" "out/kinora-${n#app-}.apk"
           done
           for t in 4 5; do tizen/package.sh "0.1.${GITHUB_RUN_NUMBER}" "out/Kinora-Samsung-Tizen$t.wgt" "$t.0"; done
-          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt --latest \
+          (cd webos && npm ci --no-audit --no-fund && ./package.sh "0.1.${GITHUB_RUN_NUMBER}" "$GITHUB_WORKSPACE/out/Kinora-LG-webOS.ipk")
+          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt." \
+            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk." \
             --target "$GITHUB_SHA"

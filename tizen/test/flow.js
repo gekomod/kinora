@@ -93,6 +93,7 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(OK);
   await page.waitForSelector('.player, .detail .hero', { timeout: 30000 });
   if (await page.$('.player')) {
+    await see('.player .osd:not(.hidden)'); // wcześniej drugi „Wstecz” zamknąłby aplikację
     await key(BACK); await key(BACK);
   } else {
     await see('[data-key=play]');

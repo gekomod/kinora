@@ -1,25 +1,32 @@
-// Odtwarzacz: AVPlay na telewizorze, <video> w przeglądarce (testy).
+// Odtwarzacz: AVPlay na Samsungu, <video> na LG (i w testach w przeglądarce).
+// Starsze Chromium nie zwraca z play() obietnicy.
+function quietPlay(video) { var p = video.play(); if (p) p.catch(function () {}); }
 function createEngine(url, events) {
   var av = window.webapis && window.webapis.avplay;
   if (!av) {
-    document.getElementById('av').style.display = 'none';
+    var layer = document.getElementById('av'); // tylko w wersji dla Samsunga
+    if (layer) layer.style.display = 'none';
     var v = document.createElement('video');
     v.className = 'video';
     document.body.insertBefore(v, document.body.firstChild);
     return {
       start: function (at) {
         v.src = url;
-        v.addEventListener('loadedmetadata', function () { v.currentTime = at; v.play().catch(function () {}); events.ready(); });
+        v.addEventListener('loadedmetadata', function () { v.currentTime = at; quietPlay(v); events.ready(); });
         v.addEventListener('timeupdate', function () { events.time(v.currentTime); });
         v.addEventListener('ended', events.ended);
+        v.addEventListener('waiting', function () { events.buffering(true); });
+        v.addEventListener('playing', function () { events.buffering(false); });
         v.addEventListener('error', events.error);
       },
       duration: function () { return v.duration || 0; },
-      play: function () { v.play().catch(function () {}); },
+      play: function () { quietPlay(v); },
       pause: function () { v.pause(); },
       seek: function (t, done) { v.currentTime = t; done(); },
-      audioTracks: function () { return []; },
-      setAudio: function () {},
+      // Przełączanie ścieżek w <video> zależy od modelu telewizora.
+      canSelectAudio: function () { return !!v.audioTracks && v.audioTracks.length > 1; },
+      audioTracks: function () { return Array.prototype.map.call(v.audioTracks || [], function (x, i) { return i; }); },
+      setAudio: function (index) { for (var i = 0; v.audioTracks && i < v.audioTracks.length; i++) v.audioTracks[i].enabled = i === index; },
       suspend: function () { v.pause(); },
       restore: function () {},
       close: function () { v.removeAttribute('src'); v.load(); v.remove(); }
@@ -48,6 +55,7 @@ function createEngine(url, events) {
     play: function () { try { av.play(); } catch (e) { /* jeszcze się ładuje */ } },
     pause: function () { try { av.pause(); } catch (e) { /* jeszcze się ładuje */ } },
     seek: function (t, done) { try { av.seekTo(Math.floor(t * 1000), done, done); } catch (e) { done(); } },
+    canSelectAudio: function () { return true; },
     audioTracks: function () {
       try { return av.getTotalTrackInfo().filter(function (x) { return x.type === 'AUDIO'; }).map(function (x) { return x.index; }); } catch (e) { return []; }
     },
@@ -143,9 +151,9 @@ Screens.player = function (el, params) {
   function canTranscode() { return settings().transcode !== 'off'; }
   function chooseAudio(i) {
     audio = i;
-    var needed = level === 2 ? 2 : canTranscode() && !supported(i) ? 1 : 0;
+    var needed = level === 2 ? 2 : canTranscode() && (!supported(i) || (i > 0 && !engine.canSelectAudio())) ? 1 : 0;
     // Zmiana ścieżki w strumieniu z serwera wymaga nowego strumienia.
-    if (needed || level) { report('stop'); start(needed); } else pickAudio(i);
+    if (needed || level || !engine) { report('stop'); start(needed); } else pickAudio(i);
   }
   function pickAudio(i) {
     audio = i;
@@ -250,6 +258,11 @@ Screens.player = function (el, params) {
       engine = createEngine(to.url, {
         ready: function () {
           if (closed || mine !== run || ready) return;
+          // Wybrana ścieżka, której <video> nie potrafi włączyć: poda ją serwer.
+          if (!level && audio > 0 && !engine.canSelectAudio()) {
+            if (canTranscode()) { start(1); return; }
+            audio = 0;
+          }
           ready = true;
           spinner.style.display = 'none';
           // W strumieniu z serwera jest już tylko wybrana ścieżka.

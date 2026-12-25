@@ -6,6 +6,9 @@ var store = {
   set: function (key, value) { try { localStorage.setItem('kinora.' + key, JSON.stringify(value)); } catch (e) { /* brak miejsca */ } }
 };
 
+// Ten sam kod działa na Samsungu (Tizen) i LG (webOS).
+function tvName() { return window.PalmSystem ? 'LG TV' : 'Samsung TV'; }
+
 function deviceId(userName) {
   var id = store.get('installId');
   if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); store.set('installId', id); }
@@ -30,7 +33,7 @@ Jellyfin.prototype.url = function (path, query) {
 
 Jellyfin.prototype.request = function (method, path, query, body) {
   var headers = {
-    Authorization: 'MediaBrowser Client="Kinora", Device="Samsung TV", DeviceId="' + deviceId(this.userName) +
+    Authorization: 'MediaBrowser Client="Kinora", Device="' + tvName() + '", DeviceId="' + deviceId(this.userName) +
       '", Version="' + (window.APP_VERSION || '0.1') + '"' + (this.token ? ', Token="' + this.token + '"' : '')
   };
   if (body) headers['Content-Type'] = 'application/json';

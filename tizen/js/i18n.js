@@ -88,7 +88,7 @@ var TEXTS = {
   'Bez dźwięku, po 10 s': ['Muted, after 10 s', 'Ohne Ton, nach 10 s'],
   'Wyłączony': ['Off', 'Aus'],
   'O aplikacji': ['About', 'Über die App'],
-  'Kinora {0} dla Samsung TV': ['Kinora {0} for Samsung TV', 'Kinora {0} für Samsung TV'],
+  'Kinora {0} dla telewizora': ['Kinora {0} for TV:', 'Kinora {0} für TV:'],
   'Odtwarzaj': ['Play', 'Abspielen'],
   'Pauza': ['Pause', 'Pause'],
   'Napisy: {0}': ['Subtitles: {0}', 'Untertitel: {0}'],

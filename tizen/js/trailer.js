@@ -70,7 +70,7 @@ var HeroTrailer = {
     node.className = 'trailer';
     box.insertBefore(node, box.querySelector('.fade'));
     HeroTrailer.node = node;
-    if (trailer.file) { var p = node.play(); if (p) p.catch(function () {}); }
+    if (trailer.file) quietPlay(node);
     // Nic nie gra po 15 s: zostaje sam obrazek.
     HeroTrailer.watchdog = setTimeout(HeroTrailer.remove, 15000);
   },
