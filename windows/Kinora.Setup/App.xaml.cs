@@ -91,7 +91,7 @@ namespace Kinora.Setup
         {
             var temp = Path.GetDirectoryName(Self)!;
             if (!Path.GetFileName(temp).StartsWith("KINORA-uninstall-", StringComparison.Ordinal)) return;
-            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c ping -n 4 127.0.0.1 >nul & rd /s /q \"" + temp + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory });
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c for /l %i in (1,1,10) do if exist \"" + temp + "\" (ping -n 2 127.0.0.1 >nul & rd /s /q \"" + temp + "\")") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory });
         }
 
         /// <summary>Przez Eksplorator, żeby KINORA nie dostała uprawnień administratora.</summary>
