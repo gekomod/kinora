@@ -33,6 +33,7 @@ data class Item(
     @SerialName("Id") val id: String,
     @SerialName("Name") val name: String = "",
     @SerialName("Type") val type: String = "",
+    @SerialName("CollectionType") val collectionType: String? = null,
     @SerialName("Overview") val overview: String? = null,
     @SerialName("ProductionYear") val year: Int? = null,
     @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
@@ -49,6 +50,8 @@ data class Item(
 ) {
     val resumeTicks: Long get() = userData?.positionTicks ?: 0
     val isPlayable: Boolean get() = type == "Movie" || type == "Episode" || type == "Video"
+    val isFolder: Boolean get() = type == "BoxSet" || type == "Folder" || type == "CollectionFolder"
+    val isVideoLibrary: Boolean get() = collectionType in setOf(null, "movies", "tvshows", "boxsets", "homevideos", "mixed")
     val label: String
         get() = if (type == "Episode") "${seriesName.orEmpty()} · S${season ?: 0}:O${episode ?: 0} $name" else name
 }

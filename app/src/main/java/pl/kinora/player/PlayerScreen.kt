@@ -71,6 +71,7 @@ import pl.kinora.data.TICKS_PER_SECOND
 import pl.kinora.data.formatTime
 import pl.kinora.ui.FocusButton
 import pl.kinora.ui.Load
+import pl.kinora.ui.initialFocus
 
 /** Raporty nie mogą zostać anulowane razem z ekranem odtwarzacza. */
 private val reportScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -90,7 +91,7 @@ fun PlayerScreen(api: Jellyfin, itemId: String, fromStart: Boolean, onExit: () -
 private fun Failure(onExit: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black), Arrangement.Center, Alignment.CenterHorizontally) {
         Text(stringResource(R.string.error_play), color = Color.White)
-        FocusButton(stringResource(R.string.back), Modifier.padding(16.dp), onClick = onExit)
+        FocusButton(stringResource(R.string.back), Modifier.padding(16.dp).initialFocus(), onClick = onExit)
     }
 }
 
@@ -124,7 +125,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
             .map { api.subtitleUrl(item.id, sourceId, it) to (it.title ?: it.language ?: "sub") }
         runCatching {
             MpvPlayer(
-                context.applicationContext, api.streamUrl(item.id, sourceId), api.authorization(),
+                context.applicationContext, api.streamUrl(item.id, sourceId), api.playerAuthorization(),
                 if (fromStart) 0.0 else (item.resumeTicks / TICKS_PER_SECOND).toDouble(), external,
             )
         }.getOrNull()
@@ -187,7 +188,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     BackHandler(enabled = controls && !player.paused) { controls = false }
 
     fun handleKey(key: KeyEvent): Boolean {
-        if (key.action != KeyEvent.ACTION_DOWN) return false
+        if (failed || key.action != KeyEvent.ACTION_DOWN) return false
         activity++
         when (key.keyCode) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> player.togglePause()

@@ -59,7 +59,7 @@ class MpvPlayer(
             "tls-ca-file" to caFile(context),
             "sub-fonts-dir" to "/system/fonts",
             "sub-font" to "Roboto",
-            "http-header-fields" to "Authorization: $authorization".replace(",", "\\,"),
+            "http-header-fields" to "Authorization: $authorization",
             "demuxer-max-bytes" to "64MiB",
             "demuxer-max-back-bytes" to "32MiB",
             "network-timeout" to "30",

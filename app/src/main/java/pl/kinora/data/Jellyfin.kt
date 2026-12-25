@@ -50,6 +50,9 @@ class Jellyfin(
         return if (token == null) base else "$base, Token=\"$token\""
     }
 
+    /** Sam token, bez przecinków: mpv traktuje przecinek jako separator nagłówków. */
+    fun playerAuthorization(): String = "MediaBrowser Token=\"${token.orEmpty()}\""
+
     private suspend fun call(url: HttpUrl, body: JsonObject? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).header("Authorization", authorization())
         if (body != null) request.post(body.toString().toRequestBody("application/json".toMediaType()))
@@ -79,12 +82,21 @@ class Jellyfin(
     suspend fun latest(parentId: String): List<Item> =
         get(url("Items/Latest", "userId" to userId, "parentId" to parentId, "limit" to 20))
 
-    suspend fun library(parentId: String, start: Int): ItemList = get(
-        url(
-            "Items", "userId" to userId, "parentId" to parentId, "sortBy" to "SortName",
-            "startIndex" to start, "limit" to 100,
-        ),
-    )
+    /** W bibliotekach filmów i seriali szukamy też w podfolderach. */
+    suspend fun library(parentId: String, collectionType: String?, start: Int): ItemList {
+        val type = when (collectionType) {
+            "movies" -> "Movie"
+            "tvshows" -> "Series"
+            else -> null
+        }
+        return get(
+            url(
+                "Items", "userId" to userId, "parentId" to parentId, "sortBy" to "SortName",
+                "recursive" to type?.let { true }, "includeItemTypes" to type,
+                "startIndex" to start, "limit" to 100,
+            ),
+        )
+    }
 
     suspend fun search(term: String): List<Item> = get<ItemList>(
         url(

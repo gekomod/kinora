@@ -32,7 +32,7 @@ sealed interface Screen {
     data object Profiles : Screen
     data class Login(val server: String = "", val userName: String = "") : Screen
     data object Home : Screen
-    data class Library(val id: String, val name: String) : Screen
+    data class Library(val id: String, val name: String, val collectionType: String? = null) : Screen
     data class Detail(val id: String) : Screen
     data object Search : Screen
     data class Player(val itemId: String, val fromStart: Boolean) : Screen

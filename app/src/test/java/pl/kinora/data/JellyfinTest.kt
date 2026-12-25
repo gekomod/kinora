@@ -66,6 +66,17 @@ class JellyfinTest {
         assertTrue(body.contains("\"PositionTicks\":900000000"))
     }
 
+    @Test fun movieLibraryIsSearchedRecursively() = runTest {
+        server.enqueue(MockResponse().setBody("""{"Items":[]}"""))
+        Jellyfin(base(), device, "t", "u").library("lib", "movies", 0)
+        val path = server.takeRequest().path!!
+        assertTrue(path.contains("recursive=true") && path.contains("includeItemTypes=Movie"))
+    }
+
+    @Test fun playerHeaderHasNoCommas() {
+        assertEquals("MediaBrowser Token=\"abc\"", Jellyfin("http://h", device, "abc").playerAuthorization())
+    }
+
     @Test fun timeFormat() {
         assertEquals("1:05", formatTime(65))
         assertEquals("1:01:01", formatTime(3661))

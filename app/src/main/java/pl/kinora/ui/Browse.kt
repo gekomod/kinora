@@ -87,7 +87,7 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, onExpired: () -> Unit) {
     val latestTitle = stringResource(R.string.latest)
     Load(api, {
         coroutineScope {
-            val views = api.views().filter { it.type != "" }
+            val views = api.views().filter { it.isVideoLibrary }
             val resume = async { api.resume() }
             val next = async { api.nextUp() }
             val latest = views.map { v -> v to async { api.latest(v.id) } }
@@ -102,7 +102,7 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, onExpired: () -> Unit) {
                 LazyRow(contentPadding = PaddingValues(24.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     item { FocusButton(stringResource(R.string.search), primary = false) { nav.open(Screen.Search) } }
                     itemsIndexed(data.views) { _, v ->
-                        FocusButton(v.name, primary = false) { nav.open(Screen.Library(v.id, v.name)) }
+                        FocusButton(v.name, primary = false) { nav.open(Screen.Library(v.id, v.name, v.collectionType)) }
                     }
                     item { FocusButton(stringResource(R.string.profiles), primary = false) { nav.reset(Screen.Profiles) } }
                 }
@@ -129,7 +129,9 @@ private fun PosterGrid(api: Jellyfin, items: List<Item>, nav: Navigator, footer:
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
-            PosterCard(api, item, Modifier.initialFocus(i == 0), width = 140.dp) { nav.open(Screen.Detail(item.id)) }
+            PosterCard(api, item, Modifier.initialFocus(i == 0), width = 140.dp) {
+                nav.open(if (item.isFolder) Screen.Library(item.id, item.name) else Screen.Detail(item.id))
+            }
         }
         if (footer != null) item(span = { GridItemSpan(maxLineSpan) }) { footer() }
     }
@@ -137,7 +139,7 @@ private fun PosterGrid(api: Jellyfin, items: List<Item>, nav: Navigator, footer:
 
 @Composable
 fun LibraryScreen(api: Jellyfin, nav: Navigator, screen: Screen.Library, onExpired: () -> Unit) {
-    Load(screen.id, { api.library(screen.id, 0) }, onExpired) { first ->
+    Load(screen.id, { api.library(screen.id, screen.collectionType, 0) }, onExpired) { first ->
         var items by remember { mutableStateOf(first.items) }
         var loading by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
@@ -150,7 +152,7 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, screen: Screen.Library, onExpir
                         loading = true
                         scope.launch {
                             try {
-                                items = items + api.library(screen.id, items.size).items
+                                items = items + api.library(screen.id, screen.collectionType, items.size).items
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
