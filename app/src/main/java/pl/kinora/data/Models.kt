@@ -67,7 +67,7 @@ data class Item(
     val isFolder: Boolean get() = type == "BoxSet" || type == "Folder" || type == "CollectionFolder"
     val isVideoLibrary: Boolean get() = collectionType in setOf(null, "movies", "tvshows", "boxsets", "homevideos", "mixed")
     val label: String
-        get() = if (type == "Episode") "${seriesName.orEmpty()} · S${season ?: 0}:O${episode ?: 0} $name" else name
+        get() = if (type == "Episode") "${seriesName.orEmpty()} · S${season ?: 0}:${episodeLetter()}${episode ?: 0} $name" else name
 }
 
 @Serializable
@@ -111,6 +111,13 @@ data class QuickConnect(
 )
 
 /** "1 h 32 min" albo "48 min". */
+/** „Odcinek”, „Episode”, „Folge”. */
+fun episodeLetter(language: String = java.util.Locale.getDefault().language) = when (language) {
+    "pl" -> "O"
+    "de" -> "F"
+    else -> "E"
+}
+
 fun formatDuration(ticks: Long): String {
     val minutes = ticks / TICKS_PER_SECOND / 60
     return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"

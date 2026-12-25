@@ -100,6 +100,7 @@
     <string name="lang_default">As in the file</string>
     <string name="lang_pl">Polish</string>
     <string name="lang_en">English</string>
+    <string name="lang_de">German</string>
     <string name="lang_system">System</string>
     <string name="subs_off">Off</string>
     <string name="autoplay">Play next episode automatically</string>

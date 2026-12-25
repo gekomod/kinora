@@ -1,10 +1,7 @@
 package pl.kinora.ui
 
-import android.app.LocaleManager
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.LocaleList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -132,7 +129,7 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                 Icons.Outlined.PlayCircle, stringResource(R.string.set_playback), stringResource(R.string.set_playback_hint),
                 open = open == "playback", onClick = { flip("playback") },
             ) {
-                val languages = listOf("" to R.string.lang_default, "pl" to R.string.lang_pl, "en" to R.string.lang_en)
+                val languages = listOf("" to R.string.lang_default, "pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de)
                 Cycle(stringResource(R.string.audio_language), languages, audio) { audio = it; settings.audio = it }
                 Cycle(stringResource(R.string.subtitle_language), languages + ("no" to R.string.subs_off), subtitles) {
                     subtitles = it
@@ -141,19 +138,15 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                 Toggle(stringResource(R.string.autoplay), autoplay) { autoplay = it; settings.autoplay = it }
                 Toggle(stringResource(R.string.fill_screen), fill) { fill = it; settings.fill = it }
             }
-            // Wybór języka dla jednej aplikacji jest w Androidzie od wersji 13.
-            if (Build.VERSION.SDK_INT >= 33) {
-                val locales = context.getSystemService(LocaleManager::class.java)
-                Section(
-                    Icons.Outlined.Language, stringResource(R.string.set_language), stringResource(R.string.set_language_hint),
-                    open = open == "language", onClick = { flip("language") },
-                ) {
-                    val current = locales.applicationLocales.toLanguageTags().substringBefore('-')
-                    Cycle(
-                        stringResource(R.string.set_language),
-                        listOf("" to R.string.lang_system, "pl" to R.string.lang_pl, "en" to R.string.lang_en), current,
-                    ) { locales.applicationLocales = LocaleList.forLanguageTags(it) }
-                }
+            Section(
+                Icons.Outlined.Language, stringResource(R.string.set_language), stringResource(R.string.set_language_hint),
+                open = open == "language", onClick = { flip("language") },
+            ) {
+                Cycle(
+                    stringResource(R.string.set_language),
+                    listOf("" to R.string.lang_system, "pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de),
+                    currentLanguage(context),
+                ) { setLanguage(context, it) }
             }
             Section(
                 Icons.Outlined.Info, stringResource(R.string.set_about), stringResource(R.string.version, BuildConfig.VERSION_NAME),
