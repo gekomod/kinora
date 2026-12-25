@@ -2,11 +2,29 @@ package pl.kinora.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,26 +33,30 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import pl.kinora.R
 import pl.kinora.data.Jellyfin
 import pl.kinora.data.Profile
 import pl.kinora.data.ProfileStore
 import pl.kinora.player.PlayerScreen
 
-val Night = Color(0xFF0B1030)
-val Deep = Color(0xFF1A2456)
-val Accent = Color(0xFF4CC2FF)
-
 sealed interface Screen {
     data object Profiles : Screen
     data class Login(val server: String = "", val userName: String = "") : Screen
     data object Home : Screen
+    data object Discover : Screen
+    data object Libraries : Screen
+    data object Favorites : Screen
     data class Library(val id: String, val name: String, val collectionType: String? = null) : Screen
     data class Detail(val id: String) : Screen
-    data object Search : Screen
     data class Player(val itemId: String, val fromStart: Boolean) : Screen
 }
 
@@ -45,46 +67,57 @@ class Navigator(private val stack: MutableList<Screen>) {
     fun open(s: Screen) { stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun reset(vararg s: Screen) { stack.clear(); stack.addAll(s) }
+    fun tab(s: Screen) { if (s == Screen.Home) reset(Screen.Home) else reset(Screen.Home, s) }
 }
 
 @Composable
 fun KinoraApp() {
     val context = LocalContext.current
     val store = remember { ProfileStore(context.applicationContext) }
-    val nav = remember { Navigator(mutableStateListOf<Screen>(Screen.Profiles)) }
+    val nav = remember {
+        Navigator(mutableStateListOf(if (store.all().isEmpty()) Screen.Login() else Screen.Profiles))
+    }
     var profile by remember { mutableStateOf<Profile?>(null) }
+    // Konto z odznaczonym „zapamiętaj mnie” żyje tylko do zamknięcia aplikacji.
+    var session by remember { mutableStateOf<Profile?>(null) }
     val api: Jellyfin? = remember(profile) { profile?.let(store::client) }
     val saved = rememberSaveableStateHolder()
 
-    val enter: (Profile) -> Unit = { profile = it; nav.reset(Screen.Profiles, Screen.Home) }
+    val enter: (Profile) -> Unit = { profile = it; nav.reset(Screen.Home) }
     // Token wygasł: usuwamy profil i prosimy o hasło ponownie.
     val expired: () -> Unit = {
         profile?.let {
             store.remove(it)
-            nav.reset(Screen.Profiles, Screen.Login(it.server, it.userName))
+            nav.reset(Screen.Login(it.server, it.userName))
         }
         profile = null
+        session = null
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Night, surface = Night)) {
-        Surface(color = Night, modifier = Modifier.fillMaxSize()) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Night, surface = Panel)) {
+        Surface(color = Night, contentColor = Color.White, modifier = Modifier.fillMaxSize()) {
             BackHandler(enabled = nav.canGoBack) { nav.back() }
             val screen = nav.current
-            if (screen is Screen.Player && api != null) {
-                PlayerScreen(api, screen.itemId, screen.fromStart, onExit = nav::back)
-            } else {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Deep, Night))).safeDrawingPadding()) {
-                    saved.SaveableStateProvider("${nav.depth}:$screen") {
+            saved.SaveableStateProvider("${nav.depth}:$screen") {
+                when {
+                    screen is Screen.Profiles -> ProfilesScreen(store, session, onPick = enter, onAdd = { nav.open(Screen.Login(it)) })
+                    screen is Screen.Login -> LoginScreen(store, screen.server, screen.userName) { p, keep ->
+                        if (keep) store.save(p) else session = p
+                        // Po logowaniu wybór profilu.
+                        profile = null
+                        nav.reset(Screen.Profiles)
+                    }
+                    api == null -> Unit
+                    screen is Screen.Player -> PlayerScreen(api, screen.itemId, screen.fromStart, onExit = nav::back)
+                    screen is Screen.Detail -> DetailScreen(api, nav, screen.id, expired)
+                    else -> Shell(screen, nav) {
                         when (screen) {
-                            Screen.Profiles -> ProfilesScreen(store, onPick = enter, onAdd = { nav.open(Screen.Login(it)) })
-                            is Screen.Login -> LoginScreen(store, screen.server, screen.userName, onDone = enter)
-                            else -> if (api != null) when (screen) {
-                                Screen.Home -> HomeScreen(api, nav, expired)
-                                is Screen.Library -> LibraryScreen(api, nav, screen, expired)
-                                is Screen.Detail -> DetailScreen(api, nav, screen.id, expired)
-                                Screen.Search -> SearchScreen(api, nav, expired)
-                                else -> Unit
-                            }
+                            Screen.Home -> HomeScreen(api, nav, profile!!, expired)
+                            Screen.Discover -> DiscoverScreen(api, nav, expired)
+                            Screen.Libraries -> LibrariesScreen(api, nav, expired)
+                            Screen.Favorites -> FavoritesScreen(api, nav, expired)
+                            is Screen.Library -> LibraryScreen(api, nav, screen, expired)
+                            else -> Unit
                         }
                     }
                 }
@@ -93,3 +126,60 @@ fun KinoraApp() {
     }
 }
 
+private class Tab(val screen: Screen, val label: Int, val icon: ImageVector)
+
+private val tabs = listOf(
+    Tab(Screen.Home, R.string.start, Icons.Rounded.Home),
+    Tab(Screen.Discover, R.string.discover, Icons.Outlined.Explore),
+    Tab(Screen.Libraries, R.string.library, Icons.Outlined.VideoLibrary),
+    Tab(Screen.Profiles, R.string.profile, Icons.Outlined.Person),
+)
+
+@Composable
+private fun NavItem(tab: Tab, selected: Boolean, nav: Navigator, modifier: Modifier = Modifier) {
+    Column(
+        modifier.tvFocus().clip(Card)
+            .clickable { if (tab.screen == Screen.Profiles) nav.reset(Screen.Profiles) else nav.tab(tab.screen) }
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(tab.icon, null, tint = if (selected) AccentLight else Muted)
+        Text(stringResource(tab.label), fontSize = 11.sp, color = if (selected) Color.White else Muted, maxLines = 1)
+        Box(Modifier.padding(top = 3.dp).size(22.dp, 2.dp).background(if (selected) AccentLight else Color.Transparent))
+    }
+}
+
+/** Telefon w pionie ma menu na dole, TV i ekrany poziome po boku. */
+@Composable
+private fun Shell(screen: Screen, nav: Navigator, content: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.width(88.dp).fillMaxHeight().background(Color(0xFF0D0B28)),
+                    Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                ) {
+                    LogoMark(Modifier.padding(bottom = 16.dp).size(34.dp, 28.dp))
+                    tabs.forEach { NavItem(it, it.screen == screen, nav, Modifier.width(76.dp)) }
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFF0D0B28)).navigationBarsPadding().padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.take(2).forEach { NavItem(it, it.screen == screen, nav, Modifier.weight(1f)) }
+                    Box(
+                        Modifier.padding(6.dp).tvFocus(CircleShape).size(56.dp).clip(CircleShape).background(Panel)
+                            .clickable { nav.tab(Screen.Home) },
+                        Alignment.Center,
+                    ) { LogoMark(Modifier.size(28.dp, 24.dp)) }
+                    tabs.drop(2).forEach { NavItem(it, it.screen == screen, nav, Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}

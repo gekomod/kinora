@@ -2,6 +2,7 @@ package pl.kinora.data
 
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -25,6 +26,39 @@ fun normalizeServer(input: String): String? {
     if (text.isEmpty()) return null
     val withScheme = if ("://" in text) text else "http://$text"
     return withScheme.toHttpUrlOrNull()?.toString()?.trimEnd('/')
+}
+
+private fun isLocal(host: String): Boolean =
+    '.' !in host || host.endsWith(".local") || host.endsWith(".lan") || host.endsWith(".home") ||
+        Regex("""^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.).*""").matches(host)
+
+/** Adresy do sprawdzenia, gdy użytkownik nie podał http:// ani https://. */
+fun serverCandidates(input: String): List<String> {
+    val text = input.trim().trimEnd('/')
+    val normalized = normalizeServer(text) ?: return emptyList()
+    if ("://" in text) return listOf(normalized)
+    val host = normalized.toHttpUrlOrNull()!!.host
+    val hasPort = Regex(""":\d+$""").containsMatchIn(text.substringBefore('/'))
+    val order = if (isLocal(host)) listOf("http", "https") else listOf("https", "http")
+    val plain = order.map { "$it://$text" }
+    // W sieci lokalnej bez portu próbujemy też domyślnych portów Jellyfin.
+    val ports = if (!hasPort && isLocal(host) && '/' !in text) listOf("http://$text:8096", "https://$text:8920") else emptyList()
+    return (ports + plain).mapNotNull(::normalizeServer).distinct()
+}
+
+/** Pierwszy adres, pod którym odpowiada Jellyfin, albo null. */
+suspend fun findServer(input: String, device: Device): String? {
+    for (address in serverCandidates(input)) {
+        try {
+            Jellyfin(address, device).info()
+            return address
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Próbujemy następny.
+        }
+    }
+    return null
 }
 
 class Jellyfin(
@@ -53,9 +87,10 @@ class Jellyfin(
     /** Sam token, bez przecinków: mpv traktuje przecinek jako separator nagłówków. */
     fun playerAuthorization(): String = "MediaBrowser Token=\"${token.orEmpty()}\""
 
-    private suspend fun call(url: HttpUrl, body: JsonObject? = null): String = withContext(Dispatchers.IO) {
+    private suspend fun call(url: HttpUrl, body: JsonObject? = null, delete: Boolean = false): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).header("Authorization", authorization())
         if (body != null) request.post(body.toString().toRequestBody("application/json".toMediaType()))
+        if (delete) request.delete()
         http.newCall(request.build()).execute().use { response ->
             if (!response.isSuccessful) throw HttpError(response.code)
             response.body?.string().orEmpty()
@@ -69,6 +104,42 @@ class Jellyfin(
         val result: AuthResult = json.decodeFromString(call(url("Users/AuthenticateByName"), body))
         return Profile(server, result.user.id, result.user.name, result.accessToken, result.user.imageTag)
     }
+
+    suspend fun info(): ServerInfo = get(url("System/Info/Public"))
+
+    suspend fun quickConnectStart(): QuickConnect = json.decodeFromString(call(url("QuickConnect/Initiate"), JsonObject(emptyMap())))
+
+    /** Zwraca profil, gdy kod został zatwierdzony na innym urządzeniu. */
+    suspend fun quickConnectPoll(secret: String): Profile? {
+        if (!get<QuickConnect>(url("QuickConnect/Connect", "secret" to secret)).authenticated) return null
+        val body = buildJsonObject { put("Secret", secret) }
+        val result: AuthResult = json.decodeFromString(call(url("Users/AuthenticateWithQuickConnect"), body))
+        return Profile(server, result.user.id, result.user.name, result.accessToken, result.user.imageTag)
+    }
+
+    suspend fun suggestions(): List<Item> = get<ItemList>(
+        url("Items/Suggestions", "userId" to userId, "type" to "Movie,Series", "limit" to 20),
+    ).items
+
+    /** Pozycje na baner: losowe filmy i seriale, które mają tło. */
+    suspend fun featured(): List<Item> = get<ItemList>(
+        url(
+            "Items", "userId" to userId, "recursive" to true, "includeItemTypes" to "Movie,Series",
+            "sortBy" to "Random", "imageTypes" to "Backdrop", "fields" to "Overview,Genres", "limit" to 6,
+        ),
+    ).items
+
+    suspend fun favorites(): List<Item> = get<ItemList>(
+        url("Items", "userId" to userId, "recursive" to true, "filters" to "IsFavorite", "includeItemTypes" to "Movie,Series,Episode"),
+    ).items
+
+    suspend fun setFavorite(itemId: String, favorite: Boolean) {
+        val target = url("UserFavoriteItems/$itemId", "userId" to userId)
+        if (favorite) call(target, JsonObject(emptyMap())) else call(target, delete = true)
+    }
+
+    suspend fun similar(itemId: String): List<Item> =
+        get<ItemList>(url("Items/$itemId/Similar", "userId" to userId, "limit" to 12)).items
 
     suspend fun publicUsers(): List<User> = get(url("Users/Public"))
 

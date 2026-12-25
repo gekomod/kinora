@@ -108,6 +108,8 @@ class MpvPlayer(
         position = target
         command(arrayOf("seek", target.toString(), "absolute"))
     }
+    /** true: obraz wypełnia ekran (z przycięciem), false: cały kadr. */
+    fun fill(on: Boolean) = run { setPropertyString("panscan", if (on) "1.0" else "0.0") }
     fun seekBy(seconds: Int) = seekTo(position + seconds)
     fun select(type: String, id: Int?) = run {
         setPropertyString(if (type == "audio") "aid" else "sid", id?.toString() ?: "no")

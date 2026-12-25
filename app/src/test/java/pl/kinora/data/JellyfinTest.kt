@@ -77,6 +77,23 @@ class JellyfinTest {
         assertEquals("MediaBrowser Token=\"abc\"", Jellyfin("http://h", device, "abc").playerAuthorization())
     }
 
+    @Test fun addressWithoutSchemeIsProbed() {
+        assertEquals("https://filmy.example.pl", serverCandidates("filmy.example.pl").first())
+        assertEquals(listOf("http://192.168.1.5:8096", "https://192.168.1.5:8096"), serverCandidates("192.168.1.5:8096"))
+        assertEquals("http://192.168.1.5:8096", serverCandidates("192.168.1.5").first())
+        assertEquals(listOf("https://x.pl"), serverCandidates("https://x.pl/"))
+        assertTrue(serverCandidates("  ").isEmpty())
+    }
+
+    @Test fun badgesComeFromStreams() {
+        val item = Item(id = "i", mediaSources = listOf(MediaSource("m", listOf(
+            MediaStream(type = "Video", width = 3840, range = "HDR10"),
+            MediaStream(type = "Audio", title = "TrueHD Atmos 7.1"),
+        ))))
+        assertEquals(listOf("4K UHD", "HDR10", "Dolby Atmos"), item.badges())
+        assertEquals("1 h 32 min", formatDuration(5520 * TICKS_PER_SECOND))
+    }
+
     @Test fun timeFormat() {
         assertEquals("1:05", formatTime(65))
         assertEquals("1:01:01", formatTime(3661))

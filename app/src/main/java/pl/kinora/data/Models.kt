@@ -46,6 +46,11 @@ data class Item(
     @SerialName("ParentLogoItemId") val parentLogoItemId: String? = null,
     @SerialName("ParentBackdropItemId") val parentBackdropItemId: String? = null,
     @SerialName("UserData") val userData: UserData? = null,
+    @SerialName("Genres") val genres: List<String> = emptyList(),
+    @SerialName("CommunityRating") val rating: Double? = null,
+    @SerialName("OfficialRating") val officialRating: String? = null,
+    @SerialName("ProductionLocations") val locations: List<String> = emptyList(),
+    @SerialName("People") val people: List<Person> = emptyList(),
     @SerialName("MediaSources") val mediaSources: List<MediaSource> = emptyList(),
 ) {
     val resumeTicks: Long get() = userData?.positionTicks ?: 0
@@ -57,7 +62,7 @@ data class Item(
 }
 
 @Serializable
-data class UserData(@SerialName("PlaybackPositionTicks") val positionTicks: Long = 0, @SerialName("Played") val played: Boolean = false)
+data class UserData(@SerialName("PlaybackPositionTicks") val positionTicks: Long = 0, @SerialName("Played") val played: Boolean = false, @SerialName("IsFavorite") val favorite: Boolean = false)
 
 @Serializable
 data class MediaSource(@SerialName("Id") val id: String, @SerialName("MediaStreams") val streams: List<MediaStream> = emptyList())
@@ -71,7 +76,45 @@ data class MediaStream(
     @SerialName("Codec") val codec: String? = null,
     @SerialName("Language") val language: String? = null,
     @SerialName("DisplayTitle") val title: String? = null,
+    @SerialName("Width") val width: Int? = null,
+    @SerialName("VideoRangeType") val range: String? = null,
 )
+
+@Serializable
+data class Person(
+    @SerialName("Id") val id: String = "",
+    @SerialName("Name") val name: String = "",
+    @SerialName("Role") val role: String? = null,
+    @SerialName("PrimaryImageTag") val imageTag: String? = null,
+)
+
+@Serializable
+data class ServerInfo(@SerialName("Id") val id: String, @SerialName("Version") val version: String = "")
+
+@Serializable
+data class QuickConnect(
+    @SerialName("Secret") val secret: String = "",
+    @SerialName("Code") val code: String = "",
+    @SerialName("Authenticated") val authenticated: Boolean = false,
+)
+
+/** "1 h 32 min" albo "48 min". */
+fun formatDuration(ticks: Long): String {
+    val minutes = ticks / TICKS_PER_SECOND / 60
+    return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
+}
+
+/** Plakietki jakości liczone z prawdziwych strumieni pliku. */
+fun Item.badges(): List<String> {
+    val streams = mediaSources.firstOrNull()?.streams.orEmpty()
+    val video = streams.firstOrNull { it.type == "Video" }
+    val width = video?.width ?: 0
+    return listOfNotNull(
+        when { width >= 3200 -> "4K UHD"; width >= 1800 -> "Full HD"; width >= 1200 -> "HD"; else -> null },
+        video?.range?.takeIf { it != "SDR" && it != "Unknown" }?.let { if (it.startsWith("DOVI")) "Dolby Vision" else it.replace("Plus", "+") },
+        "Dolby Atmos".takeIf { streams.any { s -> s.type == "Audio" && s.title?.contains("Atmos", true) == true } },
+    )
+}
 
 const val TICKS_PER_SECOND = 10_000_000L
 

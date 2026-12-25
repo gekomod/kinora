@@ -1,6 +1,33 @@
 package pl.kinora.player
 
 import android.app.Activity
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import pl.kinora.ui.AccentLight
+import pl.kinora.ui.RoundButton
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
@@ -26,7 +53,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -140,6 +166,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     var controls by remember { mutableStateOf(true) }
     var activity by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<String?>(null) }
+    var locked by remember { mutableStateOf(false) }
     val exit by rememberUpdatedState(onExit)
 
     fun report(kind: Jellyfin.Report) {
@@ -186,9 +213,10 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
         if (menu == null) runCatching { if (controls) playButton.requestFocus() else root.requestFocus() }
     }
     BackHandler(enabled = controls && !player.paused) { controls = false }
+    BackHandler(enabled = locked) { controls = true }
 
     fun handleKey(key: KeyEvent): Boolean {
-        if (failed || key.action != KeyEvent.ACTION_DOWN) return false
+        if (failed || locked || key.action != KeyEvent.ACTION_DOWN) return false
         activity++
         when (key.keyCode) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> player.togglePause()
@@ -213,17 +241,24 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }.focusRequester(root).focusable()) {
         AndroidView({ SurfaceView(it).apply { holder.addCallback(player) } }, Modifier.fillMaxSize())
         Box(
-            Modifier.fillMaxSize()
-                .pointerInput(Unit) {
+            Modifier.fillMaxSize().testTag("video")
+                .pointerInput(locked) {
                     detectTapGestures(
                         onTap = { controls = !controls },
-                        onDoubleTap = { player.seekBy(if (it.x < size.width / 2) -10 else 10) },
+                        onDoubleTap = { if (!locked) player.seekBy(if (it.x < size.width / 2) -10 else 10) },
                     )
                 }
-                .pointerInput(Unit) { gestures(context as Activity, player) },
+                .pointerInput(locked) { if (!locked) gestures(context as Activity, player) },
         )
         if (player.buffering) CircularProgressIndicator(Modifier.align(Alignment.Center))
-        if (controls) Controls(api, item, player, playButton, onMenu = { menu = it }, onExit = onExit, onUse = { activity++ })
+        if (controls && !locked) {
+            Controls(api, item, player, playButton, onMenu = { menu = it }, onLock = { locked = true }, onExit = onExit, onUse = { activity++ })
+        }
+        if (controls && locked) {
+            RoundButton(Icons.Outlined.LockOpen, stringResource(R.string.lock), Modifier.align(Alignment.BottomStart).padding(24.dp).initialFocus(), size = 56.dp) {
+                locked = false
+            }
+        }
         if (failed) Failure(onExit)
     }
 
@@ -268,6 +303,60 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.gestures
     }
 }
 
+/** Własny pasek: dotknięcie lub przeciągnięcie przewija, pilot skacze o 10 s. */
+@Composable
+private fun SeekBar(player: MpvPlayer, onUse: () -> Unit) {
+    var scrub by remember { mutableFloatStateOf(-1f) }
+    var focused by remember { mutableStateOf(false) }
+    val duration = player.duration.toFloat().coerceAtLeast(1f)
+    val fraction = if (scrub >= 0) scrub else (player.position.toFloat() / duration).coerceIn(0f, 1f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(formatTime((fraction * player.duration).toLong()), color = Color.White, fontSize = 13.sp)
+        Canvas(
+            Modifier.weight(1f).height(36.dp).padding(horizontal = 14.dp).testTag("seek")
+                .onFocusChanged { focused = it.isFocused }
+                .onKeyEvent {
+                    if (it.nativeKeyEvent.action != KeyEvent.ACTION_DOWN) return@onKeyEvent false
+                    val step = when (it.nativeKeyEvent.keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT -> -10
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> 10
+                        else -> return@onKeyEvent false
+                    }
+                    player.seekBy(step)
+                    onUse()
+                    true
+                }
+                .focusable()
+                .pointerInput(player) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        down.consume()
+                        scrub = (down.position.x / size.width).coerceIn(0f, 1f)
+                        var cancelled = false
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            if (change == null) { cancelled = true; break }
+                            if (!change.pressed) break
+                            change.consume()
+                            scrub = (change.position.x / size.width).coerceIn(0f, 1f)
+                            onUse()
+                        }
+                        if (!cancelled) player.seekTo(scrub * player.duration)
+                        scrub = -1f
+                        onUse()
+                    }
+                },
+        ) {
+            val y = center.y
+            val x = size.width * fraction
+            drawLine(Color(0x66FFFFFF), Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round)
+            drawLine(AccentLight, Offset(0f, y), Offset(x, y), 4.dp.toPx(), StrokeCap.Round)
+            drawCircle(Color.White, (if (focused || scrub >= 0) 11 else 7).dp.toPx(), Offset(x, y))
+        }
+        Text(formatTime(player.duration.toLong()), color = Color.White, fontSize = 13.sp)
+    }
+}
+
 @Composable
 private fun Controls(
     api: Jellyfin,
@@ -275,39 +364,62 @@ private fun Controls(
     player: MpvPlayer,
     playButton: FocusRequester,
     onMenu: (String) -> Unit,
+    onLock: () -> Unit,
     onExit: () -> Unit,
     onUse: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(Color(0x66000000)).padding(32.dp)) {
-        Column(Modifier.align(Alignment.TopStart)) {
-            val logo = api.logo(item)
-            if (logo != null) {
-                AsyncImage(logo, item.name, Modifier.height(80.dp).widthIn(max = 280.dp), alignment = Alignment.TopStart)
-            } else {
-                Text(item.seriesName ?: item.name, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+    val activity = LocalContext.current as Activity
+    val audio = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    var fill by remember { mutableStateOf(false) }
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(0f to Color(0xCC000000), .3f to Color.Transparent, .65f to Color.Transparent, 1f to Color(0xEE000000)))
+            .padding(24.dp, 16.dp),
+    ) {
+        Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onClick = onExit)
+            Column(Modifier.padding(start = 14.dp)) {
+                val logo = api.logo(item)
+                if (logo != null) AsyncImage(logo, item.name, Modifier.height(56.dp).widthIn(max = 240.dp), alignment = Alignment.CenterStart)
+                else Text(item.seriesName ?: item.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (item.type == "Episode") Text(item.label, color = Color.White, fontSize = 13.sp)
             }
-            if (item.type == "Episode") Text(item.label, color = Color.White)
+        }
+        Row(Modifier.align(Alignment.Center), Arrangement.spacedBy(40.dp), Alignment.CenterVertically) {
+            RoundButton(Icons.Rounded.Replay10, "-10 s", size = 56.dp) { player.seekBy(-10); onUse() }
+            RoundButton(
+                if (player.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, "Play",
+                Modifier.focusRequester(playButton).testTag("playpause"), size = 76.dp,
+            ) { player.togglePause(); onUse() }
+            RoundButton(Icons.Rounded.Forward10, "+10 s", size = 56.dp) { player.seekBy(10); onUse() }
         }
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            var scrub by remember { mutableFloatStateOf(-1f) }
-            val duration = player.duration.toFloat().coerceAtLeast(1f)
-            Slider(
-                value = if (scrub >= 0) scrub else player.position.toFloat().coerceIn(0f, duration),
-                onValueChange = { scrub = it; onUse() },
-                onValueChangeFinished = { if (scrub >= 0) player.seekTo(scrub.toDouble()); scrub = -1f },
-                valueRange = 0f..duration,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FocusButton("−10", primary = false) { player.seekBy(-10) }
-                FocusButton(if (player.paused) "▶" else "❚❚", Modifier.focusRequester(playButton)) { player.togglePause() }
-                FocusButton("+30", primary = false) { player.seekBy(30) }
-                Text(
-                    "${formatTime(player.position.toLong())} / ${formatTime(player.duration.toLong())}",
-                    Modifier.weight(1f), color = Color.White,
-                )
-                FocusButton(stringResource(R.string.audio), primary = false) { onMenu("audio") }
-                FocusButton(stringResource(R.string.subtitles), primary = false) { onMenu("sub") }
-                FocusButton("✕", primary = false, onClick = onExit)
+            SeekBar(player, onUse)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                RoundButton(Icons.Outlined.Lock, stringResource(R.string.lock), onClick = onLock)
+                RoundButton(Icons.Outlined.LightMode, stringResource(R.string.brightness)) {
+                    onUse()
+                    val window = activity.window
+                    window.attributes = window.attributes.apply {
+                        screenBrightness = when {
+                            screenBrightness < 0 -> 1f
+                            screenBrightness > 0.75f -> 0.25f
+                            else -> screenBrightness + 0.25f
+                        }
+                    }
+                }
+                RoundButton(Icons.Outlined.Tune, stringResource(R.string.audio)) { onMenu("audio") }
+                RoundButton(Icons.Outlined.Subtitles, stringResource(R.string.subtitles)) { onMenu("sub") }
+                RoundButton(Icons.Outlined.AspectRatio, stringResource(R.string.aspect)) {
+                    fill = !fill
+                    player.fill(fill)
+                    onUse()
+                }
+                Spacer(Modifier.weight(1f))
+                RoundButton(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.volume)) {
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+                    onUse()
+                }
             }
         }
     }
