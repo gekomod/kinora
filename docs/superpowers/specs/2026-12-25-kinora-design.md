@@ -32,8 +32,8 @@ Własny klient Jellyfin na Androida: odtwarza oryginalne pliki bez transkodowani
 2. **Fork Findroida:** szybszy start, ale cudzy kod i układ.
 
 ## Technika (moje decyzje)
-- Kotlin, Jetpack Compose (na TV: Compose for TV).
-- Oficjalne Jellyfin Kotlin SDK, libmpv dla Androida.
+- Kotlin, Jetpack Compose (TV: własna obsługa fokusu).
+- Własny, mały klient API Jellyfin (OkHttp), libmpv 1.1.0 dla Androida.
 - Licencja GPL-3.0 (bezpieczny wybór przy mpv/FFmpeg).
 - GitHub Actions buduje i testuje APK; gotowy plik do pobrania z GitHuba.
 - Repozytorium jest publiczne: żadnych haseł, adresów serwerów ani kluczy w kodzie.

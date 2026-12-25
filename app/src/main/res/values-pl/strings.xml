@@ -1,0 +1,30 @@
+<resources>
+    <string name="who_watches">Kto ogląda?</string>
+    <string name="add_profile">Dodaj profil</string>
+    <string name="remove_profile">Usuń profil</string>
+    <string name="manage">Zarządzaj profilami</string>
+    <string name="done">Gotowe</string>
+    <string name="server">Adres serwera</string>
+    <string name="username">Nazwa użytkownika</string>
+    <string name="password">Hasło</string>
+    <string name="sign_in">Zaloguj</string>
+    <string name="resume">Oglądaj dalej</string>
+    <string name="next_up">Następne odcinki</string>
+    <string name="latest">Ostatnio dodane: %1$s</string>
+    <string name="libraries">Biblioteki</string>
+    <string name="search">Szukaj</string>
+    <string name="profiles">Profile</string>
+    <string name="play">Odtwórz</string>
+    <string name="resume_from">Wznów od %1$s</string>
+    <string name="from_start">Od początku</string>
+    <string name="more">Pokaż więcej</string>
+    <string name="empty">Nic tu jeszcze nie ma</string>
+    <string name="retry">Spróbuj ponownie</string>
+    <string name="back">Wstecz</string>
+    <string name="audio">Dźwięk</string>
+    <string name="subtitles">Napisy</string>
+    <string name="off">Wyłączone</string>
+    <string name="error_auth">Błędna nazwa użytkownika lub hasło</string>
+    <string name="error_network">Nie można połączyć z serwerem</string>
+    <string name="error_play">Nie można odtworzyć tego pliku na tym urządzeniu</string>
+</resources>

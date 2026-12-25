@@ -1,0 +1,30 @@
+<resources>
+    <string name="who_watches">Who\'s watching?</string>
+    <string name="add_profile">Add profile</string>
+    <string name="remove_profile">Remove profile</string>
+    <string name="manage">Manage profiles</string>
+    <string name="done">Done</string>
+    <string name="server">Server address</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="resume">Continue watching</string>
+    <string name="next_up">Next up</string>
+    <string name="latest">Latest: %1$s</string>
+    <string name="libraries">Libraries</string>
+    <string name="search">Search</string>
+    <string name="profiles">Profiles</string>
+    <string name="play">Play</string>
+    <string name="resume_from">Resume from %1$s</string>
+    <string name="from_start">From the beginning</string>
+    <string name="more">Show more</string>
+    <string name="empty">Nothing here yet</string>
+    <string name="retry">Try again</string>
+    <string name="back">Back</string>
+    <string name="audio">Audio</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="off">Off</string>
+    <string name="error_auth">Wrong username or password</string>
+    <string name="error_network">Cannot connect to the server</string>
+    <string name="error_play">This file cannot be played on this device</string>
+</resources>

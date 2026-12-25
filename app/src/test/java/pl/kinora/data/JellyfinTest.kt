@@ -1,0 +1,74 @@
+package pl.kinora.data
+
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class JellyfinTest {
+    private val server = MockWebServer()
+    private val device = Device("Telefon Żółć \"x\"", "id1", "0.1")
+
+    @Before fun start() = server.start()
+    @After fun stop() = server.shutdown()
+
+    private fun base() = server.url("/jellyfin").toString()
+
+    @Test fun serverAddressIsNormalized() {
+        assertEquals("http://dom.local:8096", normalizeServer(" dom.local:8096/ "))
+        assertEquals("https://x.pl/jellyfin", normalizeServer("https://x.pl/jellyfin/"))
+        assertNull(normalizeServer("   "))
+        assertNull(normalizeServer("ftp://x"))
+    }
+
+    @Test fun loginKeepsSubpathAndSendsAsciiHeader() = runTest {
+        server.enqueue(MockResponse().setBody("""{"AccessToken":"t","User":{"Id":"u","Name":"Ala","Extra":1}}"""))
+        val profile = Jellyfin(base(), device).login("Ala", "haslo")
+        val request = server.takeRequest()
+        assertEquals("/jellyfin/Users/AuthenticateByName", request.path)
+        assertTrue(request.getHeader("Authorization")!!.contains("Device=\"Telefon  x\""))
+        assertEquals("t", profile.token)
+        assertEquals("u", profile.userId)
+    }
+
+    @Test fun expiredTokenSurfacesAs401() = runTest {
+        server.enqueue(MockResponse().setResponseCode(401))
+        val error = runCatching { Jellyfin(base(), device, "old", "u").views() }.exceptionOrNull()
+        assertEquals(401, (error as HttpError).code)
+    }
+
+    @Test fun streamIsAlwaysStaticAndHasNoToken() {
+        val url = Jellyfin("http://h", device, "secret", "u").streamUrl("i", "m")
+        assertEquals("http://h/Videos/i/stream?static=true&mediaSourceId=m", url)
+    }
+
+    @Test fun missingArtworkGivesNull() {
+        val api = Jellyfin("http://h", device)
+        val bare = Item(id = "i")
+        assertNull(api.logo(bare))
+        assertNull(api.backdrop(bare))
+        assertNull(api.poster(bare))
+        assertTrue(api.logo(Item(id = "e", parentLogoItemId = "s"))!!.startsWith("http://h/Items/s/Images/Logo"))
+    }
+
+    @Test fun progressReportSaysDirectPlay() = runTest {
+        server.enqueue(MockResponse().setResponseCode(204))
+        Jellyfin(base(), device, "t", "u").report(Jellyfin.Report.STOP, "i", "m", 90 * TICKS_PER_SECOND, false)
+        val request = server.takeRequest()
+        assertEquals("/jellyfin/Sessions/Playing/Stopped", request.path)
+        val body = request.body.readUtf8()
+        assertTrue(body.contains("\"PlayMethod\":\"DirectPlay\""))
+        assertTrue(body.contains("\"PositionTicks\":900000000"))
+    }
+
+    @Test fun timeFormat() {
+        assertEquals("1:05", formatTime(65))
+        assertEquals("1:01:01", formatTime(3661))
+        assertEquals("0:00", formatTime(-3))
+    }
+}
