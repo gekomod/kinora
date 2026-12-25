@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- .NET Framework 4.8 jest w każdym Windows 10 (od 1903) i 11, więc instalator niczego nie wymaga. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Kinora-Windows-Setup</AssemblyName>
+    <RootNamespace>Kinora.Setup</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>../Shared/kinora.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Instalator KINORA</AssemblyTitle>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Windows.Forms" />
+    <Compile Include="../Shared/Artwork.cs" Link="Shared/Artwork.cs" />
+    <Page Include="../Shared/Theme.xaml" Link="Shared/Theme.xaml" />
+    <Resource Include="../Kinora.App/Fonts/Figtree-*.ttf" Link="Fonts/%(Filename)%(Extension)" />
+    <Resource Include="../Kinora.App/Fonts/Montserrat-*Bold.ttf" Link="Fonts/%(Filename)%(Extension)" />
+    <Resource Include="../Shared/kinora.ico" Link="kinora.ico" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="license.txt" />
+    <!-- Bez pakietu ten sam program jest dezinstalatorem. -->
+    <EmbeddedResource Include="$(Payload)" LogicalName="payload.zip" Condition="'$(Payload)' != ''" />
+  </ItemGroup>
+</Project>

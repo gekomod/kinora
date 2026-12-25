@@ -5,3 +5,10 @@ local.properties
 *.jks
 *.keystore
 .idea/
+
+# Makiety zostają lokalnie
+windows/makiety/
+windows/libmpv/
+windows/out/
+bin/
+obj/

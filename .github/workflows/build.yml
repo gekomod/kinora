@@ -39,20 +39,42 @@ jobs:
         with:
           name: kinora-apk
           path: app/build/outputs/apk/debug/*.apk
+
+  windows:
+    uses: ./.github/workflows/windows.yml
+
+  release:
+    needs: [apk, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: built }
       - name: Wydanie
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          for f in app/build/outputs/apk/debug/*.apk; do
+          for f in $(find built/kinora-apk -name '*.apk'); do
             n=$(basename "$f" -debug.apk); cp "$f" "out/kinora-${n#app-}.apk"
           done
           for t in 4 5; do tizen/package.sh "0.1.${GITHUB_RUN_NUMBER}" "out/Kinora-Samsung-Tizen$t.wgt" "$t.0"; done
           (cd webos && npm ci --no-audit --no-fund && ./package.sh "0.1.${GITHUB_RUN_NUMBER}" "$GITHUB_WORKSPACE/out/Kinora-LG-webOS.ipk")
-          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.manifest.json --latest \
+          cp built/kinora-windows/* out/
+          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.exe out/*.json --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro." \
+            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro." \
+            --target "$GITHUB_SHA"
+      - name: Kopia libmpv
+        # Źródło kasuje stare kompilacje, a bez tego pliku nie powstanie instalator dla Windows.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=$(ls built/libmpv/*.7z); d=$(basename "$f" | grep -oE '[0-9]{8}' | head -1)
+          gh release view "libmpv-$d" >/dev/null 2>&1 || gh release create "libmpv-$d" "$f" --prerelease --latest=false \
+            --title "libmpv $d (do budowania)" \
+            --notes "Niezmieniona kopia z https://github.com/shinchiro/mpv-winbuild-cmake, używana przy budowaniu Kinory dla Windows. Nie instaluj." \
             --target "$GITHUB_SHA"
 
   switch:
@@ -68,7 +90,7 @@ jobs:
           path: switch/build/Kinora.nro
 
   switch-release:
-    needs: [apk, switch]
+    needs: [release, switch]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
