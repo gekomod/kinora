@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Kinora: zwiastun</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}#p{width:100%;height:100%}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+// Ramka dla aplikacji Kinora na Samsung TV: odtwarza jeden film z YouTube i zgłasza, co się dzieje.
+var id = (location.hash.match(/v=([A-Za-z0-9_-]{11})(&|$)/) || [])[1];
+var muted = /[#&]muted=1/.test(location.hash);
+function say(what) { if (window.parent !== window) window.parent.postMessage('kinora:' + what, '*'); }
+function onYouTubeIframeAPIReady() {
+  new YT.Player('p', {
+    videoId: id,
+    host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, cc_lang_pref: 'pl', hl: 'pl' },
+    events: {
+      onReady: function (e) { if (muted) e.target.mute(); e.target.playVideo(); },
+      onStateChange: function (e) {
+        if (e.data === YT.PlayerState.PLAYING) say('playing');
+        if (e.data === YT.PlayerState.ENDED) say('ended');
+      },
+      onError: function () { say('error'); }
+    }
+  });
+}
+if (id) {
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+}
+</script>
+</body>
+</html>

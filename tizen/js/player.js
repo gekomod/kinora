@@ -65,8 +65,8 @@ var Player = null;
 Screens.player = function (el, params) {
   var api = App.api;
   el.className = 'screen player';
-  el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd hidden"><h2></h2><div class="bar"><span class="now"></span><div class="track"><s></s></div><span class="total"></span></div><div class="actions"></div></div>';
-  var osd = el.querySelector('.osd'), subs = el.querySelector('.subs'), spinner = el.querySelector('.spinner');
+  el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd-top hidden"></div><div class="osd hidden"><h2></h2><div class="bar"><span class="now"></span><div class="track"><s></s></div><span class="total"></span></div><div class="actions"></div></div>';
+  var osd = el.querySelector('.osd'), top = el.querySelector('.osd-top'), subs = el.querySelector('.subs'), spinner = el.querySelector('.spinner');
   var engine = null, item = null, sourceId = null, position = 0, paused = false, ready = false, closed = false;
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
   var pending = null, seekTimer = null;
@@ -83,15 +83,32 @@ Screens.player = function (el, params) {
   }
   function showOsd() {
     osd.classList.remove('hidden');
+    top.classList.remove('hidden');
     draw();
     clearTimeout(hideTimer);
-    if (!paused) hideTimer = setTimeout(function () { osd.classList.add('hidden'); Nav.focus(null); }, 5000);
+    if (!paused) hideTimer = setTimeout(hideOsd, 5000);
+  }
+  function hideOsd() {
+    osd.classList.add('hidden');
+    top.classList.add('hidden');
+    Nav.focus(null);
+  }
+  // Logo filmu lub serialu w lewym górnym rogu; bez logo na serwerze zostaje tytuł.
+  function showLogo(it) {
+    var id = it.ImageTags && it.ImageTags.Logo ? it.Id : it.ParentLogoItemId;
+    var title = h('<h1></h1>');
+    title.textContent = it.SeriesName || it.Name;
+    if (!id) { top.appendChild(title); return; }
+    var img = h('<img alt="">');
+    img.onerror = function () { if (top.contains(img)) top.replaceChild(title, img); };
+    img.src = api.image(id, 'Logo', 600);
+    top.appendChild(img);
   }
   function setPaused(value) {
     if (!ready) return;
     paused = value;
     if (paused) engine.pause(); else engine.play();
-    playButton.textContent = paused ? '▶ Odtwarzaj' : '❚❚ Pauza';
+    label(playButton, paused ? 'play' : 'pause', paused ? 'Odtwarzaj' : 'Pauza');
     report('progress');
     showOsd();
   }
@@ -107,14 +124,14 @@ Screens.player = function (el, params) {
       engine.seek(target, function () { position = target; pending = null; draw(); report('progress'); });
     }, 400);
   }
-  function label(list, i, off) {
+  function trackName(list, i, off) {
     return i < 0 || !list[i] ? off : (list[i].DisplayTitle || list[i].Language || String(i + 1));
   }
   function pickSubtitle(i) {
     subtitle = i;
     cues = [];
     subs.textContent = '';
-    subButton.textContent = 'Napisy: ' + label(subStreams, i, 'wyłączone');
+    subButton.textContent = 'Napisy: ' + trackName(subStreams, i, 'wyłączone');
     if (i < 0) return;
     fetch(api.subtitleUrl(item.Id, sourceId, subStreams[i].Index)).then(function (r) { return r.ok ? r.text() : ''; }).then(function (text) {
       if (subtitle === i) cues = Lib.parseVtt(text);
@@ -124,7 +141,7 @@ Screens.player = function (el, params) {
     audio = i;
     var tracks = engine.audioTracks();
     if (tracks[i] !== undefined) engine.setAudio(tracks[i]);
-    audioButton.textContent = 'Dźwięk: ' + label(audioStreams, i, '—');
+    audioButton.textContent = 'Dźwięk: ' + trackName(audioStreams, i, '—');
   }
   function preferred(streams, language) {
     var codes = LANGS[language] || [];
@@ -161,7 +178,8 @@ Screens.player = function (el, params) {
   }
 
   var actions = el.querySelector('.actions');
-  var playButton = add(actions, btn('❚❚ Pauza', function () { setPaused(!paused); }, 'primary', true));
+  var playButton = add(actions, btn('', function () { setPaused(!paused); }, 'primary', true));
+  label(playButton, 'pause', 'Pauza');
   add(actions, btn('−10 s', function () { seekBy(-10); }));
   add(actions, btn('+30 s', function () { seekBy(30); }));
   var audioButton = add(actions, btn('Dźwięk', function () { if (audioStreams.length) pickAudio((audio + 1) % audioStreams.length); showOsd(); }));
@@ -170,7 +188,7 @@ Screens.player = function (el, params) {
   Player = {
     close: close,
     suspend: function () { if (engine && ready) { report('progress'); engine.suspend(); } },
-    restore: function () { if (engine && ready) { engine.restore(); paused = true; playButton.textContent = '▶ Odtwarzaj'; showOsd(); } },
+    restore: function () { if (engine && ready) { engine.restore(); paused = true; label(playButton, 'play', 'Odtwarzaj'); showOsd(); } },
     // Zwraca true, gdy klawisz został obsłużony.
     key: function (code) {
       if (el.querySelector('.center')) return false;
@@ -181,7 +199,7 @@ Screens.player = function (el, params) {
       else if (code === KEYS.STOP) back();
       else if (code === KEYS.FF) seekBy(30);
       else if (code === KEYS.RW) seekBy(-10);
-      else if (code === KEYS.BACK || code === KEYS.ESC) { if (hiddenNow || paused) return false; osd.classList.add('hidden'); Nav.focus(null); }
+      else if (code === KEYS.BACK || code === KEYS.ESC) { if (hiddenNow || paused) return false; hideOsd(); }
       else if (hiddenNow && code === KEYS.LEFT) seekBy(-10);
       else if (hiddenNow && code === KEYS.RIGHT) seekBy(10);
       else if (hiddenNow && code === KEYS.OK) { setPaused(!paused); Nav.focus(playButton); }
@@ -200,6 +218,7 @@ Screens.player = function (el, params) {
     var streams = source.MediaStreams || [];
     audioStreams = streams.filter(function (s) { return s.Type === 'Audio'; });
     subStreams = streams.filter(function (s) { return s.Type === 'Subtitle' && TEXT_SUBS.indexOf(String(s.Codec).toLowerCase()) >= 0; });
+    showLogo(it);
     osd.querySelector('h2').textContent = it.Type === 'Episode' ? it.SeriesName + ' · S' + it.ParentIndexNumber + ':O' + it.IndexNumber + ' ' + it.Name : it.Name;
     position = params.fromStart || !it.UserData ? 0 : (it.UserData.PlaybackPositionTicks || 0) / Lib.TICKS;
     document.body.classList.add('playing');
@@ -210,7 +229,7 @@ Screens.player = function (el, params) {
         spinner.style.display = 'none';
         var s = settings();
         var a = preferred(audioStreams, s.audio);
-        if (a > 0) pickAudio(a); else audioButton.textContent = 'Dźwięk: ' + label(audioStreams, 0, '—');
+        if (a > 0) pickAudio(a); else audioButton.textContent = 'Dźwięk: ' + trackName(audioStreams, 0, '—');
         pickSubtitle(preferred(subStreams, s.subtitles));
         report('start');
         reportTimer = setInterval(function () { report('progress'); }, 10000);

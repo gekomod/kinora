@@ -2,6 +2,8 @@
 const { app, BrowserWindow } = require('electron');
 const http = require('http');
 let win;
+// Każdy przebieg zaczyna bez zapamiętanych profili.
+app.setPath('userData', require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'kinora-old-')));
 app.on('ready', () => {
   win = new BrowserWindow({ width: 1920, height: 1080, useContentSize: true, frame: false, enableLargerThanScreen: true, webPreferences: { nodeIntegration: false, webSecurity: false } });
   win.loadURL('file://' + process.env.APP_INDEX);

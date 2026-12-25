@@ -57,6 +57,22 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await see('.row .card');
   assert.strictEqual(await focused(), 'hero', 'fokus zaczyna na „Oglądaj teraz”');
   await shot('start');
+  if (mock) {
+    // Zwiastun na banerze: plik z serwera, potem (po przejściu dalej) ramka z YouTube.
+    await page.evaluate((s) => { window.TRAILER_DELAY = 800; window.TRAILER_PAGE_TEST = 'http://' + s + '/fake-trailer.html'; }, server);
+    await key(RIGHT); // zmiana fokusu w banerze uruchamia odliczanie od nowa
+    await key(RIGHT);
+    await key(OK); // następna pozycja
+    await see('.hero iframe.trailer.on');
+    await key(OK, 7); // 8 pozycji w udawanym serwerze: z powrotem na pierwszą
+    await see('.hero video.trailer.on');
+    await shot('zwiastun');
+    await key(DOWN);
+    assert.strictEqual(await page.$('.trailer'), null, 'zwiastun gaśnie po zejściu z banera');
+    await key(UP);
+    await goTo('hero', LEFT, 3);
+    await page.evaluate(() => { window.TRAILER_DELAY = 600000; });
+  }
   await key(DOWN);
   assert.ok((await focused()).startsWith('view-'), 'w dół: kafle bibliotek, jest ' + (await focused()));
   await key(DOWN);
@@ -98,6 +114,7 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(OK);
   await see('.player .osd:not(.hidden)').catch(async (e) => { await shot('blad'); console.log(await page.evaluate(() => { const v = document.querySelector('video'); return [document.querySelector('#app').innerHTML.slice(0, 600), v && [v.readyState, v.error && v.error.message, v.canPlayType('video/mp4; codecs="avc1.42E01E"'), v.src]]; })); throw e; });
   await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
+  await see('.osd-top h1, .osd-top img');
   await shot('odtwarzacz');
   await key(RIGHT);
   await key(OK); // −10 s

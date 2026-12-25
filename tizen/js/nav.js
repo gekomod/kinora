@@ -19,6 +19,7 @@ var Nav = {
     if (el.tagName !== 'INPUT' && document.activeElement) document.activeElement.blur();
     if (el.tagName === 'INPUT') el.focus();
     Nav.reveal(el);
+    if (Nav.changed) Nav.changed(el);
     var top = el.closest('[data-top]');
     if (top) top.closest('.scroll').scrollTop = 0;
   },

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/gekomod/kinora" version="0.1.0" viewmodes="maximized">
     <access origin="*" subdomains="true"/>
+    <tizen:allow-navigation>gekomod.github.io *.youtube.com *.youtube-nocookie.com</tizen:allow-navigation>
     <tizen:application id="KinoraTV01.Kinora" package="KinoraTV01" required_version="4.0"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>

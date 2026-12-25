@@ -78,7 +78,32 @@
     return (h >>> 0).toString(16);
   }
 
+  var YT_ID = /^[A-Za-z0-9_-]{11}$/;
+  function youtubeId(url) {
+    var m = String(url || '').match(/^https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/([^?&#\/]+)|youtube\.com\/watch\?(?:[^#]*&)?v=([^&#]+))/i);
+    var id = m && (m[1] || m[2]);
+    return id && YT_ID.test(id) ? id : null;
+  }
+
+  function words(text) {
+    return String(text).toLowerCase().split(/[^0-9a-z\u00c0-\u024f\u0400-\u04ff]+/).filter(Boolean);
+  }
+
+  // Pierwszy wynik wyszukiwania, który ma w nazwie cały tytuł i słowo „zwiastun” lub „trailer”.
+  function pickTrailer(page, titles) {
+    var wanted = titles.filter(Boolean).map(words).filter(function (w) { return w.length; });
+    var re = /"videoRenderer":\{"videoId":"([A-Za-z0-9_-]{11})"[\s\S]*?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g;
+    var m;
+    while ((m = re.exec(page))) {
+      var found = words(m[2].replace(/\\u0026/g, ' '));
+      var has = function (w) { return found.indexOf(w) >= 0; };
+      if ((has('zwiastun') || has('trailer')) && wanted.some(function (t) { return t.every(has); })) return m[1];
+    }
+    return null;
+  }
+
   var lib = {
+    youtubeId: youtubeId, pickTrailer: pickTrailer,
     TICKS: TICKS, serverCandidates: serverCandidates, isNew: isNew, formatTime: formatTime,
     formatDuration: formatDuration, ageLabel: ageLabel, parseVtt: parseVtt, pinHash: pinHash
   };

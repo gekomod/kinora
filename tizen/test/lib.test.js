@@ -28,3 +28,14 @@ test('subtitles and time formats', () => {
   assert.strictEqual(Lib.ageLabel('PG-13'), 'PG-13');
   assert.notStrictEqual(Lib.pinHash('u', '1234'), Lib.pinHash('u', '1235'));
 });
+
+test('trailer link and search result', () => {
+  assert.strictEqual(Lib.youtubeId('https://www.youtube.com/watch?v=aqz-KE-bpKQ'), 'aqz-KE-bpKQ');
+  assert.strictEqual(Lib.youtubeId('https://youtu.be/aqz-KE-bpKQ?t=3'), 'aqz-KE-bpKQ');
+  assert.strictEqual(Lib.youtubeId('https://example.com/watch?v=aqz-KE-bpKQ'), null);
+  const video = (id, title) => `"videoRenderer":{"videoId":"${id}","x":1,"title":{"runs":[{"text":"${title}"}]}}`;
+  const page = video('aaaaaaaaaaa', 'Inny film - zwiastun') + video('bbbbbbbbbbb', 'Mały Żagiel - cały film') +
+    video('ccccccccccc', 'MAŁY ŻAGIEL \\u0026 przyjaciele | Zwiastun PL');
+  assert.strictEqual(Lib.pickTrailer(page, ['Mały Żagiel']), 'ccccccccccc');
+  assert.strictEqual(Lib.pickTrailer(page, ['Księżycowy Pociąg']), null);
+});

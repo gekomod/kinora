@@ -47,6 +47,8 @@ Jellyfin.prototype.get = function (path, query) { return this.request('GET', pat
 Jellyfin.prototype.items = function (path, query) {
   return this.get(path, Object.assign({ userId: this.userId }, query)).then(function (r) { return r.Items || []; });
 };
+// Lista bez opakowania w Items (np. LocalTrailers).
+Jellyfin.prototype.items0 = function (path) { return this.get(path, { userId: this.userId }); };
 Jellyfin.prototype.login = function (name, password) {
   var server = this.server;
   this.userName = name;
@@ -67,7 +69,7 @@ Jellyfin.prototype.latest = function (parentId) {
   return this.get('Items/Latest', { userId: this.userId, parentId: parentId, limit: 16, fields: DATES });
 };
 Jellyfin.prototype.featured = function () {
-  return this.items('Items', { recursive: true, includeItemTypes: 'Movie,Series', sortBy: 'Random', imageTypes: 'Backdrop', fields: 'Overview,Genres', limit: 6 });
+  return this.items('Items', { recursive: true, includeItemTypes: 'Movie,Series', sortBy: 'Random', imageTypes: 'Backdrop', fields: 'Overview,Genres,RemoteTrailers,OriginalTitle', limit: 6 });
 };
 Jellyfin.prototype.favorites = function () {
   return this.items('Items', { recursive: true, filters: 'IsFavorite', includeItemTypes: 'Movie,Series,Episode', fields: DATES });

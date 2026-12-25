@@ -20,10 +20,10 @@ const now = new Date().toISOString();
 const movies = ['Film Testowy', 'Wesoła Łąka', 'Mały Żagiel', 'Księżycowy Pociąg', 'Śnieżna Wyprawa', 'Big Buck Bunny', 'Dzielny Borsuk i Zaginiona Latarnia'].map((name, i) => ({
   Id: 'm' + i, Name: name, Type: 'Movie', ProductionYear: 2010 + i, RunTimeTicks: 6000000000, OfficialRating: 'PL-7', DateCreated: now,
   ImageTags: { Primary: 'x' }, BackdropImageTags: ['x'], Overview: 'Przygoda, która zaczyna się zwyczajnie.', Genres: ['Animacja', 'Komedia'],
-  UserData: {}, MediaSources: [{ Id: 'src', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Language: 'pol', DisplayTitle: 'Polski AAC' }, { Type: 'Subtitle', Index: 2, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski' }] }],
+  RemoteTrailers: [{ Url: 'https://youtu.be/aqz-KE-bpKQ' }], UserData: {}, MediaSources: [{ Id: 'src', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Language: 'pol', DisplayTitle: 'Polski AAC' }, { Type: 'Subtitle', Index: 2, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski' }] }],
 }));
 const series = { Id: 's1', Name: 'Testowi Odkrywcy', Type: 'Series', ProductionYear: 2026, DateCreated: now, ImageTags: { Primary: 'x' }, BackdropImageTags: ['x'], Genres: ['Komedia'], Overview: 'Grupa przyjaciół odkrywa zdolności.', CommunityRating: 8.7, UserData: {} };
-const episodes = ['Niespodziewane moce', 'Pierwsza misja', 'Rośnie zagrożenie'].map((name, i) => ({ ...movies[0], Id: 'e' + i, Name: name, Type: 'Episode', SeriesId: 's1', SeasonId: 'z1', SeriesName: series.Name, ParentIndexNumber: 1, IndexNumber: i + 1, UserData: {} }));
+const episodes = ['Niespodziewane moce', 'Pierwsza misja', 'Rośnie zagrożenie'].map((name, i) => ({ ...movies[0], Id: 'e' + i, Name: name, Type: 'Episode', SeriesId: 's1', ParentLogoItemId: 's1', SeasonId: 'z1', SeriesName: series.Name, ParentIndexNumber: 1, IndexNumber: i + 1, UserData: {} }));
 const all = [...movies, series, ...episodes];
 const list = (Items) => ({ Items, TotalRecordCount: Items.length });
 const reports = [];
@@ -39,6 +39,10 @@ function start(port, video) {
       const send = (body) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)); };
       if (req.method === 'OPTIONS') return res.end();
       let m;
+      // Tylko pierwszy film ma plik zwiastuna; drugi ma link do YouTube (w teście zastępuje go udawana ramka).
+      if (p === 'Items/m0/LocalTrailers') return send([{ Id: 't0', MediaSources: [{ Id: 'src' }] }]);
+      if (p.endsWith('/LocalTrailers')) return send([]);
+      if (p === 'fake-trailer.html') { res.setHeader('Content-Type', 'text/html'); return res.end('<script>parent.postMessage("kinora:playing","*")</script>'); }
       if (p.includes('/Images/')) { res.setHeader('Content-Type', 'image/png'); const n = (p.charCodeAt(7) * 37) % 100; return res.end(png(30 + n, 100 + n / 2, 120)); }
       if (p.endsWith('.vtt')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są napisy testowe');
       if (p.endsWith('/stream')) {

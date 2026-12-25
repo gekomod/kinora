@@ -13,6 +13,28 @@ function btn(label, fn, cls, first) {
   return on(h('<button class="f btn ' + (cls || '') + '"' + (first ? ' data-first' : '') + '>' + esc(label) + '</button>'), fn);
 }
 var LOGO = '<svg class="logo" viewBox="0 0 100 84"><path fill="#23867f" d="M18 0H42L22 84H0z"/><path fill="#7fd6c9" d="M68 0H100L55 42 30 46z"/><path fill="#2f9c93" d="M30 46L55 40 90 84H58z"/></svg>';
+function svg(body) {
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
+}
+// Ikony rysowane, bo czcionki telewizorów nie mają części znaków.
+var STAR = '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1-4.5-4.3 6.1-.8z"/>';
+var ICONS = {
+  home: svg('<path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>'),
+  library: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 12h5M16 12h5"/>'),
+  star: svg(STAR),
+  settings: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>'),
+  play: svg('<path fill="currentColor" d="M7 4l13 8-13 8z"/>'),
+  pause: svg('<path stroke-width="4" d="M8 5v14M16 5v14"/>'),
+  restart: svg('<path d="M4 12a8 8 0 1 0 3-6.2M4 3v5h5"/>'),
+  check: svg('<path d="M4 12.5l5 5L20 6.5"/>'),
+  boxOn: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12.5l3.5 3.5L17 9"/>'),
+  boxOff: svg('<rect x="3" y="3" width="18" height="18" rx="3"/>'),
+  lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  erase: svg('<path d="M8 5h13v14H8l-6-7zM11.5 9.5l5 5M16.5 9.5l-5 5"/>'),
+  close: svg('<path d="M5 5l14 14M19 5L5 19"/>')
+};
+function label(element, icon, text) { element.innerHTML = ICONS[icon] + '<span>' + esc(text) + '</span>'; return element; }
 var BRAND = '<div class="brand">' + LOGO + '<span>KINORA</span></div>';
 
 function profiles() { return store.get('profiles', []); }
@@ -24,7 +46,7 @@ function saveProfile(p) {
 function removeProfile(p) {
   store.set('profiles', profiles().filter(function (x) { return !(x.server === p.server && x.userId === p.userId); }));
 }
-function settings() { return Object.assign({ audio: '', subtitles: '', autoplay: true }, store.get('settings', {})); }
+function settings() { return Object.assign({ audio: '', subtitles: '', autoplay: true, trailers: 'sound' }, store.get('settings', {})); }
 
 // ---------- nawigacja między ekranami ----------
 var Screens = {};
@@ -85,8 +107,8 @@ function load(el, promise, fill) {
 // Menu boczne + treść.
 function shell(el, active) {
   var rail = add(el, h('<nav class="rail">' + LOGO + '</nav>'));
-  [['home', '⌂', 'Start'], ['search', '⌕', 'Szukaj'], ['library', '▤', 'Biblioteka'], ['favorites', '★', 'Moja lista'], ['settings', '⚙', 'Ustawienia']].forEach(function (t) {
-    add(rail, on(h('<button class="f tab' + (t[0] === active ? ' active' : '') + '" data-key="tab-' + t[0] + '"><b>' + t[1] + '</b>' + t[2] + '</button>'), function () { tab(t[0]); }));
+  [['home', 'home', 'Start'], ['search', 'search', 'Szukaj'], ['library', 'library', 'Biblioteka'], ['favorites', 'star', 'Moja lista'], ['settings', 'settings', 'Ustawienia']].forEach(function (t) {
+    add(rail, on(h('<button class="f tab' + (t[0] === active ? ' active' : '') + '" data-key="tab-' + t[0] + '"><b>' + ICONS[t[1]] + '</b>' + t[2] + '</button>'), function () { tab(t[0]); }));
   });
   return add(el, h('<main class="scroll"></main>'));
 }
@@ -153,10 +175,11 @@ Screens.login = function (el, params) {
     var user = input('text', 'Nazwa użytkownika', params.user, true);
     var password = input('password', 'Hasło');
     var remember = true;
-    var check = add(form, btn('☑ Zapamiętaj mnie', function () {
+    var check = add(form, btn('', function () {
       remember = !remember;
-      check.textContent = (remember ? '☑' : '☐') + ' Zapamiętaj mnie';
+      label(check, remember ? 'boxOn' : 'boxOff', 'Zapamiętaj mnie');
     }));
+    label(check, 'boxOn', 'Zapamiętaj mnie');
     var login = function () {
       if (busy || !user.value.trim()) return;
       attempt(new Jellyfin(server).login(user.value.trim(), password.value).then(function (p) {
@@ -180,7 +203,9 @@ function pinDialog(title, onEntered, onForgot) {
   var digits = '';
   modal.innerHTML = '<div class="shade"><div class="dialog pin"><h2>' + esc(title) + '</h2><div class="dots"></div><p class="error"></p><div class="pad"></div></div></div>';
   var dots = modal.querySelector('.dots'), pad = modal.querySelector('.pad'), error = modal.querySelector('.error');
-  function draw() { dots.textContent = '●●●●'.slice(0, digits.length) + '○○○○'.slice(digits.length); }
+  function draw() {
+    dots.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i' + (i < digits.length ? ' class="full"' : '') + '></i>'; }).join('');
+  }
   function close() { modal.innerHTML = ''; Modal.close = Modal.digit = null; if (before && document.body.contains(before)) Nav.focus(before); else Nav.first(); }
   function press(c) {
     error.textContent = '';
@@ -195,7 +220,8 @@ function pinDialog(title, onEntered, onForgot) {
   }
   '123456789 0⌫'.split('').forEach(function (c) {
     if (c === ' ') { add(pad, h('<i></i>')); return; }
-    add(pad, btn(c, function () { if (c === '⌫') { digits = digits.slice(0, -1); draw(); } else press(c); }, 'key', c === '1'));
+    var key = add(pad, btn(c, function () { if (c === '⌫') { digits = digits.slice(0, -1); draw(); } else press(c); }, 'key', c === '1'));
+    if (c === '⌫') key.innerHTML = ICONS.erase;
   });
   if (onForgot) add(modal.querySelector('.dialog'), btn('Nie pamiętam PIN-u', function () { close(); onForgot(); }));
   Modal.close = close;
@@ -233,8 +259,8 @@ Screens.profiles = function (el, params) {
   var managing = params.managing;
   list.forEach(function (p, i) {
     var avatar = new Jellyfin(p.server).avatar(p);
-    var tile = add(who, h('<button class="f person"' + (i === 0 ? ' data-first' : '') + '><div class="face c' + (i % 5) + '">' + (managing ? '✕' : esc(p.userName.charAt(0).toUpperCase())) +
-      (avatar && !managing ? '<img src="' + esc(avatar) + '" alt="">' : '') + '</div><span>' + (p.pin ? '🔒 ' : '') + esc(p.userName) + '</span></button>'));
+    var tile = add(who, h('<button class="f person"' + (i === 0 ? ' data-first' : '') + '><div class="face c' + (i % 5) + '">' + (managing ? ICONS.close : esc(p.userName.charAt(0).toUpperCase())) +
+      (avatar && !managing ? '<img src="' + esc(avatar) + '" alt="">' : '') + '</div><span>' + (p.pin ? ICONS.lock + ' ' : '') + esc(p.userName) + '</span></button>'));
     var drop = function () { removeProfile(p); if (App.session && App.session.userId === p.userId) App.session = null; render(); };
     var go = function () { if (managing) drop(); else enter(p); };
     on(tile, function () {
@@ -278,10 +304,12 @@ Screens.home = function (el, params, state) {
         box.innerHTML = '<img class="bg" src="' + esc(api.backdrop(item) || '') + '" alt=""><div class="fade"></div><div class="info">' +
           (logo ? '<img class="title-logo" src="' + esc(logo) + '" alt="">' : '<h1>' + esc(item.Name) + '</h1>') +
           '<p class="muted">' + esc(facts.join('  •  ')) + '</p><p class="overview">' + esc(item.Overview || '') + '</p><div class="actions"></div></div>';
+        box.trailerItem = item;
         var actions = box.querySelector('.actions');
-        var play = add(actions, btn('▶ Oglądaj teraz', function () {
+        var play = add(actions, btn('', function () {
           open(item.Type === 'Series' ? 'detail' : 'player', { id: item.Id });
         }, 'primary', true));
+        label(play, 'play', 'Oglądaj teraz');
         play.setAttribute('data-key', 'hero');
         add(actions, btn('Szczegóły', function () { open('detail', { id: item.Id }); })).setAttribute('data-key', 'hero-info');
         if (d.featured.length > 1) add(actions, btn('›', function () {
@@ -415,24 +443,24 @@ Screens.detail = function (el, params, state) {
       '<b class="kind">' + (series ? 'SERIAL' : 'FILM') + '</b>' +
       (logo ? '<img class="title-logo" src="' + esc(logo) + '" alt="">' : '<h1>' + esc(item.Name) + '</h1>') +
       '<p>' + esc(facts.join('  •  ')) + (age ? ' <span class="badge">' + esc(age) + '</span>' : '') +
-      (item.CommunityRating ? ' <span class="badge">★ ' + item.CommunityRating.toFixed(1) + '</span>' : '') + '</p>' +
+      (item.CommunityRating ? ' <span class="badge">' + ICONS.star + ' ' + item.CommunityRating.toFixed(1) + '</span>' : '') + '</p>' +
       '<p class="overview">' + esc(item.Overview || '') + '</p><div class="actions"></div></div></div>'));
     var actions = head.querySelector('.actions');
     var target = series ? d.next : item;
     var position = target && target.UserData ? target.UserData.PlaybackPositionTicks : 0;
     if (!series || target) {
-      add(actions, btn(position ? '▶ Wznów od ' + Lib.formatTime(position / Lib.TICKS) : '▶ Oglądaj teraz', function () {
-        open('player', { id: target.Id });
-      }, 'primary', true)).setAttribute('data-key', 'play');
-      if (position) add(actions, btn('↺ Od początku', function () { open('player', { id: target.Id, fromStart: true }); }));
+      var playIt = add(actions, btn('', function () { open('player', { id: target.Id }); }, 'primary', true));
+      label(playIt, 'play', position ? 'Wznów od ' + Lib.formatTime(position / Lib.TICKS) : 'Oglądaj teraz').setAttribute('data-key', 'play');
+      if (position) label(add(actions, btn('', function () { open('player', { id: target.Id, fromStart: true }); })), 'restart', 'Od początku');
     }
     var favorite = !!(item.UserData && item.UserData.IsFavorite);
-    var label = function () { return favorite ? '✓ Na mojej liście' : '+ Moja lista'; };
-    var fav = add(actions, btn(label(), function () {
+    var favText = function () { fav.innerHTML = favorite ? ICONS.check + '<span>Na mojej liście</span>' : '<span>+ Moja lista</span>'; };
+    var fav = add(actions, btn('', function () {
       favorite = !favorite;
-      fav.textContent = label();
-      api.setFavorite(item.Id, favorite).catch(function () { favorite = !favorite; fav.textContent = label(); });
+      favText();
+      api.setFavorite(item.Id, favorite).catch(function () { favorite = !favorite; favText(); });
     }));
+    favText();
     fav.setAttribute('data-key', 'fav');
 
     if (series && d.seasons.length) {
@@ -449,7 +477,7 @@ Screens.detail = function (el, params, state) {
             var seen = e.UserData && e.UserData.Played;
             var thumb = api.poster(e, 500);
             add(list, on(h('<button class="f episode' + (target && target.Id === e.Id ? ' current' : '') + '" data-key="' + e.Id + '">' +
-              (thumb ? '<img src="' + esc(thumb) + '" alt="">' : '<i></i>') + '<div><h3>' + (e.IndexNumber || '') + '. ' + esc(e.Name) + (seen ? ' ✓' : '') + '</h3>' +
+              (thumb ? '<img src="' + esc(thumb) + '" alt="">' : '<i></i>') + '<div><h3>' + (e.IndexNumber || '') + '. ' + esc(e.Name) + (seen ? ' ' + ICONS.check : '') + '</h3>' +
               '<p class="muted">' + (e.RunTimeTicks ? Lib.formatDuration(e.RunTimeTicks) : '') + '</p><p>' + esc(e.Overview || '') + '</p></div></button>'), function () {
               open('player', { id: e.Id });
             }));
@@ -525,5 +553,6 @@ Screens.settings = function (el) {
   choice('Preferowany dźwięk', 'audio', [['', 'Jak w pliku'], ['pl', 'Polski'], ['en', 'Angielski']]);
   choice('Preferowane napisy', 'subtitles', [['', 'Wyłączone'], ['pl', 'Polski'], ['en', 'Angielski']]);
   choice('Następny odcinek', 'autoplay', [[true, 'Włączaj automatycznie'], [false, 'Nie włączaj']]);
+  choice('Zwiastun na banerze', 'trailers', [['sound', 'Z dźwiękiem, po 10 s'], ['muted', 'Bez dźwięku, po 10 s'], ['off', 'Wyłączony']]);
   item('O aplikacji', 'Kinora ' + (window.APP_VERSION || '') + ' dla Samsung TV  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
 };

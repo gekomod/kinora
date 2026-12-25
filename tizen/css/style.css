@@ -115,3 +115,18 @@ section h2 { padding: 0 50px; }
 .osd.hidden { display: none; }
 .bar { display: flex; align-items: center; margin-bottom: 26px; }
 .track { flex: 1; height: 10px; margin: 0 24px; border-radius: 5px; background: rgba(255,255,255,.35); }
+
+.icon { width: 1em; height: 1em; vertical-align: -0.12em; flex: none; }
+.btn .icon + span { margin-left: 12px; }
+.tab b .icon { width: 40px; height: 40px; }
+.face .icon { width: 80px; height: 80px; vertical-align: middle; }
+.dots { display: flex; justify-content: center; }
+.dots i { width: 26px; height: 26px; margin: 8px 12px; border: 3px solid #7fd6c9; border-radius: 50%; }
+.dots i.full { background: #7fd6c9; }
+.trailer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; object-fit: cover; opacity: 0; transition: opacity .6s; pointer-events: none; }
+.trailer.on { opacity: 1; }
+
+.osd-top { position: absolute; left: 0; top: 0; right: 0; padding: 50px 80px 120px; background: linear-gradient(180deg, rgba(0,0,0,.75), transparent); }
+.osd-top.hidden { display: none; }
+.osd-top img { display: block; height: 130px; max-width: 460px; object-fit: contain; object-position: left top; }
+.osd-top h1 { text-shadow: 0 0 10px #000; }

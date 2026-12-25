@@ -12,7 +12,8 @@
   }
   // Każda zmiana ekranu zamyka odtwarzacz.
   var draw = window.render;
-  window.render = function () { if (Player) Player.close(); draw(); };
+  window.render = function () { if (Player) Player.close(); HeroTrailer.stop(); draw(); };
+  Nav.changed = HeroTrailer.update;
 
   document.addEventListener('keydown', function (e) {
     var code = e.keyCode;
@@ -52,6 +53,7 @@
   // Po dłuższej przerwie profil z PIN-em wraca do ekranu wyboru.
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
+      HeroTrailer.stop();
       leftAt = Date.now();
       if (Player) Player.suspend();
     } else if (App.profile && App.profile.pin && Date.now() - leftAt > LOCK_AFTER) {
