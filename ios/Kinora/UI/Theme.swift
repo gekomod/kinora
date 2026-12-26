@@ -194,7 +194,7 @@ struct Tile: View {
             }
         }
         .aspectRatio(2 / 3, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12))
-        .accessibilityElement(children: .ignore).accessibilityLabel(item.label(letter: episodeLetter)).accessibilityAddTraits(.isButton)
+        .accessibilityElement(children: .ignore).accessibilityLabel(item.label(letter: episodeLetter))
     }
 }
 
