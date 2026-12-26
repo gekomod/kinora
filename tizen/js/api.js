@@ -31,14 +31,14 @@ Jellyfin.prototype.url = function (path, query) {
   return this.server + '/' + path + (parts.length ? '?' + parts.join('&') : '');
 };
 
-Jellyfin.prototype.request = function (method, path, query, body) {
+Jellyfin.prototype.request = function (method, path, query, body, wait) {
   var headers = {
     Authorization: 'MediaBrowser Client="Kinora", Device="' + tvName() + '", DeviceId="' + deviceId(this.userName) +
       '", Version="' + (window.APP_VERSION || '0.1') + '"' + (this.token ? ', Token="' + this.token + '"' : '')
   };
   if (body) headers['Content-Type'] = 'application/json';
   var url = this.url(path, query);
-  var timeout = new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 15000); });
+  var timeout = new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, wait || 15000); });
   var call = fetch(url, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
     if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
     return r.text();
@@ -134,6 +134,36 @@ Jellyfin.prototype.streamUrl = function (itemId, sourceId) {
 };
 Jellyfin.prototype.subtitleUrl = function (itemId, sourceId, index) {
   return this.url('Videos/' + itemId + '/' + sourceId + '/Subtitles/' + index + '/0/Stream.vtt', { ApiKey: this.token });
+};
+var SUBTITLE_CODES = { pl: 'pol', en: 'eng', de: 'ger' };
+// Szuka wtyczka serwera, np. OpenSubtitles.
+Jellyfin.prototype.findSubtitles = function (itemId, language) {
+  return this.request('GET', 'Items/' + itemId + '/RemoteSearch/Subtitles/' + (SUBTITLE_CODES[language] || 'eng'), null, null, 30000)
+    .then(function (list) { return Lib.sortSubtitles(list || []); });
+};
+// Serwer pobiera napisy i zapisuje je przy filmie. Plik widać dopiero po odświeżeniu w tle, a o nieudanym pobraniu
+// serwer nie mówi, więc czekamy na nową ścieżkę: { all: ścieżki, added: nowa } albo null, gdy się nie pojawiła.
+Jellyfin.prototype.addSubtitle = function (itemId, sourceId, subtitleId) {
+  var api = this, before = null, tries = 20;
+  function streams() {
+    return api.item(itemId).then(function (it) {
+      var sources = it.MediaSources || [];
+      var source = sources.filter(function (s) { return s.Id === sourceId; })[0] || sources[0];
+      return (source && source.MediaStreams) || [];
+    });
+  }
+  function check() {
+    return streams().then(function (all) {
+      var added = Lib.newSubtitle(before, all);
+      if (added) return { all: all, added: added };
+      if (--tries <= 0) return null;
+      return new Promise(function (resolve) { setTimeout(resolve, window.SUBTITLE_PAUSE || 1500); }).then(check);
+    });
+  }
+  return streams().then(function (all) {
+    before = all;
+    return api.request('POST', 'Items/' + itemId + '/RemoteSearch/Subtitles/' + encodeURIComponent(subtitleId), null, null, 30000);
+  }).then(check);
 };
 Jellyfin.prototype.image = function (id, kind, width) {
   return this.url('Items/' + id + '/Images/' + kind, kind === 'Logo' ? { maxWidth: width } : { fillWidth: width, maxWidth: width });

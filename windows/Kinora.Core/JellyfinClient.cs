@@ -193,6 +193,40 @@ public class JellyfinClient(string server, Device device, string? token = null, 
     public string SubtitleUrl(string itemId, string mediaSourceId, MediaStream stream) =>
         Url($"Videos/{itemId}/{mediaSourceId}/Subtitles/{stream.Index}/Stream.{stream.SubtitleExtension}");
 
+    /// <summary>Szuka napisów przez wtyczkę serwera. Najpierw pasujące do pliku, potem popularne.</summary>
+    /// <param name="language">"pl", "en" albo "de".</param>
+    public async Task<List<RemoteSubtitle>> FindSubtitles(string itemId, string language)
+    {
+        var code = language switch { "pl" => "pol", "de" => "ger", _ => "eng" };
+        var found = await Get<List<RemoteSubtitle>>(Url($"Items/{itemId}/RemoteSearch/Subtitles/{code}")).ConfigureAwait(false);
+        return [.. found.OrderByDescending(s => s.IsHashMatch == true).ThenByDescending(s => s.DownloadCount ?? 0)];
+    }
+
+    /// <summary>
+    /// Serwer pobiera napisy i zapisuje je przy filmie. Plik widać dopiero po odświeżeniu w tle, a o nieudanym
+    /// pobraniu serwer nie mówi, więc czekamy na nową ścieżkę; null, gdy się nie pojawiła.
+    /// </summary>
+    public async Task<MediaStream?> AddSubtitle(string itemId, string mediaSourceId, string subtitleId, int tries = 20, int pause = 1500)
+    {
+        async Task<List<MediaStream>> External()
+        {
+            var sources = (await Item(itemId).ConfigureAwait(false)).MediaSources;
+            var source = sources.FirstOrDefault(s => s.Id == mediaSourceId) ?? sources.FirstOrDefault();
+            return [.. (source?.MediaStreams ?? []).Where(s => s.Type == "Subtitle" && s.IsExternal)];
+        }
+        // Numery ścieżek mogą się przesunąć, więc ich nie porównujemy.
+        static (string?, string?, string?, string?) Key(MediaStream s) => (s.Path, s.DisplayTitle, s.Language, s.Codec);
+        var before = await External().ConfigureAwait(false);
+        await Call(HttpMethod.Post, Url($"Items/{itemId}/RemoteSearch/Subtitles/{Uri.EscapeDataString(subtitleId)}")).ConfigureAwait(false);
+        for (var i = 0; i < tries; i++)
+        {
+            var known = before.Select(Key).ToList();
+            if ((await External().ConfigureAwait(false)).FirstOrDefault(s => !known.Remove(Key(s))) is { } added) return added;
+            await Task.Delay(pause).ConfigureAwait(false);
+        }
+        return null;
+    }
+
     public string ImageUrl(string itemId, string kind, int width) => Url($"Items/{itemId}/Images/{kind}", ("maxWidth", width));
     public string? Poster(Item i) => i.ImageTags.ContainsKey("Primary") ? ImageUrl(i.Id, "Primary", 500) : i.SeriesId != null ? ImageUrl(i.SeriesId, "Primary", 500) : null;
     public string? Backdrop(Item i, int width = 1920) => i.BackdropImageTags.Count > 0 ? ImageUrl(i.Id, "Backdrop", width)

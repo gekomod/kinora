@@ -29,6 +29,17 @@ test('subtitles and time formats', () => {
   assert.notStrictEqual(Lib.pinHash('u', '1234'), Lib.pinHash('u', '1235'));
 });
 
+test('found and downloaded subtitles', () => {
+  const found = [{ Id: 'a', DownloadCount: 5 }, { Id: 'b', DownloadCount: 900, IsHashMatch: false }, { Id: 'c', IsHashMatch: true }, { Id: 'd' }];
+  assert.deepStrictEqual(Lib.sortSubtitles(found).map((s) => s.Id), ['c', 'b', 'a', 'd']);
+  const sub = (Path, Index) => ({ Type: 'Subtitle', IsExternal: true, Path, Index, Codec: 'subrip' });
+  const inside = { Type: 'Subtitle', Index: 1 };
+  assert.strictEqual(Lib.newSubtitle([inside, sub('/a.srt', 2)], [inside, sub('/a.srt', 3)]), null);
+  assert.strictEqual(Lib.newSubtitle([inside, sub('/a.srt', 2)], [inside, sub('/b.srt', 2), sub('/a.srt', 3)]).Path, '/b.srt');
+  // Bez ścieżek na dysku liczy się liczba takich samych napisów.
+  assert.ok(Lib.newSubtitle([sub(undefined, 2)], [sub(undefined, 2), sub(undefined, 3)]));
+});
+
 test('trailer link and search result', () => {
   assert.strictEqual(Lib.youtubeId('https://www.youtube.com/watch?v=aqz-KE-bpKQ'), 'aqz-KE-bpKQ');
   assert.strictEqual(Lib.youtubeId('https://youtu.be/aqz-KE-bpKQ?t=3'), 'aqz-KE-bpKQ');

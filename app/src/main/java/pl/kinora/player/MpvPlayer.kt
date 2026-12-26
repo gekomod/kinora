@@ -116,6 +116,9 @@ class MpvPlayer(
         setPropertyString(if (type == "audio") "aid" else "sid", id?.toString() ?: "no")
     }
 
+    /** Dołącza napisy w trakcie filmu i od razu je włącza. */
+    fun addSubtitle(url: String, title: String) = run { command(arrayOf("sub-add", url, "select", title)) }
+
     private fun readTracks(): List<Track> = (0 until (mpv.getPropertyInt("track-list/count") ?: 0)).mapNotNull { i ->
         val type = mpv.getPropertyString("track-list/$i/type") ?: return@mapNotNull null
         val id = mpv.getPropertyInt("track-list/$i/id") ?: return@mapNotNull null

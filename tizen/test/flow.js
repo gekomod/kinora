@@ -181,6 +181,51 @@ module.exports = async function flow(page, { server, shots, mock }) {
   assert.ok(await page.$('.player'), '„Wstecz” tylko zamknęło wygaszacz, film został');
   await page.evaluate(() => { window.SAVER_DELAY = 600000; Saver.poke(); });
   await key(415); // gramy dalej
+  if (mock) {
+    // Menu napisów: wybór ścieżki, brak uprawnienia, brak wyników, pobranie i włączenie bez przerywania filmu.
+    const text = (selector) => page.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent : ''; }, selector);
+    const says = (selector, words) => page.waitForFunction((a) => { const e = document.querySelector(a[0]); return !!e && e.textContent.includes(a[1]); }, [selector, words], { timeout: 15000 });
+    await page.evaluate(() => { window.SUBTITLE_PAUSE = 100; });
+    await key(DOWN);
+    await goTo('Napisy: ', RIGHT);
+    await key(OK);
+    await see('.dialog.wide');
+    assert.strictEqual(await focused(), 'Wyłączone', 'fokus na bieżącym wyborze');
+    await key(DOWN);
+    await key(OK); // „Polski” z pliku
+    await says('.subs', 'To są napisy testowe');
+    await goTo('Napisy: Polski', RIGHT, 0);
+    await key(OK);
+    await shot('napisy-menu');
+    mock.trouble.denied = true;
+    await goTo('Szukaj napisów', DOWN, 4);
+    await key(OK);
+    await says('.dialog .list', 'nie może pobierać napisów');
+    mock.trouble.denied = false;
+    await key(RIGHT, 2);
+    await key(OK); // niemieckie
+    await says('.dialog .list', 'Nie znaleziono napisów');
+    await key(BACK);
+    assert.strictEqual(await text('.dialog h2'), 'Napisy', '„Wstecz” wraca do listy ścieżek');
+    await goTo('Szukaj napisów', DOWN, 4);
+    await key(OK);
+    await says('.dialog .list', 'BluRay');
+    await key(DOWN);
+    assert.ok((await focused()).includes('1080p.BluRay'), 'na górze napisy pasujące do pliku, jest ' + (await focused()));
+    await key(DOWN, 13); // cała lista daje się przewinąć
+    await key(UP, 13);
+    await shot('napisy-szukanie');
+    const at = await page.evaluate(() => document.querySelector('video').currentTime);
+    await key(OK);
+    await says('.subs', 'To są pobrane napisy');
+    assert.strictEqual(await page.$('.dialog'), null, 'okno zamyka się po pobraniu');
+    assert.ok((await focused()).includes('Polski pobrany'), 'przycisk pokazuje nowe napisy, jest ' + (await focused()));
+    assert.ok(await page.evaluate((t) => { const v = document.querySelector('video'); return !v.paused && v.currentTime >= t; }, at), 'film gra dalej');
+    await shot('napisy-pobrane');
+    mock.trouble.subtitles = -1;
+    await goTo('−10 s', LEFT);
+    await key(LEFT);
+  }
   await key(RIGHT);
   await key(OK); // −10 s
   await key(BACK);

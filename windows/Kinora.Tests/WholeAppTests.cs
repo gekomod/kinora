@@ -68,6 +68,26 @@ public sealed class WholeAppPlayerTests : RunningApp
     void Play(string item) => Run("--play", item, "--control", dir.File("polecenie"));
 
     [Fact]
+    public async Task Napisy_można_znaleźć_i_włączyć_z_menu()
+    {
+        server.Video = TestVideo.Create(60);
+        File.WriteAllText(dir.File("settings.json"), """{"Language":"pl"}""");
+        Play("m0");
+        await Wait.Until(() => Count("Sessions/Playing", "m0") == 1, 45);
+        var shots = Environment.GetEnvironmentVariable("KINORA_SHOTS") ?? dir.Path;
+        await Tell("tracks");
+        await Tell("menu " + Path.Combine(shots, "napisy-menu.png"));
+        await Tell("click Szukaj napisów…");
+        await Wait.Until(() => Requests("RemoteSearch/Subtitles/pol") == 1);
+        await Task.Delay(500);
+        await Tell("menu " + Path.Combine(shots, "napisy-lista.png"));
+        await Tell("click Ekspedycja.Polnoc.1080p.BluRay");
+        await Wait.Until(() => server.Requests.Any(r => r.StartsWith("POST") && r.Contains("RemoteSearch/Subtitles/srt-pol")));
+        // Stara ścieżka ma ten numer od początku, więc drugi odczyt to nowe napisy.
+        await Wait.Until(() => Requests("/Subtitles/2/Stream.srt") == 2);
+    }
+
+    [Fact]
     public async Task Następny_odcinek_w_trakcie_zamyka_poprzedni()
     {
         server.Video = TestVideo.Create(30);

@@ -24,6 +24,34 @@ public sealed class ClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Znalezione_napisy_zaczynają_się_od_pasujących_do_pliku()
+    {
+        var api = await SignIn();
+        Assert.Equal(["srt-pol/1 2", "b", "a"], (await api.FindSubtitles("m0", "pl")).Select(s => s.Id));
+        Assert.Empty(await api.FindSubtitles("m0", "de"));
+        Assert.Contains("GET /Items/m0/RemoteSearch/Subtitles/ger", server.Requests);
+    }
+
+    [Fact]
+    public async Task Pobrane_napisy_są_rozpoznane_mimo_przesuniętych_numerów()
+    {
+        var api = await SignIn();
+        var added = await api.AddSubtitle("m0", "src", "srt-pol/1 2", pause: 1);
+        Assert.Equal("Polski pobrany", added!.DisplayTitle);
+        Assert.Contains("POST /Items/m0/RemoteSearch/Subtitles/srt-pol%2F1%202", server.Requests);
+    }
+
+    [Fact]
+    public async Task Napisy_które_się_nie_pojawiły_to_null_a_brak_uprawnienia_to_403()
+    {
+        var api = await SignIn();
+        server.SubtitlesArrive = false;
+        Assert.Null(await api.AddSubtitle("m0", "src", "a", tries: 2, pause: 1));
+        server.AllowSubtitles = false;
+        Assert.Equal(403, (await Assert.ThrowsAsync<HttpError>(() => api.FindSubtitles("m0", "pl"))).Code);
+    }
+
+    [Fact]
     public void Nagłówek_ma_tylko_ascii()
     {
         var header = new JellyfinClient("http://s", new Device("Zażółć \"x\", y", "i", "1"), "tok").Authorization;

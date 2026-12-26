@@ -4,6 +4,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -59,6 +60,12 @@ suspend fun findServer(input: String, device: Device): String? {
         }
     }
     return null
+}
+
+/** Ścieżka, której wcześniej nie było. Numery ścieżek mogą się przesunąć, więc ich nie porównujemy. */
+fun newSubtitle(before: List<MediaStream>, after: List<MediaStream>): MediaStream? {
+    val known = before.map { it.copy(index = 0) }.toMutableList()
+    return after.firstOrNull { !known.remove(it.copy(index = 0)) }
 }
 
 class Jellyfin(
@@ -231,6 +238,30 @@ class Jellyfin(
         return url("Videos/$itemId/$mediaSourceId/Subtitles/${stream.index}/Stream.$ext").toString()
     }
 
+    /** Szuka napisów przez wtyczkę serwera; [language] to "pl", "en" albo "de". Najpierw pasujące do pliku, potem popularne. */
+    suspend fun findSubtitles(itemId: String, language: String): List<RemoteSubtitle> {
+        val code = SUBTITLE_CODES[language] ?: "eng"
+        return get<List<RemoteSubtitle>>(url("Items/$itemId/RemoteSearch/Subtitles/$code"))
+            .sortedWith(compareByDescending<RemoteSubtitle> { it.matchesFile == true }.thenByDescending { it.downloads ?: 0 })
+    }
+
+    /**
+     * Serwer pobiera napisy i zapisuje je przy filmie. Plik widać dopiero po odświeżeniu w tle, a o nieudanym
+     * pobraniu serwer nie mówi, więc czekamy na nową ścieżkę; null, gdy się nie pojawiła.
+     */
+    suspend fun addSubtitle(itemId: String, mediaSourceId: String, subtitleId: String, tries: Int = 20, pause: Long = 1_500): MediaStream? {
+        suspend fun external() = item(itemId).mediaSources.let { all -> all.firstOrNull { it.id == mediaSourceId } ?: all.firstOrNull() }
+            ?.streams.orEmpty().filter { it.type == "Subtitle" && it.isExternal }
+        val before = external()
+        val target = url("Items/$itemId/RemoteSearch/Subtitles").newBuilder().addPathSegment(subtitleId).build()
+        call(target, JsonObject(emptyMap()))
+        repeat(tries) {
+            newSubtitle(before, external())?.let { return it }
+            delay(pause)
+        }
+        return null
+    }
+
     fun imageUrl(itemId: String, kind: String, width: Int): String =
         url("Items/$itemId/Images/$kind", "fillWidth" to width.takeIf { kind != "Logo" }, "maxWidth" to width).toString()
 
@@ -270,6 +301,7 @@ class Jellyfin(
     }
 
     companion object {
+        private val SUBTITLE_CODES = mapOf("pl" to "pol", "en" to "eng", "de" to "ger")
         private const val DATES = "DateCreated,DateLastMediaAdded"
 
         val defaultClient = OkHttpClient.Builder()

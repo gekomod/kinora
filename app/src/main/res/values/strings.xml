@@ -44,6 +44,16 @@
     <string name="back">Back</string>
     <string name="audio">Audio</string>
     <string name="subtitles">Subtitles</string>
+    <string name="subs_search">Search for subtitles…</string>
+    <string name="subs_pl">Polish</string>
+    <string name="subs_en">English</string>
+    <string name="subs_de">German</string>
+    <string name="subs_match">matches the file</string>
+    <string name="subs_downloads">Downloads: %1$s</string>
+    <string name="subs_none">No subtitles found. If this always happens, check the subtitle plugin in Jellyfin, e.g. OpenSubtitles.</string>
+    <string name="subs_denied">This user may not download subtitles. An administrator can allow it in the Jellyfin user settings.</string>
+    <string name="subs_missing">The subtitles did not appear. The server may have failed to download them, e.g. because of the OpenSubtitles limit.</string>
+    <string name="subs_loading">Downloading subtitles…</string>
     <string name="off">Off</string>
     <string name="lock">Lock screen</string>
     <string name="brightness">Brightness</string>

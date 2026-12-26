@@ -56,8 +56,18 @@ public class MediaSource
     public List<MediaStream> MediaStreams { get; set => field = value ?? []; } = [];
 }
 
+/// <summary>Napisy znalezione przez serwer (wtyczkę, np. OpenSubtitles), jeszcze niepobrane.</summary>
+public class RemoteSubtitle
+{
+    public string Id { get; set => field = value ?? ""; } = "";
+    public string Name { get; set => field = value ?? ""; } = "";
+    public int? DownloadCount { get; set; }
+    public bool? IsHashMatch { get; set; }
+}
+
 public class MediaStream
 {
+    public string? Path { get; set; }
     public string Type { get; set; } = "";
     public bool IsExternal { get; set; }
     public int Index { get; set; }
