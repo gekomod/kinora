@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinora: Jellyfin na telefon, telewizor, Windows i Switcha</title>
-<meta name="description" content="Darmowa aplikacja do serwera Jellyfin. Android, Android TV, Samsung, LG, Windows i Nintendo Switch.">
+<meta name="description" content="Darmowa aplikacja do serwera Jellyfin i Kinora-Server. Android, Android TV, Samsung, LG, Windows i Nintendo Switch.">
 <meta name="theme-color" content="#08141b">
 <link rel="canonical" href="https://gekomod.github.io/kinora/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Kinora: Twoje filmy na każdym ekranie w domu">
-<meta property="og:description" content="Darmowa aplikacja do serwera Jellyfin. Android, Android TV, Samsung, LG, Windows i Nintendo Switch.">
+<meta property="og:description" content="Darmowa aplikacja do serwera Jellyfin i Kinora-Server. Android, Android TV, Samsung, LG, Windows i Nintendo Switch.">
 <meta property="og:url" content="https://gekomod.github.io/kinora/">
 <meta property="og:image" content="https://gekomod.github.io/kinora/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,6 +28,7 @@
     <div class="langs" role="group" aria-label="Język / Language / Sprache">
       <button type="button" data-lang="pl" lang="pl" aria-label="Polski">PL</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
     </div>
+    <a href="#serwer" data-t="srvNav">Serwer</a>
     <a href="https://github.com/gekomod/kinora">GitHub</a>
   </nav>
 </header>
@@ -36,7 +37,7 @@
   <section class="hero wrap" id="pobierz">
     <div class="say">
       <h1 data-t="h1">Twoje filmy na każdym ekranie w domu</h1>
-      <p class="lead" data-t="lead">Kinora to darmowa aplikacja do Twojego serwera Jellyfin. Wybierz urządzenie, a pokażemy właściwy plik i instrukcję.</p>
+      <p class="lead" data-t="lead">Kinora to darmowa aplikacja do Twojego serwera: Jellyfin albo naszego Kinora-Server. Wybierz urządzenie, a pokażemy właściwy plik i instrukcję.</p>
     </div>
     <div class="pick" role="radiogroup" aria-label="Urządzenie" data-label="device" id="pick"></div>
     <div class="stage" id="stage" data-kind="tv">
@@ -48,7 +49,7 @@
       <h2 id="dev-name">Samsung</h2>
       <p id="dev-need" class="need"></p>
       <div class="files" id="files"></div>
-      <ol id="steps"></ol>
+      <ol id="steps" class="steps"></ol>
       <p id="dev-note" class="note"></p>
     </div>
     <noscript><p class="need">Pliki dla wszystkich urządzeń: <a href="https://github.com/gekomod/kinora/releases/latest">najnowsze wydanie na GitHubie</a>.</p></noscript>
@@ -60,6 +61,19 @@
       <h2 data-t="playH">Ten sam plik, który masz na serwerze</h2>
       <p data-t="playP">Na Androidzie i Windows Kinora zawsze odtwarza oryginał. Telewizory Samsung i LG oraz Switch proszą serwer o przerobienie filmu tylko wtedy, gdy same nie dają rady.</p>
     </div>
+  </section>
+
+  <section class="server wrap" id="serwer">
+    <div>
+      <h2 data-t="srvH">Nie masz serwera? Weź nasz</h2>
+      <p class="lead" data-t="srvP">Kinora-Server to nasz autorski serwer filmów i seriali. Jest darmowy, ma otwarty kod i nie potrzebuje Jellyfin.</p>
+      <div class="files"><a href="https://github.com/gekomod/kinora-server" data-t="srvGo">Kinora-Server na GitHubie</a></div>
+    </div>
+    <div>
+      <ol class="steps" id="srv-steps"></ol>
+      <p class="note" data-t="srvNote">Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jellyfin.</p>
+    </div>
+    <dl id="srv-can"></dl>
   </section>
 
   <section class="can wrap">
@@ -75,7 +89,7 @@
 </main>
 
 <footer class="wrap">
-  <p data-t="legal">Kinora jest darmowa i ma otwarty kod na licencji GPL-3.0. Nie jest częścią projektu Jellyfin.</p>
+  <p data-t="legal">Kinora jest darmowa i ma otwarty kod na licencji GPL-3.0. Kinora i Kinora-Server nie są częścią projektu Jellyfin.</p>
   <p><a href="https://github.com/gekomod/kinora/releases" data-t="all">Wszystkie wydania</a> <a href="https://github.com/gekomod/kinora/issues" data-t="bug">Zgłoś błąd</a> <a href="https://github.com/gekomod/kinora">GitHub</a></p>
 </footer>
 <script src="site.js"></script>

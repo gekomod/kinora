@@ -1,6 +1,7 @@
 # Kinora
 
-Alternatywny klient [Jellyfin](https://jellyfin.org) na telefony, telewizory, Windows i Nintendo Switch.
+Aplikacja do domowej biblioteki filmów i seriali na telefony, telewizory, Windows i Nintendo Switch.
+Łączy się z serwerem [Jellyfin](https://jellyfin.org) albo z naszym własnym [Kinora-Server](https://github.com/gekomod/kinora-server).
 Odtwarza przede wszystkim oryginalny plik, z logo filmu w odtwarzaczu, wznawianiem i wyborem ścieżek dźwięku oraz napisów.
 
 **Strona z pobieraniem i instrukcjami:** https://gekomod.github.io/kinora/
@@ -28,13 +29,53 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 - **Windows:** uruchom instalator, patrz [windows/README.md](windows/README.md).
 - **Nintendo Switch:** skopiuj plik do `/switch/` na karcie SD, patrz [switch/README.md](switch/README.md).
 
+## Serwer
+
+Kinora potrzebuje serwera z filmami. W aplikacji podajesz jego adres, login i hasło, a przy obu serwerach robi się to tak samo.
+
+### Współpraca z Jellyfin
+
+Kinora korzysta ze zwykłego API Jellyfin, więc na serwerze nie trzeba nic doinstalowywać.
+Biblioteki, konta, postęp oglądania i ulubione pozostają na serwerze.
+Niektóre funkcje zależą od jego ustawień:
+
+- **Transkodowanie** (Samsung, LG, Switch): użytkownik musi mieć na nie zgodę.
+- **Szukanie napisów** (Android, telewizory, Windows): potrzebna jest wtyczka, np. OpenSubtitles, i zgoda użytkownika na zarządzanie napisami.
+- **Logowanie kodem** (Android, Windows, a w wersjach nowszych niż 0.1.58 także telewizory i Switch): Quick Connect musi być włączony.
+
+### Kinora-Server
+
+[Kinora-Server](https://github.com/gekomod/kinora-server) to nasz autorski serwer filmów i seriali, pisany z myślą o aplikacjach Kinora.
+Nie wymaga Jellyfin i ma własny panel w przeglądarce.
+
+- Opisy i okładki z TMDB, a nowe pliki pojawiają się w bibliotece same.
+- Każdy użytkownik ma własny postęp, „Oglądaj dalej”, obejrzane i ulubione.
+- Oceny IMDb przy filmach i serialach.
+- Logowanie kodem: aplikacja pokazuje 6 cyfr, a Ty wpisujesz je w panelu (Urządzenia → „Szybkie logowanie”).
+- Napisy leżące obok filmu i zaszyte w pliku.
+- Transkodowanie dla telewizorów i Switcha, gdy same nie odtworzą pliku.
+
+Najprościej uruchomić go w Dockerze (amd64 i arm64):
+
+```bash
+curl -O https://raw.githubusercontent.com/gekomod/kinora-server/main/docker-compose.yml
+# popraw w nim ścieżki do filmów
+docker compose up -d
+```
+
+Potem otwórz panel `http://IP_SERWERA:8787` i załóż konto administratora. Dodaj tam też swój darmowy klucz TMDB, bo bez niego filmy nie dostaną z TMDB opisów i okładek.
+W aplikacji wpisz adres `IP_SERWERA:8787` oraz login i hasło z panelu.
+Szczegóły i instalacja bez Dockera są w [README serwera](https://github.com/gekomod/kinora-server#readme).
+
+Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jellyfin.
+
 ## Co potrafi
 
 - **Profile** w stylu „Kto ogląda?” (Android, telewizory, Windows).
 - **Oryginalny plik bez transkodowania** na Androidzie i Windows.
   Telewizory Samsung i LG oraz Switch proszą serwer o transkodowanie tylko wtedy, gdy same nie dają rady.
 - **Szukanie napisów** w menu napisów odtwarzacza (Android, telewizory, Windows).
-  Szuka serwer, więc potrzebna jest w Jellyfin wtyczka, np. OpenSubtitles, a użytkownik musi mieć zgodę na zarządzanie napisami.
+  Działa z serwerem Jellyfin, patrz [Współpraca z Jellyfin](#współpraca-z-jellyfin).
 - **Języki:** polski, angielski i niemiecki (Android, Samsung, LG, Switch).
 - **Pilot Magic** na LG: kursor, kółko i przewijanie po pasku filmu.
 - **Wygaszacz ekranu** na wszystkich platformach: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach (na Switchu kafelkiem w rzędzie „Biblioteki”).
@@ -65,4 +106,4 @@ Bez nich każde wydanie ma inny klucz i przed aktualizacją trzeba odinstalować
 
 ## Licencja
 
-[GPL-3.0](LICENSE). Kinora nie jest częścią projektu Jellyfin.
+[GPL-3.0](LICENSE). Kinora i Kinora-Server nie są częścią projektu Jellyfin.
