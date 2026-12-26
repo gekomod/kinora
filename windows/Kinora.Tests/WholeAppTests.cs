@@ -34,7 +34,8 @@ public abstract class RunningApp : IDisposable
         File.WriteAllText(file + ".nowe", command);
         File.Move(file + ".nowe", file);
         await Wait.Until(() => File.Exists(file + ".ok"));
-        var margin = double.Parse(File.ReadAllText(file + ".ok"));
+        var answer = File.ReadAllText(file + ".ok");
+        Assert.True(double.TryParse(answer, out var margin), answer);
         File.Delete(file + ".ok");
         return margin;
     }

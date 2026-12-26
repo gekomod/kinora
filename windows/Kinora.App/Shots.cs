@@ -139,11 +139,16 @@ static class Shots
             if (command == "full") w.Fullscreen = true;
             if (command == "leave") w.StopPlaying();
             if (command == "pause") player!.Mpv!.TogglePause();
-            if (command == "tracks") player!.Overlay.OpenTracks();
-            if (command.StartsWith("click ")) Click(player!.Overlay.Menu!, command[6..]);
-            if (command.StartsWith("menu ")) SaveMenu((FrameworkElement)player!.Overlay.Menu!, command[5..]);
+            var answer = "";
+            try
+            {
+                if (command == "tracks") { player!.Overlay.MenuStays = true; player.Overlay.OpenTracks(); }
+                if (command.StartsWith("click ")) Click(player!.Overlay.Menu ?? throw new InvalidOperationException("Menu jest zamknięte"), command[6..]);
+                if (command.StartsWith("menu ")) SaveMenu((FrameworkElement?)player!.Overlay.Menu ?? throw new InvalidOperationException("Menu jest zamknięte"), command[5..]);
+            }
+            catch (Exception e) { answer = command + ": " + e; }
             if (command == "channel") Player.PlayerView.OpenChannel(new Item { Id = "c0", Name = "Kanał Pierwszy", Type = "TvChannel" });
-            File.WriteAllText(file + ".tmp", ((w.Layer as FrameworkElement)?.Margin.Top ?? -1).ToString());
+            File.WriteAllText(file + ".tmp", answer != "" ? answer : ((w.Layer as FrameworkElement)?.Margin.Top ?? -1).ToString());
             File.Move(file + ".tmp", file + ".ok", true);
         }
     }

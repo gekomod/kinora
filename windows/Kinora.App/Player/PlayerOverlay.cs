@@ -155,6 +155,8 @@ class PlayerOverlay : Window
 
     /// <summary>Zawartość otwartego menu.</summary>
     public UIElement? Menu => menu.IsOpen ? menu.Child : null;
+    /// <summary>Dla testów: okno w tle traci mysz, a wtedy Windows samo zamyka menu.</summary>
+    public bool MenuStays { set => menu.StaysOpen = value; }
 
     void FindSubtitles()
     {
