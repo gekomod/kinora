@@ -76,6 +76,16 @@ public sealed class PlayerTests : IDisposable
     }
 
     [Fact]
+    public async Task Napisy_dodane_w_trakcie_filmu_od_razu_się_włączają()
+    {
+        var p = Open(30, more: new() { ["sid"] = "no" });
+        await Wait.Until(() => p.Position > 0.3);
+        p.AddSubtitle(api.Server + "/Videos/m0/src/Subtitles/3/Stream.srt", "Pobrane");
+        await Wait.Until(() => p.Tracks.Any(t => t is { Type: "sub", Title: "Pobrane", Selected: true }));
+        Assert.False(p.Paused);
+    }
+
+    [Fact]
     public async Task Zniknięcie_serwera_kończy_się_błędem_i_zna_pozycję()
     {
         // Mały bufor, żeby film nie zdążył wczytać się cały.

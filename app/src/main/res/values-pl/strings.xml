@@ -44,6 +44,16 @@
     <string name="back">Wstecz</string>
     <string name="audio">Dźwięk</string>
     <string name="subtitles">Napisy</string>
+    <string name="subs_search">Szukaj napisów…</string>
+    <string name="subs_pl">Polski</string>
+    <string name="subs_en">Angielski</string>
+    <string name="subs_de">Niemiecki</string>
+    <string name="subs_match">pasują do pliku</string>
+    <string name="subs_downloads">Pobrania: %1$s</string>
+    <string name="subs_none">Nie znaleziono napisów. Jeśli tak jest zawsze, sprawdź w Jellyfin wtyczkę z napisami, np. OpenSubtitles.</string>
+    <string name="subs_denied">Ten użytkownik nie może pobierać napisów. Administrator włączy to w Jellyfin, w ustawieniach użytkownika.</string>
+    <string name="subs_missing">Napisy się nie pojawiły. Serwer mógł ich nie pobrać, np. z powodu limitu OpenSubtitles.</string>
+    <string name="subs_loading">Pobieranie napisów…</string>
     <string name="off">Wyłączone</string>
     <string name="lock">Blokada ekranu</string>
     <string name="brightness">Jasność</string>

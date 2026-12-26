@@ -103,6 +103,13 @@ section h2 { padding: 0 50px; }
 .shade { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
 .dialog { width: 640px; padding: 40px; border-radius: 24px; background: #17242d; border: 2px solid rgba(143,184,192,.3); text-align: center; }
 .dialog .actions { justify-content: center; margin-top: 30px; }
+.dialog.wide { width: 1100px; text-align: left; }
+.dialog.wide .actions { justify-content: flex-start; margin-top: 10px; }
+.dialog .list { height: auto; max-height: 640px; padding: 24px; }
+.list .option { padding: 14px 26px; margin-bottom: 12px; }
+.list .option b { overflow-wrap: break-word; word-wrap: break-word; }
+.list .option .icon { margin-right: 14px; }
+.list .note { padding: 20px 0; }
 .dots { font-size: 44px; letter-spacing: 18px; color: #7fd6c9; }
 .pad { display: flex; flex-wrap: wrap; width: 390px; margin: 0 auto 14px; }
 .pad i { width: 110px; height: 110px; margin: 0 10px 20px; }

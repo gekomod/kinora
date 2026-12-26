@@ -121,6 +121,9 @@ public sealed partial class Mpv
     /// <param name="type">"audio" albo "sub"; id null wyłącza.</param>
     public void Select(string type, int? id) => SetProperty(type == "audio" ? "aid" : "sid", id?.ToString() ?? "no");
 
+    /// <summary>Dołącza napisy w trakcie filmu i od razu je włącza.</summary>
+    public void AddSubtitle(string url, string title) => Command("sub-add", url, "select", title);
+
     /// <summary>Zerwane połączenie potrafi wyglądać jak koniec pliku.</summary>
     public static bool ReachedEnd(double position, double duration) => duration <= 0 || position > duration * .9;
 

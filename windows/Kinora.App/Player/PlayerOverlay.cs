@@ -153,7 +153,20 @@ class PlayerOverlay : Window
         tracks.Visibility = m.Tracks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    void OpenTracks()
+    /// <summary>Zawartość otwartego menu.</summary>
+    public UIElement? Menu => menu.IsOpen ? menu.Child : null;
+
+    void FindSubtitles()
+    {
+        UIElement? mine = null;
+        // Po pobraniu zamykamy tylko to okienko, nie menu otwarte w międzyczasie.
+        mine = Ui.Popover(new SubtitleSearch(player, () => { if (menu.Child == mine) menu.IsOpen = false; }));
+        menu.PlacementTarget = tracks;
+        menu.Child = mine;
+        menu.IsOpen = true;
+    }
+
+    public void OpenTracks()
     {
         if (player.Mpv is not { } m) return;
         StackPanel List(string type, string title, bool off)
@@ -168,6 +181,12 @@ class PlayerOverlay : Window
             var list = m.Tracks.Where(t => t.Type == type).ToList();
             if (off) Add(S.T("off"), list.All(t => !t.Selected), null);
             foreach (var t in list) Add(t.Title, t.Selected, t.Id);
+            if (off && player.CanFindSubtitles)
+            {
+                var find = Ui.Button("Button", Ui.Row(10, Icons.Make("search", 16), Ui.Text(S.T("findsubs"), 15.5)), FindSubtitles, 40, 8, S.T("findsubs"));
+                (find.HorizontalContentAlignment, find.Padding) = (HorizontalAlignment.Left, new(14, 0, 12, 0));
+                column.Children.Add(find);
+            }
             column.MinWidth = 220;
             return column;
         }

@@ -26,6 +26,11 @@ public sealed class MockJellyfin : IDisposable
     public bool SupportRange { get; set; } = true;
     public bool ChannelNeedsTranscoding { get; set; }
     public bool HasLiveTv { get; set; } = true;
+    /// <summary>Czy użytkownik może zarządzać napisami.</summary>
+    public bool AllowSubtitles { get; set; } = true;
+    /// <summary>Czy pobranie napisów się udaje; o porażce prawdziwy serwer też milczy.</summary>
+    public bool SubtitlesArrive { get; set; } = true;
+    int subtitleReads = -1;
     /// <summary>Po tylu bajtach strumienia serwer zrywa połączenie (raz).</summary>
     public long? CutAfter { get; set; }
     public byte[] Video { get; set; } = [];
@@ -107,6 +112,13 @@ public sealed class MockJellyfin : IDisposable
             ["PlaybackPositionTicks"] = position ?? (id == "m0" ? ServerPosition : 0), ["IsFavorite"] = favorites.ContainsKey(id),
             ["Played"] = played.ContainsKey(id), ["LastPlayedDate"] = LastPlayed.ToString("O"),
         };
+        // Pobrane napisy widać dopiero przy drugim odczycie, a stara ścieżka zmienia wtedy numer.
+        if (id == "m0" && subtitleReads >= 0 && ++subtitleReads >= 2)
+        {
+            var streams = (JsonArray)item["MediaSources"]![0]!["MediaStreams"]!;
+            streams[2]!["Index"] = 3;
+            streams.Insert(2, new JsonObject { ["Type"] = "Subtitle", ["Index"] = 2, ["Codec"] = "subrip", ["Language"] = "pol", ["DisplayTitle"] = "Polski pobrany", ["IsExternal"] = true, ["Path"] = "/filmy/m0.pol.1.srt" });
+        }
         return item;
     }
 
@@ -143,6 +155,16 @@ public sealed class MockJellyfin : IDisposable
         if (TokenExpired || !(req.Headers["Authorization"] ?? "").Contains("tajny-token")) { Status(401); return; }
 
         if (p.EndsWith("/LocalTrailers")) { await Send(new JsonArray()); return; }
+        if (p.Contains("/RemoteSearch/Subtitles/"))
+        {
+            if (!AllowSubtitles) { Status(403); return; }
+            if (req.HttpMethod == "POST") { if (SubtitlesArrive) subtitleReads = 0; Status(204); return; }
+            await Send(p.EndsWith("/pol") ? new JsonArray(
+                new JsonObject { ["Id"] = "a", ["Name"] = "Ekspedycja.Polnoc.HDTV", ["DownloadCount"] = 870 },
+                new JsonObject { ["Id"] = "b", ["Name"] = "Ekspedycja.Polnoc.WEB-DL", ["DownloadCount"] = 12430, ["IsHashMatch"] = false },
+                new JsonObject { ["Id"] = "srt-pol/1 2", ["Name"] = "Ekspedycja.Polnoc.1080p.BluRay", ["DownloadCount"] = null, ["IsHashMatch"] = true }) : new JsonArray());
+            return;
+        }
         if (p.Contains("/Subtitles/")) { await Bytes("1\r\n00:00:00,000 --> 00:09:00,000\r\nTo są napisy testowe\r\n"u8.ToArray(), "text/plain"); return; }
         if (p.EndsWith("/stream") || p.EndsWith("/Download") || p == "live.ts") { await Stream(req, res); return; }
         if (p.StartsWith("Sessions/")) { Reports.Enqueue(new Report(p, body == "" ? null : JsonNode.Parse(body))); Status(204); return; }

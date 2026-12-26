@@ -33,6 +33,8 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 - **Profile** w stylu „Kto ogląda?” (Android, telewizory, Windows).
 - **Oryginalny plik bez transkodowania** na Androidzie i Windows.
   Telewizory Samsung i LG oraz Switch proszą serwer o transkodowanie tylko wtedy, gdy same nie dają rady.
+- **Szukanie napisów** w menu napisów odtwarzacza (Android, telewizory, Windows).
+  Szuka serwer, więc potrzebna jest w Jellyfin wtyczka, np. OpenSubtitles, a użytkownik musi mieć zgodę na zarządzanie napisami.
 - **Języki:** polski, angielski i niemiecki (Android, Samsung, LG, Switch).
 - **Pilot Magic** na LG: kursor, kółko i przewijanie po pasku filmu.
 - **Wygaszacz ekranu** na wszystkich platformach: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach (na Switchu kafelkiem w rzędzie „Biblioteki”).

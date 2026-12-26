@@ -73,6 +73,44 @@ class JellyfinTest {
         assertTrue(path.contains("recursive=true") && path.contains("includeItemTypes=Movie"))
     }
 
+    private fun subtitles(vararg paths: String) = MockResponse().setBody(
+        """{"Id":"i","MediaSources":[{"Id":"m","MediaStreams":[{"Type":"Subtitle","Index":1},""" +
+            paths.mapIndexed { n, p -> """{"Type":"Subtitle","IsExternal":true,"Index":${n + 2},"Codec":"subrip","DisplayTitle":"Polski","Path":"$p"}""" }.joinToString(",") + "]}]}",
+    )
+
+    @Test fun foundSubtitlesStartWithTheOnesMatchingTheFile() = runTest {
+        server.enqueue(MockResponse().setBody("""[{"Id":"a","Name":"A","DownloadCount":5},{"Id":"b","Name":"B","DownloadCount":900,"IsHashMatch":false},{"Id":"c","Name":"C","DownloadCount":null,"IsHashMatch":true}]"""))
+        val found = Jellyfin(base(), device, "t", "u").findSubtitles("i", "pl")
+        assertEquals("/jellyfin/Items/i/RemoteSearch/Subtitles/pol", server.takeRequest().path)
+        assertEquals(listOf("c", "b", "a"), found.map { it.id })
+    }
+
+    @Test fun downloadedSubtitleIsRecognizedEvenWhenIndexesShift() = runTest {
+        server.enqueue(subtitles("/f.pol.srt"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        server.enqueue(subtitles("/f.pol.srt"))
+        server.enqueue(subtitles("/f.pol.1.srt", "/f.pol.srt"))
+        val added = Jellyfin(base(), device, "t", "u").addSubtitle("i", "m", "x_1/2 3", pause = 1)
+        assertEquals("/f.pol.1.srt", added!!.path)
+        server.takeRequest()
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/jellyfin/Items/i/RemoteSearch/Subtitles/x_1%2F2%203", request.path)
+    }
+
+    @Test fun subtitleThatNeverAppearsGivesNull() = runTest {
+        server.enqueue(subtitles("/f.pol.srt"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        repeat(2) { server.enqueue(subtitles("/f.pol.srt")) }
+        assertNull(Jellyfin(base(), device, "t", "u").addSubtitle("i", "m", "x", tries = 2, pause = 1))
+    }
+
+    @Test fun missingSubtitlePermissionSurfacesAs403() = runTest {
+        server.enqueue(MockResponse().setResponseCode(403))
+        val error = runCatching { Jellyfin(base(), device, "t", "u").findSubtitles("i", "de") }.exceptionOrNull()
+        assertEquals(403, (error as HttpError).code)
+    }
+
     @Test fun playerHeaderHasNoCommas() {
         assertEquals("MediaBrowser Token=\"abc\"", Jellyfin("http://h", device, "abc").playerAuthorization())
     }

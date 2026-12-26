@@ -28,7 +28,8 @@ const all = [...movies, series, ...episodes];
 const list = (Items) => ({ Items, TotalRecordCount: Items.length });
 const reports = [];
 // Udawane kłopoty: telewizor nie czyta oryginału albo film ma DTS. asked: o co poproszono serwer.
-const trouble = { broken: false, dts: false, asked: [], stopped: 0 };
+// denied: brak uprawnienia do napisów; subtitles: odczyty pozycji od pobrania napisów (widać je od drugiego).
+const trouble = { broken: false, dts: false, asked: [], stopped: 0, denied: false, subtitles: -1 };
 
 function start(port, video) {
   return new Promise((resolve) => {
@@ -46,6 +47,13 @@ function start(port, video) {
       if (p.endsWith('/LocalTrailers')) return send([]);
       if (p === 'fake-trailer.html') { res.setHeader('Content-Type', 'text/html'); return res.end('<script>parent.postMessage("kinora:playing","*")</script>'); }
       if (p.includes('/Images/')) { res.setHeader('Content-Type', 'image/png'); const n = (p.charCodeAt(7) * 37) % 100; return res.end(png(30 + n, 100 + n / 2, 120)); }
+      if ((m = /^Items\/\w+\/RemoteSearch\/Subtitles\/(.+)$/.exec(p))) {
+        if (trouble.denied) { res.statusCode = 403; return res.end(); }
+        if (req.method === 'POST') { if (decodeURIComponent(m[1]) === 'srt/1 2') trouble.subtitles = 0; res.statusCode = 204; return res.end(); }
+        return send(m[1] !== 'pol' ? [] : [{ Id: 'a', Name: 'Testowi.Odkrywcy.S01E01.HDTV', DownloadCount: 870 }, { Id: 'srt/1 2', Name: 'Testowi.Odkrywcy.S01E01.1080p.BluRay', IsHashMatch: true }]
+          .concat(Array.from({ length: 12 }, (_, i) => ({ Id: 'x' + i, Name: 'Testowi.Odkrywcy.S01E01.Wersja.' + i, DownloadCount: i }))));
+      }
+      if (p.endsWith('.vtt') && p.includes('/Subtitles/7/')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są pobrane napisy');
       if (p.endsWith('.vtt')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są napisy testowe');
       if ((m = /^Items\/(\w+)\/PlaybackInfo$/.exec(p))) {
         let body = '';
@@ -83,6 +91,10 @@ function start(port, video) {
       if ((m = /^Items\/(\w+)\/Similar$/.exec(p))) return send(list(movies.slice(1, 6)));
       if ((m = /^Items\/(\w+)$/.exec(p))) {
         const item = all.find((i) => i.Id === m[1]);
+        if (trouble.subtitles >= 0 && ++trouble.subtitles >= 2) {
+          const source = item.MediaSources[0];
+          return send({ ...item, MediaSources: [{ ...source, MediaStreams: [...source.MediaStreams, { Type: 'Subtitle', Index: 7, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski pobrany', IsExternal: true, Path: '/e0.pol.srt' }] }] });
+        }
         if (!trouble.dts) return send(item);
         return send({ ...item, MediaSources: [{ Id: 'src', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Codec: 'dts', Language: 'pol', DisplayTitle: 'Polski DTS' }] }] });
       }

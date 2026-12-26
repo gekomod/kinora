@@ -79,7 +79,7 @@ Screens.player = function (el, params) {
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
   var pending = null, seekTimer = null, dragging = false;
   // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
-  var level = 0, session = null, run = 0;
+  var level = 0, session = null, run = 0, menu = null;
 
   function report(kind) {
     if (ready) api.report(kind, item.Id, sourceId, position, paused, session).catch(function () {});
@@ -182,6 +182,22 @@ Screens.player = function (el, params) {
       if (subtitle === i) cues = Lib.parseVtt(text);
     }).catch(function () {});
   }
+  function textSubtitles(streams) {
+    return streams.filter(function (s) { return s.Type === 'Subtitle' && TEXT_SUBS.indexOf(String(s.Codec).toLowerCase()) >= 0; });
+  }
+  function openMenu() {
+    if (!item || !sourceId || menu) return;
+    menu = openSubtitles({
+      itemId: item.Id, sourceId: sourceId, streams: subStreams, selected: subtitle,
+      pick: pickSubtitle,
+      added: function (all, added) {
+        if (closed) return;
+        subStreams = textSubtitles(all);
+        pickSubtitle(subStreams.indexOf(added));
+      },
+      closed: function () { menu = null; if (!closed) showOsd(); }
+    });
+  }
   function supported(i) { return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec); }
   function canTranscode() { return settings().transcode !== 'off'; }
   function chooseAudio(i) {
@@ -202,6 +218,7 @@ Screens.player = function (el, params) {
   }
   function fail() {
     if (closed || el.querySelector('.center')) return;
+    if (menu) menu.close();
     spinner.remove();
     var why = canTranscode() ? T('Serwer też nie przygotował pliku. Sprawdź w Jellyfin, czy ten użytkownik może transkodować.') : T('Transkodowanie jest wyłączone w Ustawieniach.');
     var box = add(el, h('<div class="center"><p>' + T('Telewizor nie potrafi odtworzyć tego pliku.') + '<br>' + why + '</p></div>'));
@@ -229,6 +246,7 @@ Screens.player = function (el, params) {
     report('stop');
     stopServer();
     closed = true;
+    if (menu) menu.close();
     clearTimeout(hideTimer); clearTimeout(seekTimer); clearInterval(reportTimer);
     if (engine) engine.close();
     document.body.classList.remove('playing');
@@ -242,7 +260,7 @@ Screens.player = function (el, params) {
   add(actions, btn('−10 s', function () { seekBy(-10); }));
   add(actions, btn('+30 s', function () { seekBy(30); }));
   var audioButton = add(actions, btn(T('Dźwięk'), function () { if (audioStreams.length) chooseAudio((audio + 1) % audioStreams.length); showOsd(); }));
-  var subButton = add(actions, btn(T('Napisy: {0}', T('wyłączone')), function () { pickSubtitle(subtitle + 1 >= subStreams.length ? -1 : subtitle + 1); showOsd(); }));
+  var subButton = add(actions, btn(T('Napisy: {0}', T('wyłączone')), openMenu));
 
   Player = {
     close: close,
@@ -343,7 +361,7 @@ Screens.player = function (el, params) {
     sourceId = source.Id;
     var streams = source.MediaStreams || [];
     audioStreams = streams.filter(function (s) { return s.Type === 'Audio'; });
-    subStreams = streams.filter(function (s) { return s.Type === 'Subtitle' && TEXT_SUBS.indexOf(String(s.Codec).toLowerCase()) >= 0; });
+    subStreams = textSubtitles(streams);
     showLogo(it);
     position = params.fromStart || !it.UserData ? 0 : (it.UserData.PlaybackPositionTicks || 0) / Lib.TICKS;
     document.body.classList.add('playing');

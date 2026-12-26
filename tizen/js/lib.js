@@ -71,6 +71,25 @@
     return cues;
   }
 
+  // Znalezione napisy: najpierw pasujące do pliku, potem popularne.
+  function sortSubtitles(list) {
+    return list.map(function (s, i) { return { s: s, i: i }; }).sort(function (a, b) {
+      return (b.s.IsHashMatch ? 1 : 0) - (a.s.IsHashMatch ? 1 : 0) || (b.s.DownloadCount || 0) - (a.s.DownloadCount || 0) || a.i - b.i;
+    }).map(function (x) { return x.s; });
+  }
+
+  // Ścieżka, której wcześniej nie było. Numery ścieżek mogą się przesunąć, więc ich nie porównujemy.
+  function newSubtitle(before, after) {
+    function external(s) { return s.Type === 'Subtitle' && s.IsExternal; }
+    function key(s) { return JSON.stringify([s.Path, s.DisplayTitle, s.Language, s.Codec]); }
+    var known = before.filter(external).map(key);
+    return after.filter(external).filter(function (s) {
+      var i = known.indexOf(key(s));
+      if (i >= 0) known.splice(i, 1);
+      return i < 0;
+    })[0] || null;
+  }
+
   // Blokada przed dziećmi, nie szyfrowanie: tokeny i tak leżą w pamięci aplikacji.
   function pinHash(userId, pin) {
     var s = userId + ':' + pin, h = 2166136261;
@@ -106,7 +125,7 @@
   }
 
   var lib = {
-    needsAudioTranscode: needsAudioTranscode, youtubeId: youtubeId, pickTrailer: pickTrailer,
+    sortSubtitles: sortSubtitles, newSubtitle: newSubtitle, needsAudioTranscode: needsAudioTranscode, youtubeId: youtubeId, pickTrailer: pickTrailer,
     TICKS: TICKS, serverCandidates: serverCandidates, isNew: isNew, formatTime: formatTime,
     formatDuration: formatDuration, ageLabel: ageLabel, parseVtt: parseVtt, pinHash: pinHash
   };

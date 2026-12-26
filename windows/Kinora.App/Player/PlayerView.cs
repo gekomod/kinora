@@ -20,11 +20,13 @@ class PlayerView : ContentControl, ILayer, IDisposable
     readonly MpvHost host = new();
     readonly PlayerOverlay overlay;
     readonly DispatcherTimer progress = new() { Interval = TimeSpan.FromSeconds(10) };
+    readonly List<(string, string)> added = [];
     bool disposed, muted, fill, wasPaused;
     public Mpv? Mpv { get; private set; }
     public Item? Next { get; private set; }
     public Playable What => what;
     public bool Disposed => disposed;
+    public PlayerOverlay Overlay => overlay;
 
     // ───── Otwieranie
 
@@ -199,7 +201,23 @@ class PlayerView : ContentControl, ILayer, IDisposable
     {
         // Strumień kanału jest już zamknięty na serwerze i trzeba go otworzyć od nowa.
         if (what.Live != null) OpenChannel(what.Item, this);
-        else Start(session, what with { Start = Mpv?.Position ?? what.Start });
+        else Start(session, what with { Start = Mpv?.Position ?? what.Start, Subtitles = [.. what.Subtitles, .. added] });
+    }
+
+    // ───── Szukanie napisów
+
+    /// <summary>Szuka serwer, więc tylko dla filmów i odcinków oglądanych z serwera.</summary>
+    public bool CanFindSubtitles => what is { Local: null, Live: null, Trailer: false };
+    public Task<List<RemoteSubtitle>> FindSubtitles(string language) => session.Api.FindSubtitles(what.Item.Id, language);
+
+    /// <summary>false, gdy napisy nie pojawiły się na serwerze.</summary>
+    public async Task<bool> AddSubtitle(RemoteSubtitle found)
+    {
+        if (await session.Api.AddSubtitle(what.Item.Id, what.SourceId, found.Id) is not { } s) return false;
+        var (url, title) = (session.Api.SubtitleUrl(what.Item.Id, what.SourceId, s), s.DisplayTitle ?? s.Language ?? found.Name);
+        added.Add((url, title));
+        if (!disposed) Mpv?.AddSubtitle(url, title);
+        return true;
     }
 
     // ───── Sterowanie

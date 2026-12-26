@@ -139,10 +139,21 @@ static class Shots
             if (command == "full") w.Fullscreen = true;
             if (command == "leave") w.StopPlaying();
             if (command == "pause") player!.Mpv!.TogglePause();
+            if (command == "tracks") player!.Overlay.OpenTracks();
+            if (command.StartsWith("click ")) Click(player!.Overlay.Menu!, command[6..]);
+            if (command.StartsWith("menu ")) SaveMenu((FrameworkElement)player!.Overlay.Menu!, command[5..]);
             if (command == "channel") Player.PlayerView.OpenChannel(new Item { Id = "c0", Name = "Kanał Pierwszy", Type = "TvChannel" });
             File.WriteAllText(file + ".tmp", ((w.Layer as FrameworkElement)?.Margin.Top ?? -1).ToString());
             File.Move(file + ".tmp", file + ".ok", true);
         }
+    }
+
+    static void SaveMenu(FrameworkElement menu, string path)
+    {
+        var bitmap = new RenderTargetBitmap((int)menu.ActualWidth, (int)menu.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(menu);
+        using var f = File.Create(path);
+        new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } }.Save(f);
     }
 
     static void SaveArt(string path)

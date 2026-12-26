@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Forward10
@@ -88,6 +89,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -294,7 +296,26 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
         if (failed) Failure(onExit)
     }
 
-    menu?.let { type -> TrackMenu(player, type) { menu = null } }
+    menu?.let { type ->
+        if (type == "search") {
+            SubtitleSearch(
+                find = { api.findSubtitles(item.id, it) },
+                // Zakres odtwarzacza, nie okna: zamknięcie listy nie przerywa pobierania.
+                download = { found ->
+                    scope.async {
+                        runCatching {
+                            val added = api.addSubtitle(item.id, sourceId, found.id)
+                            if (added != null) player.addSubtitle(api.subtitleUrl(item.id, sourceId, added), added.title ?: added.language ?: found.name)
+                            added != null
+                        }
+                    }
+                },
+                onClose = { menu = null },
+            )
+        } else {
+            TrackMenu(player, type, onSearch = { menu = "search" }) { menu = null }
+        }
+    }
 }
 
 /** Przesunięcie w poziomie przewija; w pionie: lewa połowa to jasność, prawa głośność. */
@@ -458,7 +479,7 @@ private fun Controls(
 }
 
 @Composable
-private fun TrackMenu(player: MpvPlayer, type: String, onClose: () -> Unit) {
+private fun TrackMenu(player: MpvPlayer, type: String, onSearch: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { FocusButton(stringResource(R.string.done), onClick = onClose) },
@@ -477,6 +498,9 @@ private fun TrackMenu(player: MpvPlayer, type: String, onClose: () -> Unit) {
                         player.select(type, t.id)
                         onClose()
                     }
+                }
+                if (type == "sub") item {
+                    FocusButton(stringResource(R.string.subs_search), primary = false, icon = Icons.Outlined.Search, onClick = onSearch)
                 }
             }
         },
