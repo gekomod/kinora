@@ -59,7 +59,7 @@ header .actions { margin-top: 18px; }
 .fade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(11,18,23,.92), rgba(11,18,23,.3) 60%, transparent), linear-gradient(0deg, #0b1217, transparent 45%); }
 .hero .info { position: absolute; left: 50px; bottom: 24px; width: 1000px; }
 .hero h1 { font-size: 66px; font-weight: 900; }
-.title-logo { max-width: 520px; max-height: 180px; }
+.title-logo { display: block; max-width: 520px; max-height: 180px; }
 .overview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 10px 0 24px; color: #dde7ea; }
 .kind { display: inline-block; padding: 2px 22px; border-radius: 30px; background: #23867f; font-size: 20px; margin-bottom: 12px; }
 .badge { display: inline-block; border: 2px solid #7fd6c9; border-radius: 10px; padding: 0 10px; margin-left: 12px; font-size: 21px; }
