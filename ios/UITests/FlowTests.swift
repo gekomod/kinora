@@ -1,0 +1,137 @@
+import XCTest
+
+/// Przejście przez aplikację z udawanym serwerem (tizen/test/mock.js na porcie 8096).
+final class FlowTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchArguments = ["-reset", "-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL"]
+        app.launch()
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+    @discardableResult private func see(_ e: XCUIElement, _ seconds: Double = 20, line: UInt = #line) -> XCUIElement {
+        if !e.waitForExistence(timeout: seconds) { shot("brak"); print(app.debugDescription) }
+        XCTAssertTrue(e.exists, "nie widać: \(e)", line: line)
+        return e
+    }
+    private func connect() {
+        see(app.textFields["server"]).tap()
+        app.textFields["server"].typeText("127.0.0.1:8096\n")
+        see(app.textFields["username"]).tap()
+        app.textFields["username"].typeText("test\n")
+    }
+    private func signIn() {
+        connect()
+        app.secureTextFields["password"].typeText("test1234\n")
+        see(element("home"))
+    }
+    /// Pasek odtwarzacza chowa się po 5 s, więc przed dotknięciem trzeba go przywołać.
+    private func panel() { if !element("playpause").exists { element("video").tap() }; see(element("playpause")) }
+
+    func testLogowanieHaslem() {
+        see(app.textFields["server"])
+        shot("01-adres")
+        connect()
+        shot("02-logowanie")
+        app.secureTextFields["password"].typeText("zle\n")
+        XCTAssertTrue(see(element("problem")).label.contains("Błędna nazwa"))
+        app.secureTextFields["password"].tap()
+        app.secureTextFields["password"].typeText("test1234\n")
+        see(element("home"))
+        sleep(2)
+        shot("03-start")
+    }
+
+    func testLogowanieKodemIProfil() {
+        connect()
+        app.buttons["quick"].tap()
+        XCTAssertEqual(see(element("code")).label, "482913")
+        shot("04-kod")
+        see(element("home"))
+        app.terminate()
+        app.launchArguments.removeFirst()
+        app.launch()
+        see(app.staticTexts["Kto ogląda?"])
+        shot("05-profile")
+        app.buttons["test"].tap()
+        see(element("home"))
+    }
+
+    func testBibliotekaISzukanie() {
+        signIn()
+        app.tabBars.buttons["Biblioteka"].tap()
+        see(app.buttons["Wesoła Łąka"])
+        shot("06-biblioteka")
+        app.tabBars.buttons["Szukaj"].tap()
+        let field = see(app.searchFields.firstMatch)
+        field.tap()
+        field.typeText("borsuk")
+        see(app.buttons["Dzielny Borsuk i Zaginiona Latarnia"]).tap()
+        see(element("play"))
+        sleep(1)
+        shot("07-film")
+        app.tabBars.buttons["Ustawienia"].tap()
+        see(app.staticTexts["Preferowany dźwięk"])
+        shot("08-ustawienia")
+    }
+
+    func testFilmSciezkiINapisy() {
+        signIn()
+        app.tabBars.buttons["Szukaj"].tap()
+        let field = see(app.searchFields.firstMatch)
+        field.tap()
+        field.typeText("odkrywcy")
+        see(app.buttons["Testowi Odkrywcy"]).tap()
+        let episode = see(element("episode-e0"))
+        shot("09-serial")
+        while !episode.isHittable { app.swipeUp() }
+        episode.tap()
+
+        see(element("video"))
+        // Film naprawdę gra: pozycja rośnie.
+        panel()
+        let start = Date()
+        while element("position").label < "0:02", Date().timeIntervalSince(start) < 40 { usleep(500_000); panel() }
+        XCTAssertGreaterThanOrEqual(element("position").label, "0:02")
+        shot("10-film-gra")
+        element("playpause").tap()
+        XCTAssertEqual(element("playpause").value as? String, "paused")
+
+        element("audioMenu").tap()
+        see(app.navigationBars["Dźwięk"])
+        XCTAssertGreaterThanOrEqual(app.cells.count, 2, "film testowy ma dwie ścieżki dźwięku")
+        shot("11-dzwiek")
+        app.buttons["Gotowe"].tap()
+        panel()
+        element("subMenu").tap()
+        see(element("subsSearch"))
+        shot("12-napisy")
+        element("subsSearch").tap()
+        see(app.staticTexts["Testowi.Odkrywcy.S01E01.1080p.BluRay"])
+        shot("13-szukanie-napisow")
+        app.staticTexts["Testowi.Odkrywcy.S01E01.1080p.BluRay"].tap()
+        // Okno zamyka się dopiero, gdy napisy są dołączone.
+        XCTAssertTrue(app.navigationBars["Szukaj napisów…"].waitForNonExistence(timeout: 30))
+        panel()
+        element("subMenu").tap()
+        see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Polski pobrany'")).firstMatch)
+        shot("14-pobrane")
+        app.buttons["Gotowe"].tap()
+        panel()
+        element("playpause").tap()
+        sleep(2)
+        shot("15-z-napisami")
+        panel()
+        element("playerBack").tap()
+        see(element("episode-e0"))
+        shot("16-powrot")
+    }
+}
