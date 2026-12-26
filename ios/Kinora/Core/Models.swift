@@ -12,7 +12,7 @@ struct Profile: Codable, Equatable, Identifiable {
 }
 
 /// Nazwa pola tak, jak wysyła ją serwer.
-struct Key: CodingKey {
+struct JSONKey: CodingKey {
     let stringValue: String
     var intValue: Int? { nil }
     init(_ name: String) { stringValue = name }
@@ -20,9 +20,9 @@ struct Key: CodingKey {
     init?(intValue: Int) { nil }
 }
 
-extension KeyedDecodingContainer where K == Key {
+extension KeyedDecodingContainer where K == JSONKey {
     /// Brak pola, null albo nieznany typ dają nil: jedna dziwna wartość nie może ukryć całej biblioteki.
-    func value<T: Decodable>(_ name: String) -> T? { (try? decodeIfPresent(T.self, forKey: Key(name))) ?? nil }
+    func value<T: Decodable>(_ name: String) -> T? { (try? decodeIfPresent(T.self, forKey: JSONKey(name))) ?? nil }
 }
 
 struct User: Decodable, Identifiable {
@@ -30,8 +30,8 @@ struct User: Decodable, Identifiable {
     let name: String
     let imageTag: String?
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
-        id = try c.decode(String.self, forKey: Key("Id"))
+        let c = try decoder.container(keyedBy: JSONKey.self)
+        id = try c.decode(String.self, forKey: JSONKey("Id"))
         name = c.value("Name") ?? ""
         imageTag = c.value("PrimaryImageTag")
     }
@@ -41,16 +41,16 @@ struct AuthResult: Decodable {
     let token: String
     let user: User
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
-        token = try c.decode(String.self, forKey: Key("AccessToken"))
-        user = try c.decode(User.self, forKey: Key("User"))
+        let c = try decoder.container(keyedBy: JSONKey.self)
+        token = try c.decode(String.self, forKey: JSONKey("AccessToken"))
+        user = try c.decode(User.self, forKey: JSONKey("User"))
     }
 }
 
 struct ServerInfo: Decodable {
     let id: String
     init(from decoder: Decoder) throws {
-        id = try decoder.container(keyedBy: Key.self).decode(String.self, forKey: Key("Id"))
+        id = try decoder.container(keyedBy: JSONKey.self).decode(String.self, forKey: JSONKey("Id"))
     }
 }
 
@@ -59,7 +59,7 @@ struct QuickConnect: Decodable {
     let code: String
     let authenticated: Bool
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
+        let c = try decoder.container(keyedBy: JSONKey.self)
         secret = c.value("Secret") ?? ""
         code = c.value("Code") ?? ""
         authenticated = c.value("Authenticated") ?? false
@@ -71,7 +71,7 @@ struct UserData: Decodable, Hashable {
     let played: Bool
     let favorite: Bool
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
+        let c = try decoder.container(keyedBy: JSONKey.self)
         positionTicks = c.value("PlaybackPositionTicks") ?? 0
         played = c.value("Played") ?? false
         favorite = c.value("IsFavorite") ?? false
@@ -89,7 +89,7 @@ struct MediaStream: Decodable, Hashable {
     let width: Int?
     let range: String?
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
+        let c = try decoder.container(keyedBy: JSONKey.self)
         type = c.value("Type") ?? ""
         isExternal = c.value("IsExternal") ?? false
         index = c.value("Index") ?? 0
@@ -109,8 +109,8 @@ struct MediaSource: Decodable, Hashable {
     let id: String
     let streams: [MediaStream]
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
-        id = try c.decode(String.self, forKey: Key("Id"))
+        let c = try decoder.container(keyedBy: JSONKey.self)
+        id = try c.decode(String.self, forKey: JSONKey("Id"))
         streams = c.value("MediaStreams") ?? []
     }
 }
@@ -121,7 +121,7 @@ struct Person: Decodable, Hashable {
     let role: String?
     let imageTag: String?
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
+        let c = try decoder.container(keyedBy: JSONKey.self)
         id = c.value("Id") ?? ""
         name = c.value("Name") ?? ""
         role = c.value("Role")
@@ -131,7 +131,7 @@ struct Person: Decodable, Hashable {
 
 struct RemoteTrailer: Decodable, Hashable {
     let url: String
-    init(from decoder: Decoder) throws { url = try decoder.container(keyedBy: Key.self).value("Url") ?? "" }
+    init(from decoder: Decoder) throws { url = try decoder.container(keyedBy: JSONKey.self).value("Url") ?? "" }
 }
 
 /// Napisy znalezione przez serwer (wtyczkę, np. OpenSubtitles), jeszcze niepobrane.
@@ -141,8 +141,8 @@ struct RemoteSubtitle: Decodable, Identifiable, Equatable {
     let downloads: Int?
     let matchesFile: Bool
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
-        id = try c.decode(String.self, forKey: Key("Id"))
+        let c = try decoder.container(keyedBy: JSONKey.self)
+        id = try c.decode(String.self, forKey: JSONKey("Id"))
         name = c.value("Name") ?? ""
         downloads = c.value("DownloadCount")
         matchesFile = c.value("IsHashMatch") ?? false
@@ -175,8 +175,8 @@ struct Item: Decodable, Identifiable, Hashable {
     let mediaSources: [MediaSource]
 
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
-        id = try c.decode(String.self, forKey: Key("Id"))
+        let c = try decoder.container(keyedBy: JSONKey.self)
+        id = try c.decode(String.self, forKey: JSONKey("Id"))
         name = c.value("Name") ?? ""
         type = c.value("Type") ?? ""
         collectionType = c.value("CollectionType")
@@ -240,8 +240,8 @@ struct ItemList: Decodable {
     let items: [Item]
     let total: Int
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: Key.self)
-        items = try c.decodeIfPresent([Item].self, forKey: Key("Items")) ?? []
+        let c = try decoder.container(keyedBy: JSONKey.self)
+        items = try c.decodeIfPresent([Item].self, forKey: JSONKey("Items")) ?? []
         total = c.value("TotalRecordCount") ?? 0
     }
 }

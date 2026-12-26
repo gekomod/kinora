@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Plik dla AltStore i Sideloadly: niepodpisany, podpis dodaje dopiero instalator.
   ipa:
@@ -23,7 +27,7 @@ jobs:
           set -o pipefail
           xcodegen generate
           xcodebuild build -project Kinora.xcodeproj -scheme Kinora -configuration Release -destination 'generic/platform=iOS' \
-            -derivedDataPath build MARKETING_VERSION="0.1.${{ github.run_number }}" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build.log | grep -E "error:|warning: .*Kinora/|BUILD" || { tail -40 build.log; exit 1; }
+            -derivedDataPath build MARKETING_VERSION="0.1.${{ github.run_number }}" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build.log | grep -E "error:|warning: .*Kinora/|BUILD" || { exit 1; }
           mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/Kinora.app out/Payload/
           (cd out && zip -qry Kinora-iOS.ipa Payload)
           ls -lh out/Kinora-iOS.ipa; lipo -archs out/Payload/Kinora.app/Kinora

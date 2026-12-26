@@ -15,13 +15,14 @@ for y in range(N):
     bg = [a + (b - a) * t for a, b in zip((0x12, 0x2e, 0x38), (0x08, 0x14, 0x1b))]
     row = [list(bg) for _ in range(N)]
     for poly, color in shards:
+        cover = {}
         for s in range(SS):
             r = span(poly, (y + (s + .5) / SS - Y) / H)
             if not r: continue
             a, b = X + r[0] * W, X + r[1] * W
             for x in range(max(0, int(a)), min(N, int(b) + 1)):
-                k = max(0, min(b, x + 1) - max(a, x)) / SS
-                for i in range(3): row[x][i] += (color[i] - bg[i]) * k
+                cover[x] = cover.get(x, 0) + max(0, min(b, x + 1) - max(a, x)) / SS
+        for x, k in cover.items(): row[x] = [v + (c - v) * k for v, c in zip(row[x], color)]
     rows += b'\0' + bytes(max(0, min(255, round(v))) for px in row for v in px)
 chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
 out = pathlib.Path(__file__).resolve().parents[1] / 'Kinora/Assets.xcassets/AppIcon.appiconset/icon.png'
