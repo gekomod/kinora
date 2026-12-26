@@ -73,11 +73,11 @@ var Player = null;
 Screens.player = function (el, params) {
   var api = App.api;
   el.className = 'screen player';
-  el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd-top hidden"></div><div class="osd hidden"><h2></h2><div class="bar"><span class="now"></span><div class="track"><s></s><b class="tip hidden"></b></div><span class="total"></span></div><div class="actions"></div></div>';
+  el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd-top hidden"></div><div class="osd hidden"><h2></h2><div class="bar f"><span class="now"></span><div class="track"><s></s><b class="tip hidden"></b></div><span class="total"></span></div><div class="actions"></div></div>';
   var osd = el.querySelector('.osd'), top = el.querySelector('.osd-top'), subs = el.querySelector('.subs'), spinner = el.querySelector('.spinner');
   var engine = null, item = null, sourceId = null, container = null, position = 0, paused = false, ready = false, closed = false;
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
-  var pending = null, seekTimer = null, dragging = false;
+  var pending = null, seekTimer = null, dragging = false, steps = 0, stepAt = 0, stepDir = 0;
   // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
   var level = 0, session = null, run = 0, menu = null;
 
@@ -122,17 +122,37 @@ Screens.player = function (el, params) {
     report('progress');
     showOsd();
   }
+  // Czas nad paskiem w miejscu, do którego przewijamy.
+  function showTip(at) {
+    var tip = osd.querySelector('.tip'), duration = engine ? engine.duration() : 0;
+    tip.classList.toggle('hidden', at === null);
+    if (at === null) return;
+    tip.textContent = Lib.formatTime(at);
+    tip.style.left = (duration ? Math.min(100, at * 100 / duration) : 0) + '%';
+  }
+  // Pilot na pasku: krok 10 s, a przy szybkim naciskaniu lub przytrzymaniu coraz większy.
+  function scrub(dir) {
+    if (!ready) return;
+    var now = Date.now();
+    steps = dir === stepDir && now - stepAt < 400 ? steps + 1 : 1;
+    stepAt = now;
+    stepDir = dir;
+    seekBy(dir * (steps <= 8 ? 10 : steps <= 20 ? 30 : Math.max(60, Math.round((engine.duration() || 0) / 60))), 800);
+    showTip(pending);
+  }
   // Kolejne naciśnięcia zbieramy w jedno przewinięcie.
-  function seekBy(delta) {
+  function seekBy(delta, wait) {
     if (!ready) return;
     var duration = engine.duration() || Infinity;
     pending = Math.max(0, Math.min(duration - 1, (pending !== null ? pending : position) + delta));
     showOsd();
     clearTimeout(seekTimer);
-    seekTimer = setTimeout(commitSeek, 400);
+    seekTimer = setTimeout(commitSeek, wait || 400);
   }
   function commitSeek() {
     var target = pending;
+    clearTimeout(seekTimer);
+    showTip(null);
     if (target === null || !ready) return;
     engine.seek(target, function () { position = target; if (pending === target) pending = null; draw(); report('progress'); });
   }
@@ -145,7 +165,6 @@ Screens.player = function (el, params) {
   function pointer(type, e) {
     if (el.querySelector('.center')) return;
     var onBar = !!e.target.closest('.bar');
-    var tip = osd.querySelector('.tip');
     if (type === 'down' && onBar && ready) {
       dragging = true;
       clearTimeout(seekTimer);
@@ -154,12 +173,7 @@ Screens.player = function (el, params) {
     } else if (type === 'move') {
       if (dragging) pending = timeAt(e.clientX);
       showOsd();
-      if (ready && (onBar || dragging)) {
-        var at = timeAt(e.clientX), duration = engine.duration();
-        tip.textContent = Lib.formatTime(at);
-        tip.style.left = (duration ? at * 100 / duration : 0) + '%';
-        tip.classList.remove('hidden');
-      } else tip.classList.add('hidden');
+      showTip(ready && (onBar || dragging) ? timeAt(e.clientX) : null);
     } else if (type === 'up' && dragging) {
       dragging = false;
       pending = timeAt(e.clientX);
@@ -262,6 +276,18 @@ Screens.player = function (el, params) {
   var audioButton = add(actions, btn(T('Dźwięk'), function () { if (audioStreams.length) chooseAudio((audio + 1) % audioStreams.length); showOsd(); }));
   var subButton = add(actions, btn(T('Napisy: {0}', T('wyłączone')), openMenu));
 
+  var bar = osd.querySelector('.bar');
+  // Klawisze, gdy zaznaczony jest pasek; true, gdy klawisz został obsłużony.
+  function barKey(code) {
+    if (code === KEYS.LEFT) scrub(-1);
+    else if (code === KEYS.RIGHT) scrub(1);
+    else if (code === KEYS.OK) { if (pending !== null) { commitSeek(); showOsd(); } else setPaused(!paused); }
+    else if (code === KEYS.DOWN) { showOsd(); Nav.focus(playButton); }
+    else if ((code === KEYS.BACK || code === KEYS.ESC) && pending !== null) { clearTimeout(seekTimer); pending = null; showTip(null); showOsd(); }
+    else return false;
+    return true;
+  }
+
   Player = {
     close: close,
     pointer: pointer,
@@ -280,9 +306,10 @@ Screens.player = function (el, params) {
       else if (code === KEYS.STOP) back();
       else if (code === KEYS.FF) seekBy(30);
       else if (code === KEYS.RW) seekBy(-10);
+      else if (!hiddenNow && Nav.current === bar && barKey(code)) return true;
       else if (code === KEYS.BACK || code === KEYS.ESC) { if (hiddenNow || paused) return false; hideOsd(); }
-      else if (hiddenNow && code === KEYS.LEFT) seekBy(-10);
-      else if (hiddenNow && code === KEYS.RIGHT) seekBy(10);
+      else if (hiddenNow && (code === KEYS.LEFT || code === KEYS.RIGHT)) { showOsd(); Nav.focus(bar); scrub(code === KEYS.LEFT ? -1 : 1); }
+      else if (hiddenNow && code === KEYS.UP) { showOsd(); Nav.focus(bar); }
       else if (hiddenNow && code === KEYS.OK) { setPaused(!paused); Nav.focus(playButton); }
       else if (hiddenNow) { showOsd(); Nav.focus(playButton); }
       else { showOsd(); return false; }
@@ -300,6 +327,7 @@ Screens.player = function (el, params) {
     level = wanted;
     ready = false;
     pending = null;
+    showTip(null);
     dragging = false;
     clearTimeout(seekTimer);
     clearInterval(reportTimer);

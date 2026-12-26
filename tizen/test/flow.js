@@ -257,6 +257,35 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(RIGHT, 6);
   await page.waitForFunction(() => document.querySelector('video').currentTime > 50, null, { timeout: 15000 });
   await shot('przewiniete');
+  // Pasek postępu samym pilotem: strzałka w górę z przycisków, w bok przewija, OK zatwierdza, „Wstecz” rezygnuje.
+  await key(BACK);
+  await key(DOWN); // napisy i przyciski
+  await key(UP);
+  assert.ok(await page.$('.osd .bar.focus'), 'z przycisków da się wejść na pasek, fokus: ' + (await focused()));
+  const clock = () => page.evaluate(() => document.querySelector('video').currentTime);
+  const reaches = (low, high) => page.waitForFunction((a) => { const t = document.querySelector('video').currentTime; return t > a[0] && t < a[1]; }, [low, high], { timeout: 15000 });
+  let was = await clock();
+  await key(RIGHT, 4);
+  assert.ok(await page.$('.osd .bar.focus'), 'przewijanie nie gubi paska');
+  assert.ok(/^\d+:\d\d$/.test(await page.evaluate(() => { const e = document.querySelector('.osd .tip:not(.hidden)'); return e ? e.textContent : ''; })), 'nad paskiem widać czas');
+  await shot('pasek');
+  await reaches(was + 38, was + 50);
+  was = await clock();
+  await key(LEFT, 2);
+  await key(OK); // OK przewija od razu, bez pauzy
+  await reaches(was - 22, was - 12);
+  assert.ok(!(await page.evaluate(() => document.querySelector('video').paused)), 'OK na pasku zatwierdza, a nie pauzuje');
+  was = await clock();
+  await key(RIGHT, 2);
+  await key(BACK);
+  await page.waitForTimeout(1200);
+  assert.ok((await clock()) < was + 8, '„Wstecz” rezygnuje z przewijania');
+  assert.ok(await page.$('.player .osd:not(.hidden)'), '„Wstecz” przy przewijaniu nie chowa paska');
+  await key(OK);
+  assert.ok(await page.evaluate(() => document.querySelector('video').paused), 'OK na pasku bez przewijania pauzuje');
+  await key(OK);
+  await key(DOWN);
+  assert.ok(await page.$('.osd .actions .focus'), 'w dół wraca do przycisków');
   // Kursor w odtwarzaczu: klik i przeciąganie po pasku, kółko, klik w obraz.
   const time = () => page.evaluate(() => document.querySelector('video').currentTime);
   const near = (from, to) => page.waitForFunction((a) => { const t = document.querySelector('video').currentTime; return t > a[0] && t < a[1]; }, [from, to], { timeout: 15000 });
