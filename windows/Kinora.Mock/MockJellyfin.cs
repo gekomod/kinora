@@ -37,13 +37,13 @@ public sealed class MockJellyfin : IDisposable
         Url = $"http://localhost:{port}";
         listener.Prefixes.Add(Url + "/");
         var now = DateTimeOffset.UtcNow.ToString("O");
-        string[] names = ["Ekspedycja Północ", "Wesoła Łąka", "Mały Żagiel", "Księżycowy Pociąg", "Śnieżna Wyprawa", "Latarnik: Powrót", "Dzielny Borsuk i Zaginiona Latarnia"];
+        string[] names = ["Stacja Polaris", "Mały Żagiel", "Księżycowy Pociąg", "Śnieżna Wyprawa", "Dolina Wiatru", "Wesoła Łąka", "Ostatnia Latarnia"];
         movies = new JsonArray(names.Select((name, i) => (JsonNode)new JsonObject
         {
             ["Id"] = "m" + i, ["Name"] = name, ["Type"] = "Movie", ["ProductionYear"] = i == 0 ? DateTime.Now.Year : 2010 + i,
             ["RunTimeTicks"] = 99_600_000_000, ["OfficialRating"] = "PL-7", ["DateCreated"] = now, ["CommunityRating"] = 7.9,
-            ["ImageTags"] = new JsonObject { ["Primary"] = "x" }, ["BackdropImageTags"] = new JsonArray("x"),
-            ["Overview"] = "Załoga misji badawczej wyrusza na nieznaną północ, gdzie odkrywa coś, co może zmienić losy ludzkości.",
+            ["ImageTags"] = new JsonObject { ["Primary"] = "x", ["Logo"] = "x" }, ["BackdropImageTags"] = new JsonArray("x"),
+            ["Overview"] = "Zimowa załoga obserwatorium odbiera sygnał, którego nie powinno być.",
             ["Genres"] = new JsonArray("Przygoda", "Sci-Fi"), ["ProductionLocations"] = new JsonArray("Poland"),
             ["People"] = new JsonArray(new JsonObject { ["Id"] = "p1", ["Name"] = "Anna Przykładowa", ["Role"] = "Kapitan", ["Type"] = "Actor" }),
             ["RemoteTrailers"] = new JsonArray(new JsonObject { ["Url"] = "https://youtu.be/aqz-KE-bpKQ" }),
@@ -58,15 +58,15 @@ public sealed class MockJellyfin : IDisposable
         }).ToArray());
         series = new JsonObject
         {
-            ["Id"] = "s1", ["Name"] = "Testowi Odkrywcy", ["Type"] = "Series", ["ProductionYear"] = 2026, ["DateCreated"] = now,
-            ["ImageTags"] = new JsonObject { ["Primary"] = "x" }, ["BackdropImageTags"] = new JsonArray("x"), ["Genres"] = new JsonArray("Komedia"),
+            ["Id"] = "s1", ["Name"] = "Odkrywcy Północy", ["Type"] = "Series", ["ProductionYear"] = 2026, ["DateCreated"] = now,
+            ["ImageTags"] = new JsonObject { ["Primary"] = "x", ["Logo"] = "x" }, ["BackdropImageTags"] = new JsonArray("x"), ["Genres"] = new JsonArray("Komedia"),
             ["Overview"] = "Grupa przyjaciół odkrywa zdolności.", ["CommunityRating"] = 8.7,
         };
         episodes = new JsonArray(new[] { "Niespodziewane moce", "Pierwsza misja", "Rośnie zagrożenie" }.Select((name, i) =>
         {
             var e = (JsonObject)movies[0]!.DeepClone();
             e["Id"] = "e" + i; e["Name"] = name; e["Type"] = "Episode"; e["SeriesId"] = "s1"; e["SeasonId"] = "z1";
-            e["SeriesName"] = "Testowi Odkrywcy"; e["ParentIndexNumber"] = 1; e["IndexNumber"] = i + 1; e["RunTimeTicks"] = 27_000_000_000;
+            e["SeriesName"] = "Odkrywcy Północy"; e["ParentIndexNumber"] = 1; e["IndexNumber"] = i + 1; e["RunTimeTicks"] = 27_000_000_000;
             return (JsonNode)e;
         }).ToArray());
         listener.Start();
@@ -242,6 +242,10 @@ public sealed class MockJellyfin : IDisposable
     /// <summary>Gradient z kołem: na zrzutach widać kadr i przycięcie obrazka.</summary>
     static byte[] Picture(string path)
     {
+        var part = path.Split('/'); var id = part[1]; var kind = part[3];
+        var art = id switch { "m0" => "polaris", "m1" => "zagiel", "m2" => "pociag", "m3" => "sniezna", "m4" => "wydmy", "m5" => "laka", "m6" => "latarnia", "s1" => "polnoc", "e0" => "polnoc", "e1" => "sniezna", "e2" => "polaris", _ => null };
+        if (art != null && Environment.GetEnvironmentVariable("DEMO_ART") is { } dir) return File.ReadAllBytes(Path.Combine(dir, art + (kind == "Logo" ? "-l.png" : kind == "Primary" && id[0] != 'e' ? "-p.jpg" : "-b.jpg")));
+
         var portrait = path.EndsWith("Primary");
         int w = portrait ? 200 : 640, h = portrait ? 300 : 360;
         var seed = path.Aggregate(7, (a, ch) => (a * 31 + ch) & 0xffffff);

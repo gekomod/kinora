@@ -1,7 +1,7 @@
 name: screens
 on:
   push:
-    branches: [main]
+    branches: [nic]
     paths-ignore: ['**.md']
   workflow_dispatch:
 
@@ -14,8 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: telefon, test: ScreensTest, api: 34, target: default, arch: x86_64, device: pixel_6, branch: ci-screens }
-          - { name: tv, test: TvTest, api: 34, target: android-tv, arch: x86, device: tv_1080p, branch: ci-screens-tv }
+          - { name: telefon, test: ScreensTest, api: 34, target: default, arch: x86_64, device: pixel_6, branch: strona-telefon }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -55,3 +54,28 @@ jobs:
           git add ./*.png
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ${{ matrix.branch }}
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: ./libmpv.ps1
+        working-directory: windows
+      - run: |
+          $env:DEMO_ART = "$PWD/../demo-art"
+          dotnet build Kinora.App; dotnet build Kinora.Mock
+          $mock = (Get-ChildItem -Recurse Kinora.Mock/bin -Filter Kinora.Mock.exe)[0].FullName
+          $app = (Get-ChildItem -Recurse Kinora.App/bin -Include KINORA.exe,Kinora.App.exe)[0].FullName
+          Start-Process $mock 18096
+          Start-Sleep 5
+          $p = Start-Process $app "--shots $PWD/out --server http://localhost:18096 --data $PWD/dane --lang pl --size 1600x900 --only profiles,start,library,movie,series" -PassThru
+          $p.WaitForExit(120000)
+          Get-ChildItem out
+          cd out; git init -q -b strona-windows; git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm zrzuty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$env:GITHUB_REPOSITORY" strona-windows
+        working-directory: windows

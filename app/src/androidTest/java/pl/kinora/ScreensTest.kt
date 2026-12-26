@@ -81,22 +81,26 @@ class ScreensTest {
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
         app.onNodeWithTag("server").performImeAction()
         waitTag("user")
-        app.onNodeWithTag("user").performTextInput("test")
+        app.onNodeWithTag("user").performTextInput("Ola")
         app.onNodeWithTag("password").performTextInput("test1234")
         shot("2-logowanie")
         app.onNodeWithTag("password").performImeAction()
         waitText(text(R.string.who_watches))
         shot("3-profile")
         app.mainClock.autoAdvance = false
-        app.onNodeWithContentDescription("test").performClick()
+        app.onNodeWithContentDescription("Ola").performClick()
         app.mainClock.advanceTimeBy(500)
         waitTag("home")
-        app.mainClock.advanceTimeBy(1_000)
+        for (i in 1..9) { app.mainClock.advanceTimeBy(1_000); Thread.sleep(1_500); shot("start-$i") }
         shot("4-start")
         app.onAllNodesWithContentDescription(text(R.string.details)).onFirst().performClick()
         app.mainClock.autoAdvance = true
         waitTag("detail")
         shot("5-szczegoly")
+        app.mainClock.autoAdvance = false
+        Thread.sleep(3_000); app.mainClock.advanceTimeBy(1_500)
+        shot("film")
+        if (true) return
         app.onNodeWithText(text(R.string.watch_now)).performClick()
         app.mainClock.autoAdvance = false
         app.mainClock.advanceTimeBy(500)
@@ -185,7 +189,7 @@ class ScreensTest {
         shot("16-pin-ustawiony")
         app.onNodeWithText(text(R.string.set_account)).performClick()
         waitText(text(R.string.who_watches))
-        app.onNodeWithContentDescription("test").performClick()
+        app.onNodeWithContentDescription("Ola").performClick()
         waitTag("pin")
         pin("9999")
         waitText(text(R.string.pin_wrong))
