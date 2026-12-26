@@ -26,7 +26,13 @@ jobs:
       - name: libmpv
         run: ./libmpv.ps1
       - name: Testy
-        run: dotnet test Kinora.Tests
+        run: |
+          dotnet test Kinora.Tests | Tee-Object -FilePath "$env:RUNNER_TEMP/testy.txt"
+          if ($LASTEXITCODE) {
+            $why = Select-String -Path "$env:RUNNER_TEMP/testy.txt" -Pattern '^\s*Failed ' -Context 0,6 | Select-Object -First 5 | ForEach-Object { "$_" -replace '\r?\n', '~' }
+            echo "::error::$($why -join ' ## ')"
+            exit 1
+          }
       - name: Instalator
         # Numer rośnie tylko przy zmianach w windows/, więc wydania samego Androida nie proponują aktualizacji.
         run: ./build.ps1 -Version "0.1.${{ github.run_number }}" -Build ([int](git rev-list --count HEAD -- .))
