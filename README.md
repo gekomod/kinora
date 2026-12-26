@@ -41,7 +41,7 @@ Niektóre funkcje zależą od jego ustawień:
 
 - **Transkodowanie** (Samsung, LG, Switch): użytkownik musi mieć na nie zgodę.
 - **Szukanie napisów** (Android, telewizory, Windows): potrzebna jest wtyczka, np. OpenSubtitles, i zgoda użytkownika na zarządzanie napisami.
-- **Logowanie kodem** (Android, Windows): Quick Connect musi być włączony.
+- **Logowanie kodem** (Android, Windows, a w wersjach nowszych niż 0.1.58 także telewizory i Switch): Quick Connect musi być włączony.
 
 ### Kinora-Server
 
@@ -50,6 +50,8 @@ Nie wymaga Jellyfin i ma własny panel w przeglądarce.
 
 - Opisy i okładki z TMDB, a nowe pliki pojawiają się w bibliotece same.
 - Każdy użytkownik ma własny postęp, „Oglądaj dalej”, obejrzane i ulubione.
+- Oceny IMDb przy filmach i serialach.
+- Logowanie kodem: aplikacja pokazuje 6 cyfr, a Ty wpisujesz je w panelu (Urządzenia → „Szybkie logowanie”).
 - Napisy leżące obok filmu i zaszyte w pliku.
 - Transkodowanie dla telewizorów i Switcha, gdy same nie odtworzą pliku.
 
@@ -61,7 +63,8 @@ curl -O https://raw.githubusercontent.com/gekomod/kinora-server/main/docker-comp
 docker compose up -d
 ```
 
-Potem otwórz panel `http://IP_SERWERA:8787` i załóż konto administratora. W aplikacji wpisz adres `IP_SERWERA:8787` oraz login i hasło z panelu.
+Potem otwórz panel `http://IP_SERWERA:8787` i załóż konto administratora. Dodaj tam też swój darmowy klucz TMDB, bo bez niego filmy nie dostaną z TMDB opisów i okładek.
+W aplikacji wpisz adres `IP_SERWERA:8787` oraz login i hasło z panelu.
 Szczegóły i instalacja bez Dockera są w [README serwera](https://github.com/gekomod/kinora-server#readme).
 
 Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jellyfin.
