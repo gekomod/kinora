@@ -3,6 +3,8 @@
 Alternatywny klient [Jellyfin](https://jellyfin.org) na telefony, telewizory, Windows i Nintendo Switch.
 Odtwarza przede wszystkim oryginalny plik, z logo filmu w odtwarzaczu, wznawianiem i wyborem ścieżek dźwięku oraz napisów.
 
+**Strona z pobieraniem i instrukcjami:** https://gekomod.github.io/kinora/
+
 ## Pobieranie
 
 Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/releases/latest). Linki poniżej pobierają od razu:
