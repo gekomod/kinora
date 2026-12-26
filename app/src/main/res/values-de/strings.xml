@@ -14,7 +14,7 @@
     <string name="next">Weiter</string>
     <string name="remember_me">Angemeldet bleiben</string>
     <string name="quick_connect">Mit Code anmelden (Quick Connect)</string>
-    <string name="quick_connect_hint">Gib diesen Code in Jellyfin auf einem angemeldeten Gerät unter Quick Connect ein</string>
+    <string name="quick_connect_hint">Gib diesen Code im Kinora-Server-Panel ein (Urządzenia → Szybkie logowanie) oder in Jellyfin unter Quick Connect</string>
     <string name="no_account">Kein Konto? Wende dich an den Administrator des Servers.</string>
     <string name="insecure">Unverschlüsselte Verbindung (http): Außerhalb des Heimnetzes kann das Passwort mitgelesen werden</string>
     <string name="resume">Weiterschauen</string>

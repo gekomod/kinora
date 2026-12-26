@@ -29,7 +29,7 @@ const list = (Items) => ({ Items, TotalRecordCount: Items.length });
 const reports = [];
 // Udawane kłopoty: telewizor nie czyta oryginału albo film ma dźwięk w danym formacie (audio). asked: o co poproszono serwer.
 // denied: brak uprawnienia do napisów; subtitles: odczyty pozycji od pobrania napisów (widać je od drugiego).
-const trouble = { broken: false, audio: null, asked: [], stopped: 0, denied: false, subtitles: -1 };
+const trouble = { broken: false, audio: null, asked: [], stopped: 0, denied: false, subtitles: -1, quick: 0, expired: false };
 
 function start(port, video) {
   return new Promise((resolve) => {
@@ -69,6 +69,9 @@ function start(port, video) {
         return fs.createReadStream(video, { start: from, end: to }).pipe(res);
       }
       if (p === 'System/Info/Public') return send({ Id: 'mock', Version: '10' });
+      if (p === 'QuickConnect/Initiate') { trouble.quick = 0; return send({ Secret: 'tajne', Code: '482913', Authenticated: false }); }
+      if (p === 'QuickConnect/Connect') { trouble.quick++; if (trouble.expired) { res.statusCode = 404; return res.end(); } return send({ Secret: 'tajne', Code: '482913', Authenticated: trouble.quick > 1 }); }
+      if (p === 'Users/AuthenticateWithQuickConnect') return send({ AccessToken: 't', User: { Id: 'u', Name: 'test' } });
       if (p === 'Users/AuthenticateByName') {
         let body = '';
         req.on('data', (d) => (body += d));

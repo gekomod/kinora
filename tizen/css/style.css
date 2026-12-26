@@ -102,6 +102,8 @@ section h2 { padding: 0 50px; }
 
 .shade { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
 .dialog { width: 640px; padding: 40px; border-radius: 24px; background: #17242d; border: 2px solid rgba(143,184,192,.3); text-align: center; }
+.dialog .code + .muted { margin-bottom: 32px; }
+.dialog .code { margin: 24px 0; font-size: 92px; font-weight: 700; letter-spacing: 10px; }
 .dialog .actions { justify-content: center; margin-top: 30px; }
 .dialog.wide { width: 1100px; text-align: left; }
 .dialog.wide .actions { justify-content: flex-start; margin-top: 10px; }

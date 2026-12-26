@@ -21,7 +21,7 @@ static class S
         ["server"] = ("np. 192.168.1.10 lub filmy.mojadomena.pl", "e.g. 192.168.1.10 or movies.mydomain.com"), ["next"] = ("Dalej", "Next"), ["back"] = ("Wstecz", "Back"),
         ["login"] = ("Zaloguj się do KINORA", "Sign in to KINORA"), ["loginhint"] = ("Twoje filmy i seriale w oryginalnej jakości", "Your movies and series in original quality"),
         ["username"] = ("Nazwa użytkownika", "Username"), ["password"] = ("Hasło", "Password"), ["signin"] = ("Zaloguj się", "Sign in"), ["remember"] = ("Zapamiętaj mnie", "Remember me"),
-        ["quick"] = ("Zaloguj kodem (Quick Connect)", "Sign in with a code (Quick Connect)"), ["quickhint"] = ("Wpisz ten kod w Jellyfin na zalogowanym urządzeniu, w Quick Connect", "Enter this code in Quick Connect on a signed-in Jellyfin device"),
+        ["quick"] = ("Zaloguj kodem (Quick Connect)", "Sign in with a code (Quick Connect)"), ["quickhint"] = ("Wpisz ten kod w panelu serwera Kinora (Urządzenia → Szybkie logowanie) albo w Jellyfin, w Quick Connect", "Enter this code in Quick Connect on a signed-in Jellyfin device"),
         ["quickoff"] = ("Quick Connect jest wyłączony na tym serwerze", "Quick Connect is disabled on this server"),
         ["noaccount"] = ("Nie masz konta? Skontaktuj się z administratorem serwera.", "No account? Contact your server administrator."),
         ["insecure"] = ("Połączenie nieszyfrowane (http): poza domową siecią hasło można podsłuchać", "Unencrypted connection (http): outside your home network the password can be intercepted"),

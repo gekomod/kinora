@@ -14,7 +14,7 @@
     <string name="next">Dalej</string>
     <string name="remember_me">Zapamiętaj mnie</string>
     <string name="quick_connect">Zaloguj kodem (Quick Connect)</string>
-    <string name="quick_connect_hint">Wpisz ten kod w Jellyfin na zalogowanym urządzeniu, w Quick Connect</string>
+    <string name="quick_connect_hint">Wpisz ten kod w panelu serwera Kinora (Urządzenia → Szybkie logowanie) albo w Jellyfin, w Quick Connect</string>
     <string name="no_account">Nie masz konta? Skontaktuj się z administratorem serwera.</string>
     <string name="insecure">Połączenie nieszyfrowane (http): poza domową siecią hasło można podsłuchać</string>
     <string name="resume">Kontynuuj oglądanie</string>

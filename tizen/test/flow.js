@@ -54,6 +54,30 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await page.keyboard.type(server);
   await key(OK);
   await see('input[type=password]');
+  if (mock) {
+    // Logowanie kodem: wygasły kod wraca do formularza, „Anuluj” zamyka okno, a zatwierdzony loguje bez hasła.
+    const error = (text) => page.waitForFunction((t) => document.querySelector('.login .error').textContent.includes(t), text, { timeout: 15000 });
+    await goTo('Zaloguj kodem', DOWN);
+    mock.trouble.expired = true;
+    await key(OK);
+    await see('.dialog .code');
+    await error('Kod wygasł');
+    mock.trouble.expired = false;
+    await key(OK);
+    await see('.dialog .code');
+    assert.strictEqual(await focused(), 'Anuluj');
+    await key(OK);
+    assert.ok(!(await page.$('.dialog')), '„Anuluj” zamyka okno z kodem');
+    await key(OK);
+    await see('.dialog .code');
+    assert.strictEqual(await page.evaluate(() => document.querySelector('.dialog .code').textContent), '482 913');
+    await shot('kod');
+    await see('.who');
+    // Dalej zwykłe logowanie hasłem, na czystym telewizorze.
+    await page.evaluate(() => { localStorage.removeItem('kinora.profiles'); });
+    await page.evaluate((s) => { App.stack = [{ name: 'login', params: { server: 'http://' + s } }]; render(); }, server);
+    await see('input[type=password]');
+  }
   await page.keyboard.type('test');
   await key(OK);
   await page.keyboard.type('test1234');

@@ -180,20 +180,63 @@ Screens.login = function (el, params) {
       label(check, remember ? 'boxOn' : 'boxOff', T('Zapamiętaj mnie'));
     }));
     label(check, 'boxOn', T('Zapamiętaj mnie'));
+    var done = function (p) {
+      if (remember) saveProfile(p); else App.session = p;
+      App.profile = App.api = null;
+      reset('profiles');
+    };
     var login = function () {
       if (busy || !user.value.trim()) return;
-      attempt(new Jellyfin(server).login(user.value.trim(), password.value).then(function (p) {
-        if (remember) saveProfile(p); else App.session = p;
-        App.profile = App.api = null;
-        reset('profiles');
-      }));
+      attempt(new Jellyfin(server).login(user.value.trim(), password.value).then(done));
+    };
+    var quick = function () {
+      if (busy) return;
+      // Własny identyfikator urządzenia: serwer nie może wylogować przy tym innego profilu z tego telewizora.
+      var api = new Jellyfin(server, null, '', 'kod-' + Date.now());
+      busy = true;
+      error.textContent = T('Łączenie…');
+      api.quickStart().then(function (q) {
+        busy = false;
+        error.textContent = '';
+        codeDialog(api, q, done, function (text) { error.textContent = text; });
+      }, function (e) {
+        busy = false;
+        error.textContent = e.status ? T('Logowanie kodem jest wyłączone na tym serwerze') : T('Nie można połączyć z serwerem');
+      });
     };
     password.submit = login;
     user.submit = function () { Nav.focus(password); };
     add(form, btn(T('Zaloguj się'), login, 'primary'));
+    add(form, btn(T('Zaloguj kodem'), quick));
     add(form, btn(T('Zmień serwer'), function () { App.stack[App.stack.length - 1].params = {}; render(); }));
   }
 };
+
+// ---------- logowanie kodem ----------
+function codeDialog(api, q, done, failed) {
+  var modal = document.getElementById('modal'), before = Nav.current, timer = null, open = true;
+  modal.innerHTML = '<div class="shade"><div class="dialog pin"><h2>' + esc(T('Zaloguj kodem')) + '</h2><p class="code">' + esc(String(q.Code).replace(/^(...)(...)$/, '$1 $2')) + '</p><p class="muted">' +
+    esc(T('Wpisz ten kod w panelu serwera Kinora: Urządzenia → Szybkie logowanie. W Jellyfin: profil → Quick Connect.')) + '</p></div></div>';
+  function close() { open = false; clearTimeout(timer); modal.innerHTML = ''; Modal.close = null; if (before && document.body.contains(before)) Nav.focus(before); else Nav.first(); }
+  add(modal.querySelector('.dialog'), btn(T('Anuluj'), close));
+  Modal.close = close;
+  Nav.first();
+  function poll() {
+    api.quickPoll(q.Secret).then(function (p) {
+      if (!open) return;
+      if (!p) { timer = setTimeout(poll, 3000); return; }
+      close();
+      done(p);
+    }, function (e) {
+      if (!open) return;
+      // Chwilowy brak sieci nie przerywa czekania; odpowiedź serwera z błędem oznacza, że kod wygasł.
+      if (!e.status) { timer = setTimeout(poll, 3000); return; }
+      close();
+      failed(T('Kod wygasł. Spróbuj jeszcze raz.'));
+    });
+  }
+  timer = setTimeout(poll, 2000);
+}
 
 // ---------- PIN ----------
 // onEntered zwraca false, gdy PIN jest błędny.

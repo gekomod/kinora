@@ -55,8 +55,19 @@ Jellyfin.prototype.items0 = function (path) { return this.get(path, { userId: th
 Jellyfin.prototype.login = function (name, password) {
   var server = this.server;
   this.userName = name;
-  return this.request('POST', 'Users/AuthenticateByName', null, { Username: name, Pw: password }).then(function (r) {
-    return { server: server, userId: r.User.Id, userName: r.User.Name, token: r.AccessToken, imageTag: r.User.PrimaryImageTag || null };
+  return this.request('POST', 'Users/AuthenticateByName', null, { Username: name, Pw: password }).then(function (r) { return profileOf(server, r); });
+};
+function profileOf(server, r) {
+  return { server: server, userId: r.User.Id, userName: r.User.Name, token: r.AccessToken, imageTag: r.User.PrimaryImageTag || null };
+}
+// Logowanie kodem: telewizor pokazuje cyfry, a zatwierdza je ktoś już zalogowany.
+Jellyfin.prototype.quickStart = function () { return this.request('POST', 'QuickConnect/Initiate', null, {}); };
+// Profil po zatwierdzeniu, wcześniej null.
+Jellyfin.prototype.quickPoll = function (secret) {
+  var self = this;
+  return this.get('QuickConnect/Connect', { secret: secret }).then(function (r) {
+    if (!r.Authenticated) return null;
+    return self.request('POST', 'Users/AuthenticateWithQuickConnect', null, { Secret: secret }).then(function (a) { return profileOf(self.server, a); });
   });
 };
 
