@@ -73,7 +73,7 @@ class TvTest {
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
         app.onNodeWithTag("server").performImeAction()
         waitTag("user")
-        app.onNodeWithTag("user").performTextInput("test")
+        app.onNodeWithTag("user").performTextInput("Ola")
         app.onNodeWithTag("password").performTextInput("test1234")
         app.onNodeWithTag("password").performImeAction()
         val who = app.activity.getString(R.string.who_watches)
