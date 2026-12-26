@@ -32,6 +32,20 @@ final class FlowTests: XCTestCase {
         connect()
         app.secureTextFields["password"].typeText("test1234\n")
         see(element("home"))
+        noPassword()
+    }
+    /// iOS pyta po zalogowaniu, czy zapisać hasło, i zasłania aplikację.
+    private func noPassword() {
+        let ask = NSPredicate(format: "label IN {'Not Now', 'Nie teraz'}")
+        for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            let button = owner.buttons.matching(ask).firstMatch
+            if button.waitForExistence(timeout: 4) { button.tap(); sleep(1); return }
+        }
+    }
+    /// iPhone ma zakładki na dole, a iPad u góry i nie są tam „tab barem”.
+    private func tab(_ name: String) {
+        let bottom = app.tabBars.buttons[name]
+        see(bottom.exists ? bottom : app.buttons[name].firstMatch).tap()
     }
     /// Pasek odtwarzacza chowa się po 5 s, więc przed dotknięciem trzeba go przywołać.
     private func panel() { if !element("playpause").exists { element("video").tap() }; see(element("playpause")) }
@@ -46,7 +60,8 @@ final class FlowTests: XCTestCase {
         app.secureTextFields["password"].tap()
         app.secureTextFields["password"].typeText("test1234\n")
         see(element("home"))
-        sleep(2)
+        noPassword()
+        sleep(1)
         shot("03-start")
     }
 
@@ -67,10 +82,10 @@ final class FlowTests: XCTestCase {
 
     func testBibliotekaISzukanie() {
         signIn()
-        app.tabBars.buttons["Biblioteka"].tap()
+        tab("Biblioteka")
         see(app.buttons["Wesoła Łąka"])
         shot("06-biblioteka")
-        app.tabBars.buttons["Szukaj"].tap()
+        tab("Szukaj")
         let field = see(app.searchFields.firstMatch)
         field.tap()
         field.typeText("borsuk")
@@ -78,14 +93,14 @@ final class FlowTests: XCTestCase {
         see(element("play"))
         sleep(1)
         shot("07-film")
-        app.tabBars.buttons["Ustawienia"].tap()
+        tab("Ustawienia")
         see(app.staticTexts["Preferowany dźwięk"])
         shot("08-ustawienia")
     }
 
     func testFilmSciezkiINapisy() {
         signIn()
-        app.tabBars.buttons["Szukaj"].tap()
+        tab("Szukaj")
         let field = see(app.searchFields.firstMatch)
         field.tap()
         field.typeText("odkrywcy")
