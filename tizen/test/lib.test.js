@@ -53,5 +53,10 @@ test('trailer link and search result', () => {
 
 test('audio that a Samsung TV cannot play', () => {
   for (const codec of ['dts', 'DTS', 'truehd', 'mlp']) assert.ok(Lib.needsAudioTranscode(codec), codec);
-  for (const codec of ['aac', 'ac3', 'eac3', 'mp3', 'flac', undefined]) assert.ok(!Lib.needsAudioTranscode(codec), String(codec));
+  for (const codec of ['aac', 'ac3', 'eac3', 'mp3', 'flac', 'opus', undefined]) assert.ok(!Lib.needsAudioTranscode(codec, false, 'mkv'), String(codec));
+});
+
+test('audio that an LG TV cannot play depends on the file', () => {
+  for (const [codec, container] of [['opus', 'mkv'], ['Opus', undefined], ['vorbis', 'mkv'], ['aac', 'avi'], ['eac3', 'avi'], ['dts', 'mkv'], ['truehd', 'mkv']]) assert.ok(Lib.needsAudioTranscode(codec, true, container), codec + ' ' + container);
+  for (const [codec, container] of [['opus', 'webm'], ['aac', 'mkv'], ['aac', 'mp4'], ['eac3', 'mkv'], ['ac3', 'avi'], ['mp3', 'avi'], [undefined, undefined]]) assert.ok(!Lib.needsAudioTranscode(codec, true, container), codec + ' ' + container);
 });

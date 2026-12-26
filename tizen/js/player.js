@@ -75,7 +75,7 @@ Screens.player = function (el, params) {
   el.className = 'screen player';
   el.innerHTML = '<div class="subs"></div><div class="spinner"></div><div class="osd-top hidden"></div><div class="osd hidden"><h2></h2><div class="bar"><span class="now"></span><div class="track"><s></s><b class="tip hidden"></b></div><span class="total"></span></div><div class="actions"></div></div>';
   var osd = el.querySelector('.osd'), top = el.querySelector('.osd-top'), subs = el.querySelector('.subs'), spinner = el.querySelector('.spinner');
-  var engine = null, item = null, sourceId = null, position = 0, paused = false, ready = false, closed = false;
+  var engine = null, item = null, sourceId = null, container = null, position = 0, paused = false, ready = false, closed = false;
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
   var pending = null, seekTimer = null, dragging = false;
   // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
@@ -198,7 +198,7 @@ Screens.player = function (el, params) {
       closed: function () { menu = null; if (!closed) showOsd(); }
     });
   }
-  function supported(i) { return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec); }
+  function supported(i) { return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec, !!window.PalmSystem, container); }
   function canTranscode() { return settings().transcode !== 'off'; }
   function chooseAudio(i) {
     audio = i;
@@ -359,6 +359,7 @@ Screens.player = function (el, params) {
     var source = (it.MediaSources || [])[0];
     if (!source) { fail(); return; }
     sourceId = source.Id;
+    container = source.Container;
     var streams = source.MediaStreams || [];
     audioStreams = streams.filter(function (s) { return s.Type === 'Audio'; });
     subStreams = textSubtitles(streams);

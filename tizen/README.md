@@ -11,7 +11,7 @@ Polski, angielski i niemiecki: domyślnie jak w telewizorze, do zmiany w Ustawie
 
 ## Kodeki
 Odtwarza sprzęt telewizora (AVPlay), najpierw zawsze oryginalny plik.
-Gdy telewizor nie daje rady (DTS, TrueHD albo nieobsługiwany obraz), Kinora prosi serwer o transkodowanie.
+Gdy telewizor nie daje rady (DTS, TrueHD, na LG także Opus, albo nieobsługiwany obraz), Kinora prosi serwer o transkodowanie.
 Można to wyłączyć w Ustawieniach. Użytkownik w Jellyfin musi mieć pozwolenie na transkodowanie.
 Napisy tekstowe działają; obrazkowe (PGS, VobSub) nie.
 

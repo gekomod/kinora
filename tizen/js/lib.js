@@ -97,8 +97,11 @@
     return (h >>> 0).toString(16);
   }
 
-  // Dźwięk, którego telewizory Samsunga nie odtwarzają.
-  function needsAudioTranscode(codec) { return /^(dts|dca|truehd|mlp)/i.test(codec || ''); }
+  // Dźwięk, którego telewizor nie odtworzy. LG nie zna też Opus i Vorbis poza plikami WebM, a w AVI także AAC i Dolby Digital Plus.
+  function needsAudioTranscode(codec, lg, container) {
+    if (/^(dts|dca|truehd|mlp)/i.test(codec || '')) return true;
+    return !!lg && (/^(opus|vorbis)/i.test(codec || '') ? !/^webm/i.test(container || '') : /^avi/i.test(container || '') && /^(aac|eac3)/i.test(codec || ''));
+  }
 
   var YT_ID = /^[A-Za-z0-9_-]{11}$/;
   function youtubeId(url) {

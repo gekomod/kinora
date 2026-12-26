@@ -27,9 +27,9 @@ const episodes = ['Niespodziewane moce', 'Pierwsza misja', 'Rośnie zagrożenie'
 const all = [...movies, series, ...episodes];
 const list = (Items) => ({ Items, TotalRecordCount: Items.length });
 const reports = [];
-// Udawane kłopoty: telewizor nie czyta oryginału albo film ma DTS. asked: o co poproszono serwer.
+// Udawane kłopoty: telewizor nie czyta oryginału albo film ma dźwięk w danym formacie (audio). asked: o co poproszono serwer.
 // denied: brak uprawnienia do napisów; subtitles: odczyty pozycji od pobrania napisów (widać je od drugiego).
-const trouble = { broken: false, dts: false, asked: [], stopped: 0, denied: false, subtitles: -1 };
+const trouble = { broken: false, audio: null, asked: [], stopped: 0, denied: false, subtitles: -1 };
 
 function start(port, video) {
   return new Promise((resolve) => {
@@ -95,8 +95,8 @@ function start(port, video) {
           const source = item.MediaSources[0];
           return send({ ...item, MediaSources: [{ ...source, MediaStreams: [...source.MediaStreams, { Type: 'Subtitle', Index: 7, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski pobrany', IsExternal: true, Path: '/e0.pol.srt' }] }] });
         }
-        if (!trouble.dts) return send(item);
-        return send({ ...item, MediaSources: [{ Id: 'src', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Codec: 'dts', Language: 'pol', DisplayTitle: 'Polski DTS' }] }] });
+        if (!trouble.audio) return send(item);
+        return send({ ...item, MediaSources: [{ Id: 'src', Container: 'mkv', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Codec: trouble.audio, Language: 'pol', DisplayTitle: 'Polski ' + trouble.audio }] }] });
       }
       if (p.startsWith('UserFavoriteItems/')) return send({});
       res.statusCode = 404;

@@ -277,10 +277,24 @@ module.exports = async function flow(page, { server, shots, mock }) {
     mock.trouble.broken = true;
     await transcoded('h264');
     mock.trouble.broken = false;
-    mock.trouble.dts = true;
+    mock.trouble.audio = 'dts';
     await transcoded('h264,hevc');
-    mock.trouble.dts = false;
-    assert.strictEqual(mock.trouble.stopped, 2, 'serwer dostaje prośbę o zakończenie transkodowania');
+    // Opus: LG prosi serwer o dźwięk, Samsung odtwarza oryginał.
+    mock.trouble.audio = 'opus';
+    await page.evaluate(() => { window.palm_ = window.PalmSystem; window.PalmSystem = {}; });
+    await transcoded('h264,hevc');
+    await page.evaluate(() => { window.PalmSystem = undefined; });
+    await key(OK);
+    await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
+    assert.ok(await page.evaluate(() => !document.querySelector('video').src.includes('transcoded')), 'Samsung odtwarza Opus z oryginału');
+    assert.strictEqual(mock.trouble.asked.length, 0, 'Samsung nie prosi serwera przy Opus');
+    await key(BACK);
+    if (await page.$('.player')) await key(BACK);
+    if (await page.$('.player')) await key(BACK);
+    await see('.episode');
+    await page.evaluate(() => { window.PalmSystem = window.palm_; });
+    mock.trouble.audio = null;
+    assert.strictEqual(mock.trouble.stopped, 3, 'serwer dostaje prośbę o zakończenie transkodowania');
   }
 
   // Wstecz do startu, ustawienia i PIN.
