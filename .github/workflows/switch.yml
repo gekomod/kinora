@@ -19,7 +19,14 @@ jobs:
       - name: Budowanie
         run: bash switch/build_pc.sh /tmp/kinora-pc
       - name: Przejście przez aplikację
-        run: cd switch && SHOTS=/tmp/shots xvfb-run -a -s '-screen 0 1280x720x24' node test/run.js /tmp/kinora-pc
+        run: |
+          cd switch
+          export SHOTS=/tmp/shots SDL_VIDEO_X11_FORCE_EGL=1
+          if ! xvfb-run -a -s '-screen 0 1280x720x24' node test/run.js /tmp/kinora-pc > /tmp/log.txt 2>&1; then
+            cat /tmp/log.txt
+            echo "::error::$(tail -c 1500 /tmp/log.txt | tr '\n' '~')"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: switch-zrzuty, path: /tmp/shots }
