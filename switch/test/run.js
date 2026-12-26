@@ -20,8 +20,20 @@ const { spawn, execFileSync } = require('child_process');
     app.on('exit', (code, signal) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error('aplikacja: ' + (signal || code))); });
   });
   const shot = (name) => 'shot:' + path.join(shots, name + '.png');
+  const settings = () => JSON.parse(fs.readFileSync(path.join(data, 'settings.json'), 'utf8'));
   try {
-    await run([shot('01-logowanie'), 'down', 'down', 'down', 'down', 'a', shot('00-english'), 'a', 'a', 'up', 'up', 'up', 'up', 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
+    // Logowanie kodem: anulowanie zamyka okno, wygasły kod wraca do formularza, zatwierdzony loguje bez hasła.
+    const code = ['a', 'down', 'down', 'down', 'down', 'a', 'wait'];
+    mock.trouble.expired = true;
+    await run([...code, shot('00-kod-wygasl'), 'down', 'a'], '127.0.0.1:8098');
+    assert.ok(!settings().token, 'wygasły kod nie loguje');
+    mock.trouble.expired = false;
+    await run([...code, shot('00-kod'), 'b', 'wait', 'wait', 'down', 'a'], '127.0.0.1:8098');
+    assert.ok(!settings().token, 'anulowany kod nie loguje');
+    await run([...code, 'wait', 'wait', shot('00-kod-start')], '127.0.0.1:8098');
+    assert.strictEqual(settings().token, 't', 'zatwierdzony kod loguje');
+    fs.rmSync(path.join(data, 'settings.json'));
+    await run([shot('01-logowanie'), 'down', 'down', 'down', 'down', 'down', 'a', shot('00-english'), 'a', 'a', 'up', 'up', 'up', 'up', 'up', 'a', 'down', 'a', 'down', 'a', 'down', 'a', 'wait', shot('02-start')], '127.0.0.1:8098;test;test1234');
     assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"token":"t"'), 'logowanie zapamiętane');
     assert.ok(fs.readFileSync(path.join(data, 'settings.json'), 'utf8').includes('"language":"pl"'), 'język zapamiętany');
     // Kontynuuj oglądanie -> film -> wznowienie.

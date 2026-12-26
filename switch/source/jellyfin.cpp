@@ -141,8 +141,7 @@ std::string Jellyfin::fetch(const std::string& method, const std::string& url, c
     return out;
 }
 
-void Jellyfin::login(const std::string& address, const std::string& user, const std::string& password) {
-    token.clear();
+std::string Jellyfin::findServer(const std::string& address) const {
     for (const std::string& candidate : serverCandidates(address)) {
         std::string found = candidate;
         try {
@@ -156,15 +155,40 @@ void Jellyfin::login(const std::string& address, const std::string& user, const 
         } catch (const HttpError&) {
             continue;
         }
-        json body = {{"Username", user}, {"Pw", password}};
-        json answer = json::parse(fetch("POST", found + "/Users/AuthenticateByName", body.dump()), nullptr, false);
-        if (answer.is_discarded() || !has(answer, "User")) throw HttpError{500};
-        server = found;
-        token = text(answer, "AccessToken");
-        userId = text(answer["User"], "Id");
-        return;
+        return found;
     }
     throw HttpError{0};
+}
+
+void Jellyfin::accept(const std::string& body) {
+    json answer = json::parse(body, nullptr, false);
+    if (answer.is_discarded() || !has(answer, "User")) throw HttpError{500};
+    token = text(answer, "AccessToken");
+    userId = text(answer["User"], "Id");
+}
+
+void Jellyfin::login(const std::string& address, const std::string& user, const std::string& password) {
+    token.clear();
+    server = findServer(address);
+    json body = {{"Username", user}, {"Pw", password}};
+    accept(fetch("POST", server + "/Users/AuthenticateByName", body.dump()));
+}
+
+std::string Jellyfin::quickStart(const std::string& address, std::string* secret) {
+    token.clear();
+    server = findServer(address);
+    json answer = json::parse(fetch("POST", server + "/QuickConnect/Initiate", "{}"), nullptr, false);
+    if (answer.is_discarded() || !answer.is_object() || text(answer, "Code").empty()) throw HttpError{500};
+    *secret = text(answer, "Secret");
+    return text(answer, "Code");
+}
+
+bool Jellyfin::quickPoll(const std::string& secret) {
+    json answer = json::parse(fetch("GET", server + "/QuickConnect/Connect?secret=" + escape(secret)), nullptr, false);
+    if (answer.is_discarded() || !answer.is_object() || !answer.value("Authenticated", false)) return false;
+    json body = {{"Secret", secret}};
+    accept(fetch("POST", server + "/Users/AuthenticateWithQuickConnect", body.dump()));
+    return true;
 }
 
 std::vector<Item> Jellyfin::views() {

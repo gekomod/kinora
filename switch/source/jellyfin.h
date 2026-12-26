@@ -31,6 +31,10 @@ public:
 
     // Rzucają HttpError.
     void login(const std::string& address, const std::string& user, const std::string& password);
+    // Logowanie kodem: zwraca cyfry do pokazania, a w secret klucz do sprawdzania zgody.
+    std::string quickStart(const std::string& address, std::string* secret);
+    // True: ktoś zatwierdził kod i konsola jest zalogowana.
+    bool quickPoll(const std::string& secret);
     std::vector<Item> views();
     std::vector<Item> resume();
     std::vector<Item> nextUp();
@@ -50,4 +54,8 @@ public:
     std::string imageUrl(const std::string& id, const char* kind, int width) const;
     // Pobiera dowolny adres; używane też do plakatów.
     std::string fetch(const std::string& method, const std::string& url, const std::string& body = "", std::string* effective = nullptr) const;
+
+private:
+    std::string findServer(const std::string& address) const;
+    void accept(const std::string& body);
 };

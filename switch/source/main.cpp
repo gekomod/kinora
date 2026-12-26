@@ -295,6 +295,63 @@ void signIn() {
     });
 }
 
+// ---- logowanie kodem ----
+struct Quick {
+    Jellyfin client;
+    std::string code, secret;  // pusty kod: okno zamknięte
+    Uint32 pollAt = 0;
+} quick;
+
+void startQuick() {
+    message = T("Łączenie…");
+    Jellyfin client = api;
+    std::string a = address;
+    worker->post([client, a]() mutable -> Worker::Done {
+        try {
+            std::string secret, code = client.quickStart(a, &secret);
+            return [client, secret, code] {
+                message.clear();
+                quick.client = client;
+                quick.code = code;
+                quick.secret = secret;
+                quick.pollAt = SDL_GetTicks() + 2000;
+            };
+        } catch (const HttpError& e) {
+            long status = e.status;
+            return [status] { message = status ? T("Logowanie kodem jest wyłączone na tym serwerze") : T("Nie można połączyć z serwerem"); };
+        }
+    });
+}
+
+// Co 3 sekundy pyta, czy ktoś zatwierdził kod.
+void updateQuick() {
+    if (quick.code.empty() || SDL_GetTicks() < quick.pollAt || !worker->idle()) return;
+    quick.pollAt = SDL_GetTicks() + 3000;
+    Jellyfin client = quick.client;
+    std::string secret = quick.secret;
+    worker->post([client, secret]() mutable -> Worker::Done {
+        try {
+            if (!client.quickPoll(secret)) return nullptr;
+            return [client, secret] {
+                if (quick.code.empty() || quick.secret != secret) return;  // anulowano w trakcie pytania
+                quick.code.clear();
+                api = client;
+                password.clear();
+                save();
+                showHome();
+            };
+        } catch (const HttpError& e) {
+            long status = e.status;
+            return [status, secret] {
+                // Chwilowy brak sieci nie przerywa czekania.
+                if (!status || quick.code.empty() || quick.secret != secret) return;
+                quick.code.clear();
+                message = T("Kod wygasł. Spróbuj jeszcze raz.");
+            };
+        }
+    });
+}
+
 // ---- odtwarzanie ----
 struct Playback {
     bool active = false, started = false, failed = false, wantsServer = false;
@@ -626,17 +683,21 @@ void open(const Item& item) {
 }
 
 void loginKey(Key key) {
+    if (!quick.code.empty()) {
+        if (key == Key::A || key == Key::B) quick.code.clear();
+        return;
+    }
     if (key == Key::Up) field = std::max(0, field - 1);
-    if (key == Key::Down) field = std::min(4, field + 1);
+    if (key == Key::Down) field = std::min(5, field + 1);
     if (key != Key::A) return;
     if (field == 0) platform::keyboard(T("Serwer"), address, false);
     else if (field == 1) platform::keyboard(T("Nazwa użytkownika"), user, false);
     else if (field == 2) platform::keyboard(T("Hasło"), password, true);
-    else if (field == 4) {
+    else if (field == 5) {
         i18n::next();
         message.clear();
         save();
-    } else if (worker->idle()) signIn();
+    } else if (worker->idle()) field == 4 ? startQuick() : signIn();
 }
 
 constexpr int COLUMNS = 6;
@@ -729,7 +790,13 @@ void draw() {
     gfx::rect(0, 0, gfx::W, gfx::H, BG);
     gfx::gradient(0, 0, gfx::W, 260, Color{35, 134, 127, 90}, Color{11, 18, 23, 0});
     Screen& s = *stack.back();
-    if (s.kind == Kind::Login) {
+    if (s.kind == Kind::Login && !quick.code.empty()) {
+        std::string title = T("Zaloguj kodem"), code = quick.code.size() == 6 ? quick.code.substr(0, 3) + " " + quick.code.substr(3) : quick.code;
+        gfx::text(title, (gfx::W - gfx::textWidth(title, 34)) / 2, 130, 34, WHITE);
+        gfx::text(code, (gfx::W - gfx::textWidth(code, 96)) / 2, 210, 96, ACCENT);
+        gfx::wrapped(T("Wpisz ten kod w panelu serwera Kinora: Urządzenia → Szybkie logowanie. W Jellyfin: profil → Quick Connect."), 340, 360, 22, MUTED, 600, 4);
+        button(T("Anuluj"), 490, 500, 300, true);
+    } else if (s.kind == Kind::Login) {
         gfx::text("KINORA", (gfx::W - gfx::textWidth("KINORA", 56)) / 2, 70, 56, WHITE);
         const std::string values[] = {address, user, std::string(password.size(), '*')};
         const std::string hints[] = {T("Serwer"), T("Nazwa użytkownika"), T("Hasło")};
@@ -739,9 +806,10 @@ void draw() {
             if (field == i) gfx::frame(390, y, 500, 58, 3, ACCENT);
             gfx::text(values[i].empty() ? hints[i] : values[i], 410, y + 15, 22, values[i].empty() ? MUTED : WHITE, 460);
         }
-        button(T("Zaloguj się"), 390, 420, 500, field == 3);
-        button(T("Język: {0}", i18n::name()), 390, 560, 500, field == 4);
-        gfx::text(message, (gfx::W - gfx::textWidth(message, 20)) / 2, 500, 20, ERROR_COLOR);
+        button(T("Zaloguj się"), 390, 410, 500, field == 3);
+        button(T("Zaloguj kodem"), 390, 474, 500, field == 4);
+        button(T("Język: {0}", i18n::name()), 390, 538, 500, field == 5);
+        gfx::text(message, (gfx::W - gfx::textWidth(message, 20)) / 2, 612, 20, ERROR_COLOR);
     } else if (s.failed) {
         std::string error = T("Nie można połączyć z serwerem");
         gfx::text(error, (gfx::W - gfx::textWidth(error, 28)) / 2, 280, 28, WHITE);
@@ -885,8 +953,9 @@ int main(int, char**) {
         worker->deliver();
         artist->deliver();
         updatePlayback();
+        updateQuick();
         // Buforowanie i wczytywanie to też odtwarzanie; pauza i błąd już nie.
-        updateSaver(playback.active && !playback.failed && !(playback.started && player.paused()));
+        updateSaver(!quick.code.empty() || (playback.active && !playback.failed && !(playback.started && player.paused())));
 
         gfx::begin();
         if (saver.visible) drawSaver();
