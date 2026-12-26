@@ -139,6 +139,15 @@ private struct VideoSurface: UIViewRepresentable {
 
 private enum Sheet: String, Identifiable { case audio, sub, search; var id: String { rawValue } }
 
+/// Po ilu nanosekundach chowa się pasek. Testy w symulatorze są wolniejsze od palca i podają -hideAfter.
+private let hideAfter: UInt64 = {
+    #if DEBUG
+    let test = UserDefaults.standard.integer(forKey: "hideAfter")
+    if test > 0 { return UInt64(test) * 1_000_000_000 }
+    #endif
+    return 5_000_000_000
+}()
+
 private struct PlayerView: View {
     @StateObject private var playback: Playback
     @ObservedObject private var player: MpvPlayer
@@ -189,7 +198,7 @@ private struct PlayerView: View {
         .foregroundColor(.white)
         .task(id: HideKey(controls: controls, paused: player.paused, sheet: sheet != nil, activity: activity)) {
             guard controls, !player.paused, sheet == nil else { return }
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: hideAfter)
             if !Task.isCancelled { withAnimation { controls = false } }
         }
         .sheet(item: $sheet) { kind in

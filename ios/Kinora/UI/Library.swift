@@ -11,6 +11,7 @@ struct Poster: View {
             VStack(spacing: 6) {
                 Tile(api: api, item: item)
                 Text(item.type == "Episode" ? item.label(letter: episodeLetter) : item.name).font(.caption).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
+                    .accessibilityHidden(true)  // nazwę podaje już okładka
             }
         }.buttonStyle(.plain)
     }

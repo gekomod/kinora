@@ -6,7 +6,7 @@ final class FlowTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-reset", "-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL"]
+        app.launchArguments = ["-reset", "-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL", "-hideAfter", "20"]
         app.launch()
     }
 
@@ -15,6 +15,9 @@ final class FlowTests: XCTestCase {
         a.name = name
         a.lifetime = .keepAlways
         add(a)
+    }
+    private func text(_ part: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
     @discardableResult private func see(_ e: XCUIElement, _ seconds: Double = 20, line: UInt = #line) -> XCUIElement {
@@ -47,7 +50,7 @@ final class FlowTests: XCTestCase {
         let bottom = app.tabBars.buttons[name]
         see(bottom.exists ? bottom : app.buttons[name].firstMatch).tap()
     }
-    /// Pasek odtwarzacza chowa się po 5 s, więc przed dotknięciem trzeba go przywołać.
+    /// Pasek odtwarzacza sam się chowa, więc przed dotknięciem trzeba go przywołać.
     private func panel() { if !element("playpause").exists { element("video").tap() }; see(element("playpause")) }
 
     func testLogowanieHaslem() {
@@ -94,7 +97,7 @@ final class FlowTests: XCTestCase {
         sleep(1)
         shot("07-film")
         tab("Ustawienia")
-        see(app.staticTexts["Preferowany dźwięk"])
+        see(text("Preferowany dźwięk"))
         shot("08-ustawienia")
     }
 
@@ -130,14 +133,14 @@ final class FlowTests: XCTestCase {
         see(element("subsSearch"))
         shot("12-napisy")
         element("subsSearch").tap()
-        see(app.staticTexts["Testowi.Odkrywcy.S01E01.1080p.BluRay"])
+        see(text("Testowi.Odkrywcy.S01E01.1080p.BluRay"))
         shot("13-szukanie-napisow")
-        app.staticTexts["Testowi.Odkrywcy.S01E01.1080p.BluRay"].tap()
+        text("Testowi.Odkrywcy.S01E01.1080p.BluRay").tap()
         // Okno zamyka się dopiero, gdy napisy są dołączone.
         XCTAssertTrue(app.navigationBars["Szukaj napisów…"].waitForNonExistence(timeout: 30))
         panel()
         element("subMenu").tap()
-        see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Polski pobrany'")).firstMatch)
+        see(text("Polski pobrany"))
         shot("14-pobrane")
         app.buttons["Gotowe"].tap()
         panel()
