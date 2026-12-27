@@ -53,6 +53,7 @@ function start(port, video) {
         return send(m[1] !== 'pol' ? [] : [{ Id: 'a', Name: 'Testowi.Odkrywcy.S01E01.HDTV', DownloadCount: 870 }, { Id: 'srt/1 2', Name: 'Testowi.Odkrywcy.S01E01.1080p.BluRay', IsHashMatch: true }]
           .concat(Array.from({ length: 12 }, (_, i) => ({ Id: 'x' + i, Name: 'Testowi.Odkrywcy.S01E01.Wersja.' + i, DownloadCount: i }))));
       }
+      if (p.endsWith('.srt') && p.includes('/Subtitles/7/')) return res.end('1\n00:00:00,000 --> 00:09:00,000\nTo są pobrane napisy\n');
       if (p.endsWith('.vtt') && p.includes('/Subtitles/7/')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są pobrane napisy');
       if (p.endsWith('.vtt')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są napisy testowe');
       if ((m = /^Items\/(\w+)\/PlaybackInfo$/.exec(p))) {

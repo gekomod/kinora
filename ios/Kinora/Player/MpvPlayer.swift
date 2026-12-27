@@ -117,8 +117,12 @@ final class MpvPlayer: ObservableObject {
     }
     func seek(by seconds: Double) { seek(to: position + seconds) }
 
-    /// Dołącza napisy w trakcie filmu i od razu je włącza.
-    func addSubtitle(_ url: URL, _ title: String) { run { self.command(["sub-add", url.absoluteString, "select", title]) } }
+    /// Dołącza napisy w trakcie filmu i od razu je włącza. Fałsz, gdy nie dało się ich wczytać.
+    func addSubtitle(_ url: URL, _ title: String) async -> Bool {
+        await withCheckedContinuation { done in
+            queue.async { done.resume(returning: self.command(["sub-add", url.absoluteString, "select", title])) }
+        }
+    }
 
     /// W tle iOS odbiera dostęp do ekranu, więc wyłączamy obraz; po powrocie film czeka na pauzie.
     func background(_ on: Bool) {
@@ -146,12 +150,12 @@ final class MpvPlayer: ObservableObject {
 
     private func write(_ name: String, _ value: String) { if let mpv { mpv_set_property_string(mpv, name, value) } }
 
-    private func command(_ arguments: [String]) {
-        guard let mpv else { return }
+    @discardableResult private func command(_ arguments: [String]) -> Bool {
+        guard let mpv else { return false }
         let copies = arguments.map { strdup($0) }
         defer { copies.forEach { free($0) } }
         var pointers = copies.map { UnsafePointer<CChar>($0) } + [nil]
-        mpv_command(mpv, &pointers)
+        return mpv_command(mpv, &pointers) >= 0
     }
 
     private func read(_ name: String) -> String? {

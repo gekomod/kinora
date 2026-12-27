@@ -102,8 +102,7 @@ final class Playback: ObservableObject {
 
     func download(_ subtitle: RemoteSubtitle) async throws -> Bool {
         guard let added = try await api.addSubtitle(item.id, source: source, subtitle: subtitle.id) else { return false }
-        player.addSubtitle(try api.subtitleUrl(item.id, source: source, added), added.title ?? added.language ?? subtitle.name)
-        return true
+        return await player.addSubtitle(try api.subtitleUrl(item.id, source: source, added), added.title ?? added.language ?? subtitle.name)
     }
 }
 

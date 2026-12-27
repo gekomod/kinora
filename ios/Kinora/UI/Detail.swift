@@ -190,7 +190,7 @@ private struct EpisodeRow: View {
                         Palette.panel
                         Picture(url: api.poster(episode))
                         if let watched = episode.watched { ProgressLine(value: watched).padding(6) }
-                    }.frame(width: highlighted ? 140 : 112, height: highlighted ? 84 : 63).clipShape(RoundedRectangle(cornerRadius: 10))
+                    }.frame(width: 112, height: 63).clipShape(RoundedRectangle(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 4) {
                         Text([episode.episode.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " ")).font(.subheadline.weight(.semibold)).lineLimit(2)
                         HStack(spacing: 6) {
