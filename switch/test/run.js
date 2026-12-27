@@ -104,11 +104,12 @@ const { spawn, execFileSync } = require('child_process');
     await run([...film, 'swipe:300:200:300:400', 'b', 'wait']);
     assert.ok(settings().brightness > 30 && settings().brightness < 50, 'jasność palcem: ' + settings().brightness);
     assert.strictEqual(settings().boost, 100, 'lewa strona nie rusza głośności');
-    const raised = await loud('palcem', [...film.slice(0, 4), 'swipe:1000:560:1000:60', 'wait', 'b', 'wait']);
+    // Zapis do pliku wyprzedza obraz, więc po geście cofamy film: dźwięk idzie od nowa, już z nową mocą.
+    const raised = await loud('palcem', [...film.slice(0, 4), 'swipe:1000:560:1000:60', 'wait', 'left', 'wait', 'b', 'wait']);
     const level = settings().boost;
     assert.ok(level > 180 && level < 200, 'głośność palcem: ' + level);
     assert.ok(Math.abs(raised - normal - (level - 100) / 10) < 1.5, `głośność zmieniona w trakcie filmu: ${normal} -> ${raised} przy ${level}%`);
-    const twice = await loud('dwa-razy', [...film.slice(0, 4), 'drag:1000:60:1000:560', shot('31-glosnosc-palcem'), 'release', 'swipe:1000:560:1000:60', 'wait', 'b', 'wait']);
+    const twice = await loud('dwa-razy', [...film.slice(0, 4), 'drag:1000:60:1000:560', shot('31-glosnosc-palcem'), 'release', 'swipe:1000:560:1000:60', 'wait', 'left', 'wait', 'b', 'wait']);
     assert.ok(Math.abs(twice - raised) < 1.5, `moc filtra zmienia się w obie strony: ${raised} -> ${twice}`);
     set({ boost: 50 });
     const quiet = await loud('cicho', [...film.slice(0, 4), 'b', 'wait']);

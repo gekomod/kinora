@@ -35,7 +35,7 @@ bool Player::open(const std::string& url, double start, const std::string& langu
     mpv_set_option_string(mpv, "alang", languages.c_str());
     mpv_set_option_string(mpv, "start", std::to_string(static_cast<long long>(start)).c_str());
     mpv_set_option_string(mpv, "af", boostFilter(level).c_str());
-    boosted = level > 100;
+    filtered = std::max(100, level);
     mpv_set_option_string(mpv, "volume", std::to_string(std::min(level, 100)).c_str());
     if (const char* file = getenv("KINORA_PCM")) {  // test: dźwięk do pliku
         mpv_set_option_string(mpv, "ao", "pcm");
@@ -127,19 +127,24 @@ void Player::setBoost(int percent) {
     if (percent == level) return;
     level = percent;
     if (!mpv) return;
-    // Filtr zakładamy raz, a potem tylko zmieniamy jego moc: zakładanie od nowa przerywałoby dźwięk przy każdym ruchu palca.
-    if (!boosted && level > 100) {
-        std::string filter = boostFilter(level);
-        const char* command[] = {"af", "set", filter.c_str(), nullptr};
-        mpv_command_async(mpv, 0, command);
-        boosted = true;
-    } else if (boosted) {
+    // W trakcie ruchu zmieniamy tylko moc działającego filtra: zakładanie go od nowa przerywałoby dźwięk.
+    // mpv zapomina taką zmianę po przewinięciu i odrzuca ją, zanim filtr ruszy, dlatego na koniec jest keepBoost().
+    if (filtered == 100 && level > 100) keepBoost();
+    else if (filtered > 100) {
         std::string gain = std::to_string(std::max(0, level - 100) / 10.0) + "dB";
         const char* command[] = {"af-command", "boost", "volume", gain.c_str(), nullptr};
         mpv_command_async(mpv, 0, command);
     }
     std::string volume = std::to_string(std::min(level, 100));
     const char* command[] = {"set", "volume", volume.c_str(), nullptr};
+    mpv_command_async(mpv, 0, command);
+}
+void Player::keepBoost() {
+    int wanted = std::max(100, level);
+    if (!mpv || wanted == filtered) return;
+    filtered = wanted;
+    std::string filter = boostFilter(level);
+    const char* command[] = {"af", "set", filter.c_str(), nullptr};
     mpv_command_async(mpv, 0, command);
 }
 void Player::setSpeed(double speed) {

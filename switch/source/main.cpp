@@ -175,6 +175,7 @@ Uint32 saveAt = 0;  // zapis chwilę po ostatniej zmianie, a nie przy każdym kr
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
     saveAt = 0;
+    player.keepBoost();
     std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}, {"boost", player.boost()}, {"brightness", brightness}}.dump();
 }
 void load() {
