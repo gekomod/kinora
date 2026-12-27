@@ -44,7 +44,13 @@
   }
 
   if (!running) {
-    CONFIG.files.forEach(function (name) { document.write('<script src="js/' + name + '"><\/script>'); });
+    // async = false: pliki ruszają po kolei, a strona nie czeka na nie z narysowaniem tła.
+    CONFIG.files.forEach(function (name) {
+      var script = document.createElement('script');
+      script.async = false;
+      script.src = 'js/' + name;
+      document.body.appendChild(script);
+    });
   } else {
     if (trial) window.addEventListener('error', function (e) { if (e.message && !Boot.healthy) fallBack(); });
     var link = document.querySelector('link[rel=stylesheet]'), style = document.createElement('style');
