@@ -100,6 +100,9 @@ class TvTest {
             there += focused()
         }
         Log.i("TVFOCUS", "rząd: $there")
+        // Karuzela kręci się sama, ale nie może zabrać fokusu z rzędu.
+        repeat(25) { tick(1_000) }
+        check(focused() == there.last()) { "karuzela zabrała fokus: jest „${focused()}”; rząd: $there" }
         for (tile in there.dropLast(1).reversed()) {
             key(KeyEvent.KEYCODE_DPAD_LEFT)
             check(focused() == tile) { "w lewo: miało być „$tile”, jest „${focused()}”; rząd: $there" }
@@ -118,6 +121,7 @@ class TvTest {
         shot("wstecz-1")
         key(KeyEvent.KEYCODE_BACK)
         shot("wstecz-2")
+        check(focused() == app.activity.getString(R.string.watch_now)) { "po powrocie na start fokus jest na „${focused()}”" }
         key(KeyEvent.KEYCODE_DPAD_LEFT, 8)
         shot("menu-boczne")
         key(KeyEvent.KEYCODE_DPAD_DOWN, 3)
