@@ -22,6 +22,7 @@
 #include "platform.h"
 #include "player.h"
 #include "proxy.h"
+#include "update.h"
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
@@ -153,10 +154,23 @@ const Texture* poster(const std::string& id, int width) {
 
 bool saverEnabled = true;
 
+// ---- aktualizacja ----
+enum class Notice { None, Checking, Offer, Loading, Failed, CheckFailed, Current, Restart };
+struct Upgrade {
+    Notice notice = Notice::None;
+    update::Release release;
+    int skipped = 0;  // tej wersji użytkownik nie chciał; nowsza znowu się pokaże
+    int col = 0;
+    std::string file;
+    std::atomic<int> percent{0};
+    std::atomic<bool> cancel{false};
+} upgrade;
+std::unique_ptr<Worker> updater;  // osobny wątek, żeby GitHub nie wstrzymywał filmów
+
 // ---- zapis logowania ----
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
-    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}}.dump();
+    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}}.dump();
 }
 void load() {
     std::ifstream in(settingsFile());
@@ -168,6 +182,7 @@ void load() {
         api.deviceId = j.value("deviceId", "");
         i18n::setLanguage(j.value("language", i18n::language()));
         saverEnabled = j.value("saver", true);
+        upgrade.skipped = j.value("skippedUpdate", 0);
     }
     if (api.deviceId.empty() || api.deviceId == "switch") api.deviceId = "switch-" + std::to_string(SDL_GetPerformanceCounter());
 }
@@ -232,6 +247,12 @@ void loadScreen(std::shared_ptr<Screen> screen) {
             idle.type = "Saver";
             idle.name = T("Wygaszacz: {0}", saverEnabled ? T("wł.") : T("wył."));
             tiles.push_back(idle);
+            if (update::available()) {
+                Item version;
+                version.type = "Version";
+                version.name = T("Wersja {0}", "0.1." + std::to_string(update::build()));
+                tiles.push_back(version);
+            }
             tiles.push_back(out);
             add(T("Biblioteki"), tiles, true);
             for (const Item& view : views) add(view.name, j.latest(view.id), false);
@@ -354,6 +375,65 @@ void updateQuick() {
     });
 }
 
+// Przy starcie po cichu; „asked”: ktoś wybrał kafelek z wersją i czeka na odpowiedź.
+void checkUpdate(bool asked) {
+    if (!update::available() || !updater->idle()) return;
+    if (asked) upgrade.notice = Notice::Checking;
+    updater->post([asked]() -> Worker::Done {
+        try {
+            update::Release release = update::check();
+            return [release, asked] {
+                if (asked && upgrade.notice != Notice::Checking) return;  // zamknięto w trakcie
+                bool offer = release.build && (asked || release.build != upgrade.skipped);
+                upgrade.release = release;
+                upgrade.col = 0;
+                upgrade.notice = offer ? Notice::Offer : asked ? Notice::Current : Notice::None;
+            };
+        } catch (const HttpError&) {
+            return [asked] {
+                if (asked && upgrade.notice == Notice::Checking) upgrade.notice = Notice::CheckFailed;
+            };
+        }
+    });
+}
+
+void installUpdate() {
+    if (!updater->idle()) return;
+    upgrade.notice = Notice::Loading;
+    upgrade.percent = 0;
+    upgrade.cancel = false;
+    update::Release release = upgrade.release;
+    std::string file = upgrade.file;
+    updater->post([release, file]() -> Worker::Done {
+        bool done = update::install(release, file, upgrade.percent, upgrade.cancel);
+        return [done, file] {
+            if (!done) {
+                upgrade.col = 0;
+                upgrade.notice = upgrade.cancel ? Notice::None : Notice::Failed;
+            } else if (platform::startNext(file)) running = false;
+            else upgrade.notice = Notice::Restart;
+        };
+    });
+}
+
+bool noticeButtons() { return upgrade.notice == Notice::Offer || upgrade.notice == Notice::Failed; }
+
+void noticeKey(Key key) {
+    if (noticeButtons() && key == Key::Left) upgrade.col = 0;
+    if (noticeButtons() && key == Key::Right) upgrade.col = 1;
+    if (key != Key::A && key != Key::B) return;
+    if (upgrade.notice == Notice::Restart) running = false;
+    else if (upgrade.notice == Notice::Loading) upgrade.cancel = true;
+    else if (noticeButtons() && key == Key::A && upgrade.col == 0) installUpdate();
+    else {
+        if (noticeButtons()) {
+            upgrade.skipped = upgrade.release.build;
+            save();
+        }
+        upgrade.notice = Notice::None;
+    }
+}
+
 // ---- odtwarzanie ----
 struct Playback {
     bool active = false, started = false, failed = false, wantsServer = false;
@@ -362,6 +442,8 @@ struct Playback {
     Uint32 osdUntil = 0, reportAt = 0;
     double last = 0;
 } playback;
+
+bool noticeVisible() { return upgrade.notice != Notice::None && !playback.active && quick.code.empty(); }
 
 // ---- wygaszacz ----
 // Po 2 minutach bez przycisku i dotyku: tła filmów z tytułem i zegarem. Nigdy w czasie odtwarzania.
@@ -669,6 +751,7 @@ void playerKey(Key key) {
 
 void open(const Item& item) {
     if (item.type == "SignOut") signOut();
+    else if (item.type == "Version") checkUpdate(true);
     else if (item.type == "Saver") {
         saverEnabled = !saverEnabled;
         save();
@@ -884,7 +967,7 @@ void fingerDown(const SDL_TouchFingerEvent& e) {
 
 void startScroll() {
     touch.axis = 0;
-    if (playback.active || stack.empty() || !quick.code.empty()) return;
+    if (playback.active || stack.empty() || !quick.code.empty() || noticeVisible()) return;
     Screen& s = *stack.back();
     float dx = std::fabs(touch.x - touch.startX), dy = std::fabs(touch.y - touch.startY);
     if (s.failed || (s.kind == Kind::Grid ? s.items.empty() : s.rows.empty())) return;
@@ -962,7 +1045,7 @@ void button(const std::string& label, float x, float y, float w, bool focused, s
 
 void card(const Item& item, float x, float y, float w, float h, bool focused, bool wide) {
     gfx::rect(x, y, w, h, PANEL);
-    bool tile = item.type == "SignOut" || item.type == "Language" || item.type == "Saver";
+    bool tile = item.type == "SignOut" || item.type == "Language" || item.type == "Saver" || item.type == "Version";
     if (!tile) {
         const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
         if (t && t->id) gfx::image(*t, x, y, w, h);
@@ -1097,6 +1180,35 @@ void draw() {
     gfx::text(T("A wybierz   B wstecz   + wyjście"), 48, gfx::H - 32, 16, MUTED);
 }
 
+void drawNotice() {
+    zones.clear();  // okno zasłania wszystko pod spodem
+    gfx::rect(0, 0, gfx::W, gfx::H, Color{0, 0, 0, 170});
+    gfx::rect(320, 230, 640, 260, PANEL);
+    gfx::frame(320, 230, 640, 260, 2, ACCENT);
+    auto title = [](const std::string& value) { gfx::text(value, (gfx::W - std::min(gfx::textWidth(value, 28), 580)) / 2, 262, 28, WHITE, 580); };
+    auto choice = [](int col) {
+        return [col] {
+            upgrade.col = col;
+            noticeKey(Key::A);
+        };
+    };
+    Notice n = upgrade.notice;
+    if (n == Notice::Loading) {
+        int percent = upgrade.percent;
+        title(T("Pobieranie: {0}%", std::to_string(percent)));
+        gfx::rect(360, 340, 560, 8, Color{255, 255, 255, 90});
+        gfx::rect(360, 340, 5.6f * percent, 8, ACCENT);
+    } else if (n == Notice::Offer) {
+        title(T("Nowa wersja Kinory: {0}", "0.1." + std::to_string(upgrade.release.build)));
+        gfx::wrapped(T("Pobierze się i uruchomi sama. Logowanie i ustawienia zostają."), 360, 320, 20, MUTED, 560, 3);
+    } else title(n == Notice::Checking ? "…" : n == Notice::Current ? T("Masz najnowszą wersję") : n == Notice::Restart ? T("Zaktualizowano. Uruchom Kinorę ponownie.")
+                 : n == Notice::CheckFailed ? T("Nie udało się sprawdzić aktualizacji") : T("Nie udało się pobrać aktualizacji"));
+    if (noticeButtons()) {
+        button(n == Notice::Offer ? T("Zaktualizuj") : T("Spróbuj ponownie"), 360, 410, 270, upgrade.col == 0, choice(0));
+        button(T("Później"), 650, 410, 270, upgrade.col == 1, choice(1));
+    } else button(n == Notice::Loading ? T("Anuluj") : T("Zamknij"), 505, 410, 270, true, choice(0));
+}
+
 void drawPlayer() {
     gfx::rect(0, 0, gfx::W, gfx::H, Color{0, 0, 0});
     gfx::yield();
@@ -1151,7 +1263,7 @@ void drawPlayer() {
 }
 }  // namespace
 
-int main(int, char**) {
+int main(int argc, char** argv) {
     platform::init();
     SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -1171,10 +1283,13 @@ int main(int, char**) {
     i18n::setLanguage(platform::systemLanguage());
     worker.reset(new Worker());
     artist.reset(new Worker());
+    updater.reset(new Worker());
     load();
+    upgrade.file = platform::self(argc, argv);
     address = api.server;
     if (api.token.empty()) showLogin();
     else showHome();
+    checkUpdate(false);
 
 #ifndef __SWITCH__
     // Test: KINORA_SCRIPT to kroki "klawisz" albo "shot:plik", wykonywane po kolei, gdy nic się nie wczytuje.
@@ -1198,6 +1313,7 @@ int main(int, char**) {
         touch.used = false;
         if (wake()) return;
         if (key == Key::Plus) running = false;
+        else if (noticeVisible()) noticeKey(key);
         else if (playback.active) playerKey(key);
         else {
             screenKey(key);
@@ -1232,20 +1348,24 @@ int main(int, char**) {
         }
         worker->deliver();
         artist->deliver();
+        updater->deliver();
         updatePlayback();
         updateQuick();
         updateTouch();
         // Buforowanie i wczytywanie to też odtwarzanie; pauza i błąd już nie.
-        updateSaver(!quick.code.empty() || (playback.active && !playback.failed && !(playback.started && player.paused())));
+        updateSaver(!quick.code.empty() || upgrade.notice == Notice::Loading || (playback.active && !playback.failed && !(playback.started && player.paused())));
 
         gfx::begin();
         zones.clear();
         if (saver.visible) drawSaver();
         else if (playback.active) drawPlayer();
-        else draw();
+        else {
+            draw();
+            if (noticeVisible()) drawNotice();
+        }
 
 #ifndef __SWITCH__
-        if (getenv("KINORA_SCRIPT") && SDL_GetTicks() > nextStep && worker->idle() && artist->idle()) {
+        if (getenv("KINORA_SCRIPT") && SDL_GetTicks() > nextStep && worker->idle() && artist->idle() && updater->idle()) {
             if (script.empty()) running = false;
             else {
                 std::string step = script.front();
@@ -1288,6 +1408,7 @@ int main(int, char**) {
                         {"login", s.kind == Kind::Login}, {"home", !playback.active && s.kind == Kind::Home}, {"grid", !playback.active && s.kind == Kind::Grid},
                         {"detail", !playback.active && s.kind == Kind::Detail}, {"player", playback.active && playback.started && !playback.failed},
                         {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"paused", player.paused()},
+                        {"offer", noticeVisible() && upgrade.notice == Notice::Offer}, {"current", upgrade.notice == Notice::Current}, {"update-failed", upgrade.notice == Notice::Failed}, {"no-notice", !noticeVisible()},
                         {"osd", osdVisible()}, {"no-osd", !osdVisible()}};
                     if (!facts.count(what) || !facts.at(what)) {
                         SDL_Log("Kinora: nie tak, jak oczekiwano (%s)", step.c_str());
@@ -1304,6 +1425,8 @@ int main(int, char**) {
     stopPlayback();
     worker.reset();
     artist.reset();
+    upgrade.cancel = true;
+    updater.reset();
     for (auto& p : posters) gfx::release(p.second);
     curl_global_cleanup();
     if (pad) SDL_JoystickClose(pad);

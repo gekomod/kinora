@@ -63,6 +63,35 @@ const { spawn, execFileSync } = require('child_process');
       'swipe:300:628:900:628', 'wait', 'expect:late', 'expect:osd', 'tap:400:684', 'wait', 'expect:paused', shot('19-dotyk-pauza'), 'tap:118:684', 'expect:detail'], '127.0.0.1:8098;test;test1234');
     await run(['wait', 'down', 'down', 'down', 'swipe:900:250:300:250', 'wait', 'expect:aside', 'expect:home', shot('20-dotyk-w-bok'),
       'up', 'tap:183:210', 'wait', 'expect:grid', 'tap:330:210', 'wait', 'expect:detail', 'b', 'expect:grid']);
+    // Aktualizacja: okno samo przy starcie, „Później” je ucisza, zły plik niczego nie psuje, dobry podmienia aplikację.
+    const self = path.join(data, 'Kinora.nro');
+    const fresh = require('crypto').randomBytes(3000001);
+    const sha = require('crypto').createHash('sha256').update(fresh).digest('hex');
+    let release = 5, digest = sha;
+    const github = http.createServer((req, res) => {
+      if (req.url === '/Kinora.nro') return res.end(fresh);
+      assert.ok(!req.headers.authorization, 'token serwera filmów nie idzie do GitHuba');
+      res.end(JSON.stringify({ tag_name: 'v0.1.' + release, assets: [{ name: 'inny.apk' }, { name: 'Kinora.nro', browser_download_url: 'http://127.0.0.1:8097/Kinora.nro', digest: 'sha256:' + digest }] }));
+    }).listen(8097);
+    Object.assign(process.env, { KINORA_UPDATE: 'http://127.0.0.1:8097/latest', KINORA_SELF: self });
+    fs.writeFileSync(self, 'stara');
+    await run(['wait', 'expect:offer', shot('21-nowa-wersja'), 'b', 'expect:no-notice', 'expect:home']);
+    assert.strictEqual(settings().skippedUpdate, 5, 'odłożona wersja zapamiętana');
+    // Kafelek z wersją pyta mimo odłożenia; bez nowszej wersji mówi, że jest najnowsza.
+    const tile = ['wait', 'expect:no-notice', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', 'wait'];
+    digest = '0'.repeat(64);
+    await run([...tile, 'expect:offer', 'tap:495:436', 'wait', 'expect:update-failed', shot('22-nieudana'), 'tap:785:436', 'expect:no-notice']);
+    assert.strictEqual(fs.readFileSync(self, 'utf8'), 'stara', 'zły plik nie podmienia aplikacji');
+    release = 1;
+    await run([...tile, 'expect:current', shot('23-najnowsza'), 'a', 'expect:no-notice']);
+    release = 6;
+    digest = sha;
+    await run(['wait', 'expect:offer', 'a', 'wait', 'expect:grid']);  // aplikacja kończy się sama, więc ostatni krok się nie wykona
+    assert.ok(fs.readFileSync(self).equals(fresh), 'aplikacja podmieniona');
+    assert.deepStrictEqual(fs.readdirSync(data).filter((f) => /\.(new|old)$/.test(f)), [], 'bez resztek');
+    delete process.env.KINORA_UPDATE;
+    github.close();
+    github.closeAllConnections();
     // Serwer po https: film musi iść przez pośrednika w aplikacji (FFmpeg na Switchu nie ma TLS).
     const [key, cert] = ['key.pem', 'cert.pem'].map((f) => path.join(data, f));
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert], { stdio: 'ignore' });
