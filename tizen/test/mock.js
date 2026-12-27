@@ -46,6 +46,7 @@ function start(port, video) {
       if (p === 'Items/m0/LocalTrailers') return send([{ Id: 't0', MediaSources: [{ Id: 'src' }] }]);
       if (p.endsWith('/LocalTrailers')) return send([]);
       if (p === 'fake-trailer.html') { res.setHeader('Content-Type', 'text/html'); return res.end('<script>parent.postMessage("kinora:playing","*")</script>'); }
+      if (p === 'Items/brak/Images/Logo') { res.statusCode = 404; return res.end(); }
       if (p.includes('/Images/')) { res.setHeader('Content-Type', 'image/png'); const n = (p.charCodeAt(7) * 37) % 100; return res.end(png(30 + n, 100 + n / 2, 120)); }
       if ((m = /^Items\/\w+\/RemoteSearch\/Subtitles\/(.+)$/.exec(p))) {
         if (trouble.denied) { res.statusCode = 403; return res.end(); }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -129,7 +130,20 @@ fun Tile(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
     }
 }
 
-/** Baner „Kontynuuj oglądanie”. */
+/** Logo tytułu, a bez niego (albo gdy się nie wczyta) sam tytuł. */
+@Composable
+private fun TitleLogo(api: Jellyfin, item: Item, modifier: Modifier = Modifier) {
+    val name = item.seriesName ?: item.name
+    val logo = api.logo(item)
+    var failed by remember(logo) { mutableStateOf(false) }
+    if (logo != null && !failed) {
+        AsyncImage(logo, name, modifier.height(48.dp).widthIn(max = 200.dp), alignment = Alignment.CenterStart, onError = { failed = true })
+    } else {
+        Text(name, modifier, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Kafel w rzędzie „Kontynuuj oglądanie”. */
 @Composable
 fun ResumeBanner(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
     Box(
@@ -139,7 +153,7 @@ fun ResumeBanner(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
         AsyncImage(api.backdrop(item) ?: api.poster(item), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xEE0B1217), Color(0x660B1217), Color.Transparent))))
         Column(Modifier.fillMaxSize().padding(18.dp), Arrangement.SpaceBetween) {
-            Text(stringResource(R.string.resume), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TitleLogo(api, item, Modifier.fillMaxWidth(0.7f))
             Box(
                 Modifier.size(38.dp).border(1.5.dp, Color.White, CircleShape).clip(CircleShape).background(Color(0x66000000)),
                 Alignment.Center,
@@ -148,7 +162,7 @@ fun ResumeBanner(api: Jellyfin, item: Item, width: Dp, onClick: () -> Unit) {
                 Progress(item, Modifier.padding(bottom = 6.dp))
                 Text(
                     listOfNotNull(
-                        item.label,
+                        item.label.takeIf { item.seriesName != null },
                         listOfNotNull(
                             item.resumeTicks.takeIf { it > 0 }?.let(::formatDuration),
                             item.runTimeTicks?.let(::formatDuration),

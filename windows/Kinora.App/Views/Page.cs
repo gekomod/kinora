@@ -119,8 +119,12 @@ abstract class Page : ContentControl
         bar.Children.Add(time);
         bar.Children.Add(Ui.Progress(item.WatchedPercent() ?? 0, 10));
         var shade = new Border { CornerRadius = new(16), Background = new LinearGradientBrush(new GradientStopCollection { new(Ui.Hex("#A0040314"), 0), new(Ui.Hex("#20040314"), .6), new(Ui.Hex("#60040314"), 1) }, 0) };
+        // Kadr z filmu nie mówi, co to za film: logo, a bez niego tytuł.
+        var episode = item.Type == "Episode";
+        UIElement title = Pictures.Logo(Api.Logo(item), Ui.Text(item.SeriesName ?? item.Name, 19.5, FontWeights.Bold), 240, episode ? 32 : 46, HorizontalAlignment.Left);
+        if (episode) title = Ui.Column(2, title, Ui.Text($"S{item.ParentIndexNumber ?? 0}:O{item.IndexNumber ?? 0} {item.Name}", 13.5, null, Ui.Solid("#E0DCF2")));
         var card = Ui.Button("Card", Ui.Layers(Pictures.Cover(16, 1000, Api.Backdrop(item, 1280), Api.Poster(item)), shade,
-            Ui.Text(item.Label, 19.5, FontWeights.Bold).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(20, 33, 80), bar.Margin(20, 0, 18, 9).Set(b => b.VerticalAlignment = VerticalAlignment.Bottom)), () => OpenItem(item), double.NaN, 16, item.Label);
+            ((FrameworkElement)title).Align(HorizontalAlignment.Left, VerticalAlignment.Top).Margin(20, 12, 80), bar.Margin(20, 0, 18, 9).Set(b => b.VerticalAlignment = VerticalAlignment.Bottom)), () => OpenItem(item), double.NaN, 16, item.Label);
         var play = Ui.Round("play", S.T("resume") + ": " + item.Label, () => PlayerView.Open(item, item.UserData.PlaybackPositionTicks), 41);
         (play.BorderBrush, play.Content, play.HorizontalAlignment, play.VerticalAlignment, play.Margin, play.ToolTip) = (Brushes.White, ((FrameworkElement)Icons.Make("play", 18)).Margin(3), HorizontalAlignment.Right, VerticalAlignment.Top, new(0, 13, 17, 0), S.T("resume"));
         play.BorderThickness = new(2);

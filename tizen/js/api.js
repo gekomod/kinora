@@ -188,7 +188,8 @@ Jellyfin.prototype.backdrop = function (item) {
   return item.ParentBackdropItemId ? this.image(item.ParentBackdropItemId, 'Backdrop', 1920) : null;
 };
 Jellyfin.prototype.logo = function (item) {
-  return item.ImageTags && item.ImageTags.Logo ? this.image(item.Id, 'Logo', 600) : null;
+  if (item.ImageTags && item.ImageTags.Logo) return this.image(item.Id, 'Logo', 600);
+  return item.ParentLogoItemId ? this.image(item.ParentLogoItemId, 'Logo', 600) : null;
 };
 Jellyfin.prototype.avatar = function (profile) {
   return profile.imageTag ? this.url('UserImage', { userId: profile.userId, tag: profile.imageTag }) : null;

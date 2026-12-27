@@ -119,13 +119,17 @@ function card(item, wide, keyPrefix) {
   var data = item.UserData || {};
   var progress = item.RunTimeTicks && data.PlaybackPositionTicks ? Math.min(100, data.PlaybackPositionTicks * 100 / item.RunTimeTicks) : 0;
   var title = item.Type === 'Episode' ? (item.SeriesName || '') + ' · S' + (item.ParentIndexNumber || 0) + ':' + T('O') + (item.IndexNumber || 0) : item.Name;
+  // Szeroki kafel ma kadr z filmu, więc tytuł musi być na nim: logo, a bez niego napis.
+  var logo = wide && api.logo(item), name = '<strong>' + esc(item.SeriesName || item.Name) + '</strong>';
   var node = h('<button class="f card' + (wide ? ' wide' : '') + '" data-key="' + (keyPrefix || '') + item.Id + '">' +
-    '<div class="art"><i>' + esc(item.Name) + '</i>' + (img ? '<img src="' + esc(img) + '" alt="">' : '') +
+    '<div class="art">' + (wide ? '' : '<i>' + esc(item.Name) + '</i>') + (img ? '<img class="pic" src="' + esc(img) + '" alt="">' : '') +
+    (wide ? '<div class="shade-up"></div>' + (logo ? '<img class="title-logo" src="' + esc(logo) + '" alt="">' : name) : '') +
     (Lib.isNew(item, Date.now()) ? '<em>' + T('NOWE') + '</em>' : '') +
     (progress ? '<u><s style="width:' + progress + '%"></s></u>' : '') + '</div>' +
     '<span>' + esc(title) + '</span></button>');
-  var pic = node.querySelector('img');
+  var pic = node.querySelector('.pic'), mark = node.querySelector('.title-logo');
   if (pic) pic.onerror = function () { pic.remove(); };
+  if (mark) mark.onerror = function () { mark.parentNode.replaceChild(h(name), mark); };
   return on(node, function () {
     if (wide) open('player', { id: item.Id });
     else if (item.Type === 'BoxSet' || item.Type === 'Folder') open('library', { id: item.Id, name: item.Name });

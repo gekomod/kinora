@@ -52,7 +52,14 @@ var Nav = {
     var horizontal = dir === 'left' || dir === 'right';
     var sign = dir === 'left' || dir === 'up' ? -1 : 1;
     var best = null, bestScore = Infinity;
-    Nav.list().forEach(function (el) {
+    var list = Nav.list(), row = horizontal && Nav.current.closest('.row');
+    // Najpierw ten sam rząd: przewinięte kafelki leżą dalej niż menu boczne, więc menu by wygrywało.
+    var rowNext = row && list.filter(function (el) {
+      var r = el.getBoundingClientRect();
+      return el !== Nav.current && row.contains(el) && (r.left + r.width / 2 - from.left - from.width / 2) * sign > 4;
+    });
+    if (rowNext && rowNext.length) list = rowNext;
+    list.forEach(function (el) {
       if (el === Nav.current) return;
       // Góra i dół nie przeskakują między menu bocznym a treścią.
       if (!horizontal && !el.closest('.rail') !== !Nav.current.closest('.rail')) return;

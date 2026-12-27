@@ -248,9 +248,12 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
                 }
                 if (data.resume.isNotEmpty()) item {
                     val banner = if (data.resume.size == 1) maxWidth - 32.dp else (maxWidth - 56.dp).coerceAtMost(420.dp)
-                    LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(data.resume, key = { it.id }) { item ->
-                            ResumeBanner(api, item, banner) { nav.open(Screen.Player(item.id, false)) }
+                    Column {
+                        SectionTitle(stringResource(R.string.resume))
+                        LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(data.resume, key = { it.id }) { item ->
+                                ResumeBanner(api, item, banner) { nav.open(Screen.Player(item.id, false)) }
+                            }
                         }
                     }
                 }
