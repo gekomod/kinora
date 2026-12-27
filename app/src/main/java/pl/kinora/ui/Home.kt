@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,8 +88,10 @@ private class HomeData(
 
 /** Przesuwany baner; sam przewija się co 6 s, o ile nie stoi na nim fokus pilota. */
 @Composable
-private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator, onFocus: () -> Unit) {
+private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator, greeted: MutableState<Boolean>, onFocus: () -> Unit) {
     val pager = rememberPagerState { items.size }
+    // Fokus na start dostaje film, na którym karuzela stoi po wejściu, i tylko raz: potem mogłaby zabrać go z rzędu poniżej.
+    val first = remember { pager.currentPage }
     var focused by remember { mutableStateOf(false) }
     val screen = LocalConfiguration.current.screenHeightDp
     val height = (screen * 0.56f).coerceIn(300f, 560f).dp
@@ -101,6 +104,8 @@ private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator, onFocus: 
     Box(Modifier.fillMaxWidth().height(height).testTag("carousel")) {
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             val item = items[page]
+            val greet = page == first && !greeted.value
+            LaunchedEffect(Unit) { if (greet) greeted.value = true }
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Na pionowym ekranie plakat wypełnia baner lepiej niż szerokie tło.
                 val art = if (maxWidth < maxHeight) api.poster(item) ?: api.backdrop(item) else api.backdrop(item)
@@ -131,7 +136,7 @@ private fun Carousel(api: Jellyfin, items: List<Item>, nav: Navigator, onFocus: 
                         },
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FocusButton(stringResource(R.string.watch_now), Modifier.initialFocus(page == 0), icon = Icons.Rounded.PlayArrow) {
+                        FocusButton(stringResource(R.string.watch_now), Modifier.initialFocus(greet), icon = Icons.Rounded.PlayArrow) {
                             if (item.isPlayable) nav.open(Screen.Player(item.id, false)) else nav.open(Screen.Detail(item.id))
                         }
                         trailer?.let { video ->
@@ -194,11 +199,12 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
             val count = data.views.size + 1
             val category = ((maxWidth - 32.dp - 10.dp * (count - 1)) / count).coerceIn(68.dp, 120.dp)
             val list = rememberLazyListState()
+            val greeted = remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             LazyColumn(Modifier.fillMaxSize().testTag("home"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
                     Box {
-                        if (data.featured.isNotEmpty()) Carousel(api, data.featured, nav) { scope.launch { list.animateScrollToItem(0) } }
+                        if (data.featured.isNotEmpty()) Carousel(api, data.featured, nav, greeted) { scope.launch { list.animateScrollToItem(0) } }
                         else Box(Modifier.height(100.dp))
                         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             LogoMark(Modifier.size(34.dp, 28.dp))
@@ -248,9 +254,12 @@ fun HomeScreen(api: Jellyfin, nav: Navigator, profile: Profile, onExpired: () ->
                 }
                 if (data.resume.isNotEmpty()) item {
                     val banner = if (data.resume.size == 1) maxWidth - 32.dp else (maxWidth - 56.dp).coerceAtMost(420.dp)
-                    LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(data.resume, key = { it.id }) { item ->
-                            ResumeBanner(api, item, banner) { nav.open(Screen.Player(item.id, false)) }
+                    Column {
+                        SectionTitle(stringResource(R.string.resume))
+                        LazyRow(contentPadding = PaddingValues(16.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(data.resume, key = { it.id }) { item ->
+                                ResumeBanner(api, item, banner) { nav.open(Screen.Player(item.id, false)) }
+                            }
                         }
                     }
                 }

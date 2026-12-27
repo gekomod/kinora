@@ -75,7 +75,11 @@ section h2 { padding: 0 50px; }
 .card.wide { width: 520px; }
 .card.wide .art { height: 290px; }
 .card.focus .art { border-color: #fff; box-shadow: 0 0 0 4px #fff; }
-.card img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .pic { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.shade-up { position: absolute; left: 0; right: 0; bottom: 0; height: 75%; background: linear-gradient(0deg, rgba(11,18,23,.92), transparent); }
+.card .title-logo, .card strong { position: absolute; left: 22px; bottom: 36px; max-width: 380px; }
+.card .title-logo { max-height: 110px; }
+.card strong { max-height: 96px; overflow: hidden; font-size: 38px; line-height: 48px; font-weight: 900; }
 .card i { display: block; padding: 120px 14px; text-align: center; font-style: normal; }
 .card em { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 0 16px; border-radius: 20px; background: #d9822b; font-style: normal; font-weight: 700; font-size: 19px; }
 .card u { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.4); }

@@ -37,12 +37,13 @@ class TvTest {
         return own ?: node.children.map(::describe).filter { it.isNotBlank() }.joinToString(" ")
     }
 
+    private fun focused() = app.onAllNodes(isFocused()).fetchSemanticsNodes().joinToString(" | ") { describe(it).take(60) }
+
     private fun shot(name: String) {
         tick()
         Thread.sleep(1_500)
-        val focused = app.onAllNodes(isFocused()).fetchSemanticsNodes().joinToString(" | ") { describe(it).take(60) }
         val file = "%02d-%s".format(++step, name)
-        Log.i("TVFOCUS", "$file: [$focused]")
+        Log.i("TVFOCUS", "$file: [${focused()}]")
         shell("mkdir -p /sdcard/Download/kinora")
         shell("screencap -p /sdcard/Download/kinora/$file.png")
         Thread.sleep(1_000)
@@ -91,6 +92,21 @@ class TvTest {
         shot("start-dol-2")
         key(KeyEvent.KEYCODE_DPAD_RIGHT)
         shot("start-prawo")
+        // W przewiniętym rzędzie „w lewo” wraca po jednym kafelku, a nie do menu bocznego.
+        val there = mutableListOf(focused())
+        for (i in 1..12) {
+            key(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (focused() == there.last()) break
+            there += focused()
+        }
+        Log.i("TVFOCUS", "rząd: $there")
+        // Karuzela kręci się sama, ale nie może zabrać fokusu z rzędu.
+        repeat(25) { tick(1_000) }
+        check(focused() == there.last()) { "karuzela zabrała fokus: jest „${focused()}”; rząd: $there" }
+        for (tile in there.dropLast(1).reversed()) {
+            key(KeyEvent.KEYCODE_DPAD_LEFT)
+            check(focused() == tile) { "w lewo: miało być „$tile”, jest „${focused()}”; rząd: $there" }
+        }
         key(KeyEvent.KEYCODE_DPAD_CENTER)
         tick(3_000)
         shot("wybrane")
@@ -105,6 +121,7 @@ class TvTest {
         shot("wstecz-1")
         key(KeyEvent.KEYCODE_BACK)
         shot("wstecz-2")
+        check(focused() == app.activity.getString(R.string.watch_now)) { "po powrocie na start fokus jest na „${focused()}”" }
         key(KeyEvent.KEYCODE_DPAD_LEFT, 8)
         shot("menu-boczne")
         key(KeyEvent.KEYCODE_DPAD_DOWN, 3)

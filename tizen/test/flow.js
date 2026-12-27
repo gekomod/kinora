@@ -123,6 +123,37 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await mouse('click', '.arrow.right');
   assert.ok(await page.evaluate(() => document.querySelector('.row .card').closest('.row').scrollLeft > 0), 'strzałka przewija rząd');
   await page.evaluate(() => { const r = document.querySelector('.row .card').closest('.row'); r.style.width = ''; r.scrollLeft = 0; });
+  // „W lewo” w przewiniętym rzędzie wraca o jeden kafelek, a nie do menu bocznego. Menu jest dopiero za pierwszym.
+  const walk = await page.evaluate(() => {
+    const row = [].slice.call(document.querySelectorAll('.row')).sort((x, y) => y.querySelectorAll('.card').length - x.querySelectorAll('.card').length)[0], cards = [].slice.call(row.querySelectorAll('.card'));
+    const at = () => cards.indexOf(Nav.current);
+    cards.forEach((c) => { c.style.width = '520px'; });
+    Nav.focus(cards[0]);
+    const steps = [];
+    for (let i = 1; i < cards.length; i++) { Nav.move('right'); steps.push(at()); }
+    for (let i = 1; i < cards.length; i++) { Nav.move('left'); steps.push(at()); }
+    Nav.move('left');
+    const menu = !!Nav.current.closest('.rail');
+    cards.forEach((c) => { c.style.width = ''; });
+    Nav.focus(document.querySelector('.row .card'));
+    const n = cards.length, want = cards.map((c, i) => i).slice(1).concat(cards.map((c, i) => n - 1 - i).slice(1));
+    return { n: n, steps: steps.join(), want: want.join(), menu: menu };
+  });
+  assert.ok(walk.n > 3, 'rząd jest dłuższy niż ekran');
+  assert.strictEqual(walk.steps, walk.want, 'strzałki idą po kolei w przewiniętym rzędzie');
+  assert.ok(walk.menu, 'z pierwszego kafelka w lewo jest menu boczne');
+  // „Kontynuuj oglądanie”: logo filmu, a bez niego (albo gdy się nie wczyta) sam tytuł.
+  const wide = await page.evaluate(() => {
+    const show = (item) => { const c = card(Object.assign({ Type: 'Movie', Name: 'Tytuł' }, item), true); return c; };
+    const logo = (c) => { const i = c.querySelector('.art .title-logo'); return i ? i.getAttribute('src').replace(/^.*Items/, 'Items').split('?')[0] : null; };
+    const title = (c) => { const t = c.querySelector('.art strong'); return t ? t.textContent : null; };
+    const broken = show({ Id: 'brak', ImageTags: { Logo: 'x' } });
+    const first = logo(broken);
+    broken.querySelector('.title-logo').onerror();
+    const plain = show({ Id: 'm1' }), episode = show({ Id: 'e1', Type: 'Episode', Name: 'Odcinek', SeriesName: 'Serial', ParentLogoItemId: 's1' });
+    return JSON.stringify([first, logo(broken), title(broken), logo(plain), title(plain), logo(episode), title(episode)]);
+  });
+  assert.strictEqual(wide, JSON.stringify(['Items/brak/Images/Logo', null, 'Tytuł', null, 'Tytuł', 'Items/s1/Images/Logo', null]), 'logo na szerokim kaflu');
   await key(UP, 6);
     // Baner sam się przesuwa, a fokus zostaje na tym samym przycisku.
     const shown = () => page.evaluate(() => document.querySelector('.hero .bg').getAttribute('src'));
