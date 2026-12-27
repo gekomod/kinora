@@ -54,6 +54,15 @@ const { spawn, execFileSync } = require('child_process');
     // Biblioteki -> Seriale -> serial; potem rzędy na starcie i siatka filmów.
     await run(['wait', 'down', 'down', 'right', 'a', 'wait', shot('06-biblioteka'), 'b', 'down', 'down', 'right', 'wait', shot('07-rzedy')]);
     await run(['wait', 'down', 'down', 'a', 'wait', shot('08-siatka')]);
+    // Samym palcem: logowanie, przewijanie, film, pasek postępu i powrót.
+    fs.rmSync(path.join(data, 'settings.json'));
+    await run(['tap:640:209', 'tap:640:285', 'tap:640:361', shot('15-dotyk-logowanie'), 'tap:640:436', 'wait', 'expect:home',
+      'swipe:640:600:640:150', 'wait', 'expect:top', shot('16-dotyk-w-dol'), 'swipe:640:200:640:700', 'wait', 'swipe:640:200:640:700', 'wait', 'expect:start',
+      'tap:183:210', 'wait', 'expect:detail', shot('17-dotyk-film'), 'tap:1147:44', 'expect:home',
+      'tap:183:210', 'wait', 'tap:530:506', 'wait', 'expect:player', 'expect:osd', 'tap:640:200', 'expect:no-osd', 'tap:640:200', 'expect:osd', shot('18-dotyk-odtwarzacz'),
+      'swipe:300:628:900:628', 'wait', 'expect:late', 'expect:osd', 'tap:400:684', 'wait', 'expect:paused', shot('19-dotyk-pauza'), 'tap:118:684', 'expect:detail'], '127.0.0.1:8098;test;test1234');
+    await run(['wait', 'down', 'down', 'down', 'swipe:900:250:300:250', 'wait', 'expect:aside', 'expect:home', shot('20-dotyk-w-bok'),
+      'up', 'tap:183:210', 'wait', 'expect:grid', 'tap:330:210', 'wait', 'expect:detail', 'b', 'expect:grid']);
     // Serwer po https: film musi iść przez pośrednika w aplikacji (FFmpeg na Switchu nie ma TLS).
     const [key, cert] = ['key.pem', 'cert.pem'].map((f) => path.join(data, f));
     execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert], { stdio: 'ignore' });

@@ -19,6 +19,8 @@ Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seri
 | Y / X | ścieżka dźwięku / napisy |
 | + | wyjście |
 
+Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybiera, przesunięcie palcem przewija listy, a w filmie stuknięcie pokazuje przyciski i pasek, po którym można przeciągać. Przyciski ekranowe znikają po użyciu pada.
+
 ## Co odtwarza bez serwera
 
 Konsola dekoduje film procesorem, więc oryginał idzie tylko do 1080p H.264 (8-bit) albo do 720p w innych kodekach. Większe pliki serwer przerabia na 720p H.264 (w Jellyfin musi być włączone transkodowanie).
