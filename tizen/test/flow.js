@@ -204,8 +204,8 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(OK);
   await page.waitForSelector('.player, .detail .hero', { timeout: 30000 });
   if (await page.$('.player')) {
-    await see('.player .osd:not(.hidden)'); // wcześniej drugi „Wstecz” zamknąłby aplikację
-    await key(BACK); await key(BACK);
+    await see('.player .osd:not(.hidden)');
+    await key(BACK);
   } else {
     await see('[data-key=play]');
     await shot('karta');
@@ -276,7 +276,7 @@ module.exports = async function flow(page, { server, shots, mock }) {
     });
     const above = await subtitles();
     assert.ok(!above.hidden && above.bottom <= above.title, 'napisy nad sterowaniem: ' + JSON.stringify(above));
-    await key(BACK);
+    await page.waitForSelector('.osd.hidden', { state: 'attached', timeout: 15000 }); // przyciski znikają same
     const low = await subtitles();
     assert.ok(low.hidden && low.bottom > above.bottom + 100, 'napisy na dole bez sterowania: ' + JSON.stringify(low));
     await key(DOWN);
@@ -315,13 +315,12 @@ module.exports = async function flow(page, { server, shots, mock }) {
   }
   await key(RIGHT);
   await key(OK); // −10 s
-  await key(BACK);
-  await see('.osd.hidden', { state: 'attached' }).catch(() => {});
+  await page.waitForSelector('.osd.hidden', { state: 'attached', timeout: 15000 });
   await key(RIGHT, 6);
   await page.waitForFunction(() => document.querySelector('video').currentTime > 50, null, { timeout: 15000 });
   await shot('przewiniete');
-  // Pasek postępu samym pilotem: strzałka w górę z przycisków, w bok przewija, OK zatwierdza, „Wstecz” rezygnuje.
-  await key(BACK);
+  // Pasek postępu samym pilotem: strzałka w górę z przycisków, w bok przewija, OK zatwierdza.
+  await page.waitForSelector('.osd.hidden', { state: 'attached', timeout: 15000 });
   await key(DOWN); // napisy i przyciski
   await key(UP);
   assert.ok(await page.$('.osd .bar.focus'), 'z przycisków da się wejść na pasek, fokus: ' + (await focused()));
@@ -338,12 +337,6 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(OK); // OK przewija od razu, bez pauzy
   await reaches(was - 22, was - 12);
   assert.ok(!(await page.evaluate(() => document.querySelector('video').paused)), 'OK na pasku zatwierdza, a nie pauzuje');
-  was = await clock();
-  await key(RIGHT, 2);
-  await key(BACK);
-  await page.waitForTimeout(1200);
-  assert.ok((await clock()) < was + 8, '„Wstecz” rezygnuje z przewijania');
-  assert.ok(await page.$('.player .osd:not(.hidden)'), '„Wstecz” przy przewijaniu nie chowa paska');
   await key(OK);
   assert.ok(await page.evaluate(() => document.querySelector('video').paused), 'OK na pasku bez przewijania pauzuje');
   await key(OK);
@@ -372,8 +365,13 @@ module.exports = async function flow(page, { server, shots, mock }) {
   assert.ok(await paused(), 'klik w obraz pauzuje');
   await mouse('mousedown', '.player', 0.3); await mouse('mouseup', '.player', 0.3); await mouse('click', '.player', 0.3);
   assert.ok(!(await paused()), 'drugi klik wznawia');
+  // Jedno „Wstecz” wychodzi z filmu, także w trakcie przewijania na pasku.
+  await key(DOWN);
+  await key(UP);
+  assert.ok(await page.$('.osd .bar.focus'), 'fokus na pasku');
+  await key(RIGHT, 2);
   await key(BACK);
-  if (await page.$('.player')) await key(BACK);
+  assert.strictEqual(await page.$('.player'), null, 'jedno „Wstecz” wychodzi z filmu');
   await see('.episode');
   assert.ok(await page.$('video') === null, 'odtwarzacz zamknięty');
   if (mock) {
@@ -385,8 +383,7 @@ module.exports = async function flow(page, { server, shots, mock }) {
       assert.ok(await page.evaluate(() => document.querySelector('.osd h2').textContent.includes('Transkodowanie')), 'informacja o transkodowaniu');
       const asked = mock.trouble.asked.pop();
       assert.strictEqual(asked.DeviceProfile.TranscodingProfiles[0].VideoCodec, copy);
-      await key(BACK); await key(BACK);
-      if (await page.$('.player')) await key(BACK);
+      await key(BACK);
       await see('.episode');
     };
     await key(DOWN); // drugi odcinek: przeglądarka nie ma go jeszcze w pamięci
@@ -405,8 +402,6 @@ module.exports = async function flow(page, { server, shots, mock }) {
     assert.ok(await page.evaluate(() => !document.querySelector('video').src.includes('transcoded')), 'Samsung odtwarza Opus z oryginału');
     assert.strictEqual(mock.trouble.asked.length, 0, 'Samsung nie prosi serwera przy Opus');
     await key(BACK);
-    if (await page.$('.player')) await key(BACK);
-    if (await page.$('.player')) await key(BACK);
     await see('.episode');
     // Xvid z nierównym zapisem klatek: Samsung od razu prosi serwer o obraz, a gdy serwer odmówi, gra oryginał.
     mock.trouble.audio = null;
@@ -421,8 +416,6 @@ module.exports = async function flow(page, { server, shots, mock }) {
     mock.trouble.asked.pop();
     mock.trouble.refuse = false;
     await key(BACK);
-    if (await page.$('.player')) await key(BACK);
-    if (await page.$('.player')) await key(BACK);
     await see('.episode');
     // Xvid zapisany równo gra z oryginału.
     mock.trouble.uneven = false;
@@ -431,8 +424,6 @@ module.exports = async function flow(page, { server, shots, mock }) {
     assert.strictEqual(mock.trouble.asked.length, 0, 'równy Xvid bez serwera');
     mock.trouble.video = null;
     await key(BACK);
-    if (await page.$('.player')) await key(BACK);
-    if (await page.$('.player')) await key(BACK);
     await see('.episode');
     await page.evaluate(() => { window.PalmSystem = window.palm_; });
     mock.trouble.audio = null;

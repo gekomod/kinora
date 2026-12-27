@@ -239,7 +239,6 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     LaunchedEffect(controls, menu) {
         if (menu == null) runCatching { if (controls) playButton.requestFocus() else root.requestFocus() }
     }
-    BackHandler(enabled = controls && !player.paused) { controls = false }
     BackHandler(enabled = locked) { controls = true }
 
     fun handleKey(key: KeyEvent): Boolean {
