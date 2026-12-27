@@ -79,7 +79,7 @@ Screens.player = function (el, params) {
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
   var pending = null, seekTimer = null, dragging = false, steps = 0, stepAt = 0, stepDir = 0;
   // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
-  var level = 0, session = null, run = 0, menu = null;
+  var level = 0, jerky = false, session = null, run = 0, menu = null;
 
   function report(kind) {
     if (ready) api.report(kind, item.Id, sourceId, position, paused, session).catch(function () {});
@@ -214,6 +214,15 @@ Screens.player = function (el, params) {
   }
   function supported(i) { return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec, !!window.PalmSystem, container); }
   function canTranscode() { return settings().transcode !== 'off'; }
+  // Od czego zacząć: 0 oryginał, 1 dźwięk z serwera, 2 obraz i dźwięk z serwera.
+  function firstLevel() { return !canTranscode() ? 0 : jerky ? 2 : supported(audio) ? 0 : 1; }
+  // Serwer nie przygotował filmu, który tylko by się zacinał: lepszy taki obraz niż żaden.
+  function original() {
+    if (!jerky || level !== 2) return false;
+    jerky = false;
+    start(firstLevel());
+    return true;
+  }
   function chooseAudio(i) {
     audio = i;
     var needed = level === 2 ? 2 : canTranscode() && (!supported(i) || (i > 0 && !engine.canSelectAudio())) ? 1 : 0;
@@ -373,10 +382,10 @@ Screens.player = function (el, params) {
         error: function () { if (mine === run) broken(); }
       });
       engine.start(position);
-    }).catch(function () { if (mine === run) fail(); });
+    }).catch(function () { if (mine === run && !original()) fail(); });
   }
   function broken() {
-    if (closed) return;
+    if (closed || original()) return;
     // Telewizor nie dał rady: prosimy serwer o całość w H.264.
     if (level < 2 && canTranscode()) start(2); else { run++; fail(); }
   }
@@ -402,6 +411,8 @@ Screens.player = function (el, params) {
       if (other >= 0) audio = other;
     }
     pickSubtitle(preferred(subStreams, s.subtitles));
-    start(canTranscode() && !supported(audio) ? 1 : 0);
+    var video = streams.filter(function (s) { return s.Type === 'Video'; })[0];
+    jerky = Lib.needsVideoTranscode(video, !!window.PalmSystem);
+    start(firstLevel());
   }).catch(function (e) { failed(el, e); });
 };

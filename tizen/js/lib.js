@@ -103,6 +103,9 @@
     return !!lg && (/^(opus|vorbis)/i.test(codec || '') ? !/^webm/i.test(container || '') : /^avi/i.test(container || '') && /^(aac|eac3)/i.test(codec || ''));
   }
 
+  // Serwer Kinory oznacza filmy DivX i Xvid z nierównym zapisem klatek. Samsung je otwiera, ale obraz się tnie, a telewizor nie zgłasza błędu.
+  function needsVideoTranscode(video, lg) { return !lg && !!video && video.UnevenFrames === true; }
+
   var YT_ID = /^[A-Za-z0-9_-]{11}$/;
   function youtubeId(url) {
     var m = String(url || '').match(/^https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/([^?&#\/]+)|youtube\.com\/watch\?(?:[^#]*&)?v=([^&#]+))/i);
@@ -128,7 +131,7 @@
   }
 
   var lib = {
-    sortSubtitles: sortSubtitles, newSubtitle: newSubtitle, needsAudioTranscode: needsAudioTranscode, youtubeId: youtubeId, pickTrailer: pickTrailer,
+    sortSubtitles: sortSubtitles, newSubtitle: newSubtitle, needsAudioTranscode: needsAudioTranscode, needsVideoTranscode: needsVideoTranscode, youtubeId: youtubeId, pickTrailer: pickTrailer,
     TICKS: TICKS, serverCandidates: serverCandidates, isNew: isNew, formatTime: formatTime,
     formatDuration: formatDuration, ageLabel: ageLabel, parseVtt: parseVtt, pinHash: pinHash
   };

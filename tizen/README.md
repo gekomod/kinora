@@ -10,7 +10,7 @@
 Polski, angielski i niemiecki: domyślnie jak w telewizorze, do zmiany w Ustawieniach.
 
 ## Kodeki
-Odtwarza sprzęt telewizora (AVPlay), najpierw zawsze oryginalny plik.
+Odtwarza sprzęt telewizora (AVPlay), najpierw oryginalny plik. Wyjątek: filmy DivX i Xvid, które serwer Kinory (od 0.6.67) oznaczył jako nierówno zapisane. Na Samsungu się tną, więc obraz od razu przygotowuje serwer.
 Gdy telewizor nie daje rady (DTS, TrueHD, na LG także Opus, albo nieobsługiwany obraz), Kinora prosi serwer o transkodowanie.
 Można to wyłączyć w Ustawieniach. Użytkownik w Jellyfin musi mieć pozwolenie na transkodowanie.
 Napisy tekstowe działają; obrazkowe (PGS, VobSub) nie.

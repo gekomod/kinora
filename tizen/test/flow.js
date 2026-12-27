@@ -347,9 +347,35 @@ module.exports = async function flow(page, { server, shots, mock }) {
     if (await page.$('.player')) await key(BACK);
     if (await page.$('.player')) await key(BACK);
     await see('.episode');
+    // Xvid z nierównym zapisem klatek: Samsung od razu prosi serwer o obraz, a gdy serwer odmówi, gra oryginał.
+    mock.trouble.audio = null;
+    mock.trouble.video = 'mpeg4';
+    mock.trouble.uneven = true;
+    await transcoded('h264');
+    mock.trouble.refuse = true;
+    await key(OK);
+    await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
+    assert.ok(await page.evaluate(() => !document.querySelector('video').src.includes('transcoded')), 'po odmowie serwera gra oryginał');
+    assert.strictEqual(mock.trouble.asked.length, 1, 'serwer pytany raz');
+    mock.trouble.asked.pop();
+    mock.trouble.refuse = false;
+    await key(BACK);
+    if (await page.$('.player')) await key(BACK);
+    if (await page.$('.player')) await key(BACK);
+    await see('.episode');
+    // Xvid zapisany równo gra z oryginału.
+    mock.trouble.uneven = false;
+    await key(OK);
+    await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
+    assert.strictEqual(mock.trouble.asked.length, 0, 'równy Xvid bez serwera');
+    mock.trouble.video = null;
+    await key(BACK);
+    if (await page.$('.player')) await key(BACK);
+    if (await page.$('.player')) await key(BACK);
+    await see('.episode');
     await page.evaluate(() => { window.PalmSystem = window.palm_; });
     mock.trouble.audio = null;
-    assert.strictEqual(mock.trouble.stopped, 3, 'serwer dostaje prośbę o zakończenie transkodowania');
+    assert.strictEqual(mock.trouble.stopped, 4, 'serwer dostaje prośbę o zakończenie transkodowania');
   }
 
   // Wstecz do startu, ustawienia i PIN.

@@ -29,7 +29,7 @@ const list = (Items) => ({ Items, TotalRecordCount: Items.length });
 const reports = [];
 // Udawane kłopoty: telewizor nie czyta oryginału albo film ma dźwięk w danym formacie (audio). asked: o co poproszono serwer.
 // denied: brak uprawnienia do napisów; subtitles: odczyty pozycji od pobrania napisów (widać je od drugiego).
-const trouble = { broken: false, audio: null, asked: [], stopped: 0, denied: false, subtitles: -1, quick: 0, expired: false };
+const trouble = { broken: false, audio: null, video: null, uneven: false, refuse: false, asked: [], stopped: 0, denied: false, subtitles: -1, quick: 0, expired: false };
 
 function start(port, video) {
   return new Promise((resolve) => {
@@ -59,7 +59,7 @@ function start(port, video) {
       if ((m = /^Items\/(\w+)\/PlaybackInfo$/.exec(p))) {
         let body = '';
         req.on('data', (d) => (body += d));
-        return req.on('end', () => { trouble.asked.push(JSON.parse(body)); send({ PlaySessionId: 'p1', MediaSources: [{ TranscodingUrl: '/Videos/' + m[1] + '/stream?transcoded=1' }] }); });
+        return req.on('end', () => { trouble.asked.push(JSON.parse(body)); send({ PlaySessionId: 'p1', MediaSources: [trouble.refuse ? {} : { TranscodingUrl: '/Videos/' + m[1] + '/stream?transcoded=1' }] }); });
       }
       if (p === 'Videos/ActiveEncodings') { trouble.stopped++; res.statusCode = 204; return res.end(); }
       if (p.endsWith('/stream') && trouble.broken && !q.get('transcoded')) { res.statusCode = 404; return res.end(); }
@@ -100,8 +100,8 @@ function start(port, video) {
           const source = item.MediaSources[0];
           return send({ ...item, MediaSources: [{ ...source, MediaStreams: [...source.MediaStreams, { Type: 'Subtitle', Index: 7, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski pobrany', IsExternal: true, Path: '/e0.pol.srt' }] }] });
         }
-        if (!trouble.audio) return send(item);
-        return send({ ...item, MediaSources: [{ Id: 'src', Container: 'mkv', MediaStreams: [{ Type: 'Video', Index: 0 }, { Type: 'Audio', Index: 1, Codec: trouble.audio, Language: 'pol', DisplayTitle: 'Polski ' + trouble.audio }] }] });
+        if (!trouble.audio && !trouble.video) return send(item);
+        return send({ ...item, MediaSources: [{ Id: 'src', Container: 'mkv', MediaStreams: [{ Type: 'Video', Index: 0, Codec: trouble.video || undefined, UnevenFrames: trouble.uneven || undefined }, { Type: 'Audio', Index: 1, Codec: trouble.audio || 'aac', Language: 'pol', DisplayTitle: 'Polski ' + (trouble.audio || 'aac') }] }] });
       }
       if (p.startsWith('UserFavoriteItems/')) return send({});
       res.statusCode = 404;
