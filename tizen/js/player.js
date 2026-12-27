@@ -93,6 +93,7 @@ Screens.player = function (el, params) {
   }
   function showOsd() {
     osd.classList.remove('hidden');
+    el.classList.add('controls');
     top.classList.remove('hidden');
     draw();
     clearTimeout(hideTimer);
@@ -100,6 +101,7 @@ Screens.player = function (el, params) {
   }
   function hideOsd() {
     osd.classList.add('hidden');
+    el.classList.remove('controls');
     top.classList.add('hidden');
     Nav.focus(null);
   }
