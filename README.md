@@ -100,7 +100,9 @@ Błędy zgłaszaj w [Issues](https://github.com/gekomod/kinora/issues): napisz, 
 | Switch | `switch/build.sh` (devkitPro) |
 | iPhone i iPad | `ios/project.yml` (Mac, Xcode 16, XcodeGen) |
 
-GitHub Actions buduje wszystko po każdej zmianie w `main` i publikuje wydanie.
+GitHub Actions po każdej zmianie w `main` buduje wszystko poza wersją na iPhone'a i iPada i publikuje wydanie.
+Wersja na iPhone'a i iPada powstaje na życzenie, a pozostałe wydania zawierają jej ostatni gotowy plik:
+Actions → build → Run workflow → zaznacz „iPhone i iPad”, albo `gh workflow run build.yml -f ios=true`.
 
 ### Stały podpis APK
 

@@ -24,6 +24,13 @@ public abstract class RunningApp : IDisposable
         dir.Dispose();
     }
 
+    /// <summary>Bez blokowania wątku: atrapa serwera działa w tym samym procesie i musi jeszcze odpowiedzieć zamykanej aplikacji.</summary>
+    protected async Task<bool> Exits(int seconds = 8)
+    {
+        try { await app!.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(seconds)); return true; }
+        catch (TimeoutException) { return false; }
+    }
+
     protected int Count(string path, string item) => server.Reports.Count(r => r.Path == path && (string?)r.Body?["ItemId"] == item);
     protected int Requests(string part) => server.Requests.Count(r => r.Contains(part));
 
@@ -153,7 +160,7 @@ public sealed class WholeAppPlayerTests : RunningApp
         Play("m0");
         await Wait.Until(() => Count("Sessions/Playing", "m0") == 1, 45);
         PostMessage(Overlays().Single(), 0x112, 0xF060, 0);
-        Assert.True(app!.WaitForExit(8000), "Aplikacja została bez sterowania");
+        Assert.True(await Exits(), "Aplikacja została bez sterowania");
         Assert.Equal(1, Count("Sessions/Playing/Stopped", "m0"));
     }
 }
@@ -187,7 +194,7 @@ public sealed class WholeAppChannelTests : RunningApp
         await Channel(TestVideo.Create(20));
         await Wait.Until(() => Count("Sessions/Playing", "c0") == 1);
         app!.CloseMainWindow();
-        Assert.True(app.WaitForExit(8000), "Aplikacja się nie zamknęła");
+        Assert.True(await Exits(), "Aplikacja się nie zamknęła");
         Assert.Equal(1, Requests("LiveStreams/Close"));
     }
 }
@@ -214,7 +221,7 @@ public sealed class WholeAppTests : RunningApp
         await Wait.Until(() => Count("Sessions/Playing", "m0") == 1, 45);
         await Task.Delay(1500);
         app!.CloseMainWindow();
-        Assert.True(app.WaitForExit(8000), "Aplikacja się nie zamknęła");
+        Assert.True(await Exits(), "Aplikacja się nie zamknęła");
         var stop = Assert.Single(server.Reports, r => r.Path == "Sessions/Playing/Stopped");
         Assert.True((long)stop.Body!["PositionTicks"]! > 5_000_000);
     }

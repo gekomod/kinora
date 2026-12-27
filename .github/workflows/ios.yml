@@ -1,5 +1,5 @@
 name: ios
-# Na main wywołuje to build.yml, bo plik .ipa trafia do wydania.
+# Do wydania trafia przez build.yml uruchomiony ręcznie z opcją „ios”.
 on:
   push:
     branches: [iphone]

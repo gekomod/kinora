@@ -39,11 +39,16 @@ final class FlowTests: XCTestCase {
         noPassword()
     }
     /// iOS pyta po zalogowaniu, czy zapisać hasło, i zasłania aplikację.
+    /// Na świeżo uruchomionym symulatorze pytanie potrafi się spóźnić o kilkanaście sekund.
     private func noPassword() {
         let ask = NSPredicate(format: "label IN {'Not Now', 'Nie teraz'}")
-        for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
-            let button = owner.buttons.matching(ask).firstMatch
-            if button.waitForExistence(timeout: 4) { button.tap(); sleep(1); return }
+        let owners = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
+        let end = Date().addingTimeInterval(25)
+        while Date() < end {
+            for owner in owners {
+                let button = owner.buttons.matching(ask).firstMatch
+                if button.waitForExistence(timeout: 1) { button.tap(); sleep(1); return }
+            }
         }
     }
     /// iPhone ma zakładki na dole, a iPad u góry i nie są tam „tab barem”.
