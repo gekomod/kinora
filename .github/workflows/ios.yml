@@ -6,6 +6,11 @@ on:
     paths: ['ios/**', 'tizen/test/mock.js', '.github/workflows/ios.yml']
   workflow_call:
   workflow_dispatch:
+    inputs:
+      powtorz:
+        description: Ile razy powtórzyć sam test odtwarzacza (puste = wszystkie testy raz)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -51,7 +56,7 @@ jobs:
         run: |
           ffmpeg -loglevel error -f lavfi -i testsrc2=s=1280x720:r=24 -f lavfi -i sine=440 -f lavfi -i sine=660 -t 90 -map 0 -map 1 -map 2 \
             -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a ac3 -metadata:s:a:0 language=pol -metadata:s:a:1 language=eng "$RUNNER_TEMP/film.mkv"
-          nohup node -e "require('./tizen/test/mock.js').start(8096, process.argv[1])" "$RUNNER_TEMP/film.mkv" > mock.log 2>&1 &
+          nohup node -e "require('./tizen/test/mock.js').start(8096, process.argv[1]).then((m) => m.server.on('request', (q, r) => { const t = new Date().toISOString(); console.log(t, q.method, q.url, q.headers.range || ''); r.on('close', () => console.log(t, 'koniec', q.url, r.statusCode)); }))" "$RUNNER_TEMP/film.mkv" > mock.log 2>&1 &
           sleep 2; curl -sf http://127.0.0.1:8096/System/Info/Public
       # Zaraz po starcie maszyny lista symulatorów bywa pusta.
       - name: Uruchom symulator
@@ -65,15 +70,18 @@ jobs:
           xcrun simctl boot "$id"
       - name: Testy w symulatorze
         working-directory: ios
+        env:
+          RAZY: ${{ inputs.powtorz }}
         run: |
           set -o pipefail
           xcodegen generate
           xcodebuild test -project Kinora.xcodeproj -scheme Kinora -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 180 \
+            ${RAZY:+-only-testing:KinoraUITests/FlowTests/testFilmSciezkiINapisy -test-iterations "$RAZY"} \
             -derivedDataPath build -resultBundlePath wynik.xcresult COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee test.log | grep -E "error:|Test Case|\*\* TEST|Executed" || { tail -60 test.log; exit 1; }
       - name: Zrzuty
         if: always()
         working-directory: ios
-        run: xcrun xcresulttool export attachments --path wynik.xcresult --output-path zrzuty || true
+        run: xcrun xcresulttool export attachments --path wynik.xcresult --output-path zrzuty || true; mkdir -p mpv; cp /tmp/kinora-mpv-*.log mpv/ || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -81,4 +89,5 @@ jobs:
           path: |
             ios/zrzuty
             ios/test.log
+            ios/mpv
             mock.log
