@@ -153,7 +153,8 @@ const Texture* poster(const std::string& id, int width) {
 }
 
 bool saverEnabled = true;
-int brightness = 0;  // procent; 0: taka, jak w ustawieniach konsoli
+// Procent; 0: taka, jak w ustawieniach konsoli. Podświetlenie kończy się na 100, a powyżej rozjaśniamy obraz filmu.
+int brightness = 0;
 std::string brightnessName() { return T("Jasność: {0}", brightness ? std::to_string(brightness) + "%" : T("z konsoli")); }
 
 // ---- aktualizacja ----
@@ -185,8 +186,8 @@ void load() {
         i18n::setLanguage(j.value("language", i18n::language()));
         saverEnabled = j.value("saver", true);
         player.setBoost(j.value("boost", 100));
-        brightness = std::max(0, std::min(100, j.value("brightness", 0)));
-        platform::brightness(brightness);
+        brightness = std::max(0, std::min(150, j.value("brightness", 0)));
+        platform::brightness(std::min(100, brightness));
         upgrade.skipped = j.value("skippedUpdate", 0);
     }
     if (api.deviceId.empty() || api.deviceId == "switch") api.deviceId = "switch-" + std::to_string(SDL_GetPerformanceCounter());
@@ -770,8 +771,8 @@ void open(const Item& item) {
     if (item.type == "SignOut") signOut();
     else if (item.type == "Version") checkUpdate(true);
     else if (item.type == "Brightness") {
-        brightness = brightness == 0 ? 100 : brightness > 20 ? brightness - 20 : 0;
-        platform::brightness(brightness);
+        brightness = brightness == 0 ? 150 : brightness > 100 ? brightness - 25 : brightness > 20 ? brightness - 20 : 0;
+        platform::brightness(std::min(100, brightness));
         save();
         for (Row& row : stack.back()->rows)
             for (Item& tile : row.items)
@@ -1249,6 +1250,7 @@ void drawPlayer() {
     gfx::yield();
     player.draw();
     gfx::begin();
+    if (brightness > 100) gfx::brighten(brightness / 100.0f);
     const Item& item = playback.item;
     std::string title = item.type == "Episode" ? item.seriesName + " · " + item.name : item.name;
     if (playback.failed) {

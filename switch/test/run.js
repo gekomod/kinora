@@ -84,8 +84,15 @@ const { spawn, execFileSync } = require('child_process');
     await run(['wait', 'a', 'wait', 'tap:830:506', 'wait', 'expect:player', 'expect:early', 'swipe:300:300:940:310', 'wait', 'expect:swiped', 'swipe:640:500:650:150', 'wait', 'expect:swiped',
       'swipe:1100:300:200:300', 'wait', 'expect:early', 'drag:300:300:800:300', shot('26-przewijanie-palcem')]);
     // Jasność: kafelek zmienia się od razu i zostaje zapamiętany.
-    await run(['wait', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', 'a', shot('27-jasnosc'), 'expect:home']);
-    assert.strictEqual(settings().brightness, 80, 'jasność zapamiętana');
+    await run(['wait', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', shot('27-jasnosc'), 'expect:home']);
+    assert.strictEqual(settings().brightness, 150, 'jasność zapamiętana');
+    await run(['wait', 'a', 'wait', 'tap:830:506', 'wait', 'expect:player', shot('28-rozjasniony'), 'b', 'wait', 'b', 'expect:home', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', 'a', 'a']);
+    assert.strictEqual(settings().brightness, 80, 'kolejne naciśnięcia zmniejszają jasność');
+    // Ciemne tło licznika w rogu filmu ma stałą barwę, więc widać na nim samo rozjaśnienie.
+    const dark = (name) => Math.max(...execFileSync('ffmpeg', ['-loglevel', 'error', '-i', path.join(shots, name + '.png'), '-vf', 'crop=8:8:16:56,scale=1:1:flags=area', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']));
+    const [plain, bright] = [dark('24-glosnosc'), dark('28-rozjasniony')];
+    console.log('jasność', plain, bright);
+    assert.ok(plain > 20 && Math.abs(bright / plain - 1.5) < 0.15, `150% ma dać obraz jaśniejszy o połowę: ${plain} -> ${bright}`);
     // Aktualizacja: okno samo przy starcie, „Później” je ucisza, zły plik niczego nie psuje, dobry podmienia aplikację.
     const self = path.join(data, 'Kinora.nro');
     const fresh = require('crypto').randomBytes(3000001);

@@ -24,7 +24,7 @@ Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybier
 
 Wzmocnienie działa ponad głośność ustawioną przyciskami konsoli, więc najpierw daj ją na maksimum. Kinora pamięta je na następne filmy.
 
-Jasność ekranu zmienia kafelek „Jasność” w wierszu „Biblioteki”. Działa tylko w Kinorze: po wyjściu wraca ta z ustawień konsoli.
+Jasność ekranu zmienia kafelek „Jasność” w wierszu „Biblioteki”. Powyżej 100% podświetlenie jest na maksimum, a Kinora rozjaśnia dodatkowo obraz filmu. Działa tylko w Kinorze: po wyjściu wraca ta z ustawień konsoli.
 
 ## Aktualizacje
 
