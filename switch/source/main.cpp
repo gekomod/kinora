@@ -800,7 +800,12 @@ bool canShift(const Screen& s, int direction) {
         return next >= 0 && next <= static_cast<int>(row.items.size()) - perRow(row);
     }
     int count = static_cast<int>(s.items.size());
-    int last = s.kind == Kind::Grid ? (count + COLUMNS - 1) / COLUMNS - 2 : static_cast<int>(s.rows.size()) - 1;
+    int last = (count + COLUMNS - 1) / COLUMNS - 2;
+    if (s.kind != Kind::Grid) {
+        // Dalej nie ma po co: ostatni rząd widać już w całości.
+        last = static_cast<int>(s.rows.size()) - 1;
+        for (float left = gfx::H - 30 - rowsTop(s); last > 0 && (left -= rowHeight(s.rows[last])) >= rowHeight(s.rows[last - 1]);) --last;
+    }
     return s.top + direction >= 0 && s.top + direction <= last;
 }
 void shift(Screen& s, int direction) {
