@@ -294,7 +294,6 @@ Screens.player = function (el, params) {
     else if (code === KEYS.RIGHT) scrub(1);
     else if (code === KEYS.OK) { if (pending !== null) { commitSeek(); showOsd(); } else setPaused(!paused); }
     else if (code === KEYS.DOWN) { showOsd(); Nav.focus(playButton); }
-    else if ((code === KEYS.BACK || code === KEYS.ESC) && pending !== null) { clearTimeout(seekTimer); pending = null; showTip(null); showOsd(); }
     else return false;
     return true;
   }
@@ -310,6 +309,7 @@ Screens.player = function (el, params) {
     // Zwraca true, gdy klawisz został obsłużony.
     key: function (code) {
       if (el.querySelector('.center')) return false;
+      if (code === KEYS.BACK || code === KEYS.ESC) return false; // jedno „Wstecz” od razu wychodzi z filmu
       var hiddenNow = osd.classList.contains('hidden');
       if (code === KEYS.PLAY_PAUSE) setPaused(!paused);
       else if (code === KEYS.PLAY) setPaused(false);
@@ -318,7 +318,6 @@ Screens.player = function (el, params) {
       else if (code === KEYS.FF) seekBy(30);
       else if (code === KEYS.RW) seekBy(-10);
       else if (!hiddenNow && Nav.current === bar && barKey(code)) return true;
-      else if (code === KEYS.BACK || code === KEYS.ESC) { if (hiddenNow || paused) return false; hideOsd(); }
       else if (hiddenNow && (code === KEYS.LEFT || code === KEYS.RIGHT)) { showOsd(); Nav.focus(bar); scrub(code === KEYS.LEFT ? -1 : 1); }
       else if (hiddenNow && code === KEYS.UP) { showOsd(); Nav.focus(bar); }
       else if (hiddenNow && code === KEYS.OK) { setPaused(!paused); Nav.focus(playButton); }
