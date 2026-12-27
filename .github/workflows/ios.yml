@@ -1,7 +1,8 @@
 name: ios
+# Na main wywołuje to build.yml, bo plik .ipa trafia do wydania.
 on:
   push:
-    branches: [main, iphone]
+    branches: [iphone]
     paths: ['ios/**', 'tizen/test/mock.js', '.github/workflows/ios.yml']
   workflow_call:
   workflow_dispatch:
