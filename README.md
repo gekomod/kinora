@@ -1,6 +1,6 @@
 # Kinora
 
-Aplikacja do domowej biblioteki filmów i seriali na telefony, telewizory, Windows i Nintendo Switch.
+Aplikacja do domowej biblioteki filmów i seriali na telefony, tablety, telewizory, Windows i Nintendo Switch.
 Łączy się z serwerem [Jellyfin](https://jellyfin.org) albo z naszym własnym [Kinora-Server](https://github.com/gekomod/kinora-server).
 Odtwarza przede wszystkim oryginalny plik, z logo filmu w odtwarzaczu, wznawianiem i wyborem ścieżek dźwięku oraz napisów.
 
@@ -20,6 +20,7 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 | LG TV od 2016 | webOS 3.0+ | [Kinora-LG-webOS.ipk](https://github.com/gekomod/kinora/releases/latest/download/Kinora-LG-webOS.ipk) |
 | Windows | Windows 10 (1903+) i 11, 64-bit | [Kinora-Windows-Setup.exe](https://github.com/gekomod/kinora/releases/latest/download/Kinora-Windows-Setup.exe) |
 | Nintendo Switch | Atmosphère | [Kinora.nro](https://github.com/gekomod/kinora/releases/latest/download/Kinora.nro) |
+| iPhone i iPad | iOS i iPadOS 16+ | [Kinora-iOS.ipa](https://github.com/gekomod/kinora/releases/latest/download/Kinora-iOS.ipa) |
 
 ## Instalacja
 
@@ -28,6 +29,7 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 - **LG TV:** tryb dewelopera i webOS Dev Manager, patrz [webos/README.md](webos/README.md).
 - **Windows:** uruchom instalator, patrz [windows/README.md](windows/README.md).
 - **Nintendo Switch:** skopiuj plik do `/switch/` na karcie SD, patrz [switch/README.md](switch/README.md).
+- **iPhone i iPad:** zainstaluj plik przez AltStore lub Sideloadly, patrz [ios/README.md](ios/README.md).
 
 ## Serwer
 
@@ -40,8 +42,8 @@ Biblioteki, konta, postęp oglądania i ulubione pozostają na serwerze.
 Niektóre funkcje zależą od jego ustawień:
 
 - **Transkodowanie** (Samsung, LG, Switch): użytkownik musi mieć na nie zgodę.
-- **Szukanie napisów** (Android, telewizory, Windows): potrzebna jest wtyczka, np. OpenSubtitles, i zgoda użytkownika na zarządzanie napisami.
-- **Logowanie kodem** (Android, Windows, a w wersjach nowszych niż 0.1.58 także telewizory i Switch): Quick Connect musi być włączony.
+- **Szukanie napisów** (Android, iPhone i iPad, telewizory, Windows): potrzebna jest wtyczka, np. OpenSubtitles, i zgoda użytkownika na zarządzanie napisami.
+- **Logowanie kodem** (Android, iPhone i iPad, Windows, a w wersjach nowszych niż 0.1.58 także telewizory i Switch): Quick Connect musi być włączony.
 
 ### Kinora-Server
 
@@ -71,20 +73,20 @@ Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jelly
 
 ## Co potrafi
 
-- **Profile** w stylu „Kto ogląda?” (Android, telewizory, Windows).
-- **Oryginalny plik bez transkodowania** na Androidzie i Windows.
+- **Profile** w stylu „Kto ogląda?” (Android, iPhone i iPad, telewizory, Windows).
+- **Oryginalny plik bez transkodowania** na Androidzie, iPhonie, iPadzie i Windows.
   Telewizory Samsung i LG oraz Switch proszą serwer o transkodowanie tylko wtedy, gdy same nie dają rady.
-- **Szukanie napisów** w menu napisów odtwarzacza (Android, telewizory, Windows).
+- **Szukanie napisów** w menu napisów odtwarzacza (Android, iPhone i iPad, telewizory, Windows).
   Działa z serwerem Jellyfin, patrz [Współpraca z Jellyfin](#współpraca-z-jellyfin).
-- **Języki:** polski, angielski i niemiecki (Android, Samsung, LG, Switch).
+- **Języki:** polski, angielski i niemiecki (Android, iPhone i iPad, Samsung, LG, Switch).
 - **Pilot Magic** na LG: kursor, kółko i przewijanie po pasku filmu.
-- **Wygaszacz ekranu** na wszystkich platformach: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach (na Switchu kafelkiem w rzędzie „Biblioteki”).
+- **Wygaszacz ekranu** na wszystkich platformach poza iPhone'em i iPadem: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach (na Switchu kafelkiem w rzędzie „Biblioteki”).
 
 ## Stan testów
 
 Aplikacje są sprawdzane automatycznie, w większości z testowym serwerem i w przeglądarce lub emulatorze.
 Wersja na **LG** została sprawdzona na dwóch telewizorach.
-Na prawdziwym sprzęcie nie wszystko było jeszcze sprawdzone, w szczególności wersja na **Nintendo Switch**.
+Na prawdziwym sprzęcie nie wszystko było jeszcze sprawdzone, w szczególności wersje na **Nintendo Switch** oraz **iPhone'a i iPada**.
 Błędy zgłaszaj w [Issues](https://github.com/gekomod/kinora/issues): napisz, na jakim urządzeniu i na którym ekranie.
 
 ## Budowanie
@@ -96,6 +98,7 @@ Błędy zgłaszaj w [Issues](https://github.com/gekomod/kinora/issues): napisz, 
 | LG | `webos/package.sh` |
 | Windows | `windows/build.ps1` (.NET SDK 10, 7-Zip) |
 | Switch | `switch/build.sh` (devkitPro) |
+| iPhone i iPad | `ios/project.yml` (Mac, Xcode 16, XcodeGen) |
 
 GitHub Actions buduje wszystko po każdej zmianie w `main` i publikuje wydanie.
 

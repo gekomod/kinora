@@ -53,6 +53,7 @@ function start(port, video) {
         return send(m[1] !== 'pol' ? [] : [{ Id: 'a', Name: 'Testowi.Odkrywcy.S01E01.HDTV', DownloadCount: 870 }, { Id: 'srt/1 2', Name: 'Testowi.Odkrywcy.S01E01.1080p.BluRay', IsHashMatch: true }]
           .concat(Array.from({ length: 12 }, (_, i) => ({ Id: 'x' + i, Name: 'Testowi.Odkrywcy.S01E01.Wersja.' + i, DownloadCount: i }))));
       }
+      if (p.endsWith('.srt') && p.includes('/Subtitles/7/')) return res.end('1\n00:00:00,000 --> 00:09:00,000\nTo są pobrane napisy\n');
       if (p.endsWith('.vtt') && p.includes('/Subtitles/7/')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są pobrane napisy');
       if (p.endsWith('.vtt')) return res.end('WEBVTT\n\n00:00.000 --> 09:00.000\nTo są napisy testowe');
       if ((m = /^Items\/(\w+)\/PlaybackInfo$/.exec(p))) {
@@ -94,7 +95,7 @@ function start(port, video) {
       if ((m = /^Items\/(\w+)\/Similar$/.exec(p))) return send(list(movies.slice(1, 6)));
       if ((m = /^Items\/(\w+)$/.exec(p))) {
         const item = all.find((i) => i.Id === m[1]);
-        if (trouble.subtitles >= 0 && ++trouble.subtitles >= 2) {
+        if (item?.MediaSources && trouble.subtitles >= 0 && ++trouble.subtitles >= 2) {
           const source = item.MediaSources[0];
           return send({ ...item, MediaSources: [{ ...source, MediaStreams: [...source.MediaStreams, { Type: 'Subtitle', Index: 7, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski pobrany', IsExternal: true, Path: '/e0.pol.srt' }] }] });
         }

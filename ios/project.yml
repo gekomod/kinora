@@ -1,0 +1,56 @@
+name: Kinora
+options:
+  bundleIdPrefix: pl.kinora
+  deploymentTarget: { iOS: "16.0" }
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+packages:
+  MPVKit: { url: https://github.com/mpvkit/MPVKit.git, exactVersion: 1.1.1 }
+targets:
+  Kinora:
+    type: application
+    platform: iOS
+    sources: [Kinora]
+    dependencies: [{ package: MPVKit, product: MPVKit }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.kinora.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Kinora
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pl, de]
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Kinora connects to your media server on your home network.
+        # Domowe serwery działają zwykle po http, pod dowolnym adresem.
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  KinoraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Kinora }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+  KinoraUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Kinora }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  Kinora:
+    build: { targets: { Kinora: all, KinoraTests: [test], KinoraUITests: [test] } }
+    test:
+      targets: [KinoraTests, KinoraUITests]
+    run: { config: Debug }

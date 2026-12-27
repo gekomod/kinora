@@ -1,0 +1,84 @@
+name: ios
+# Na main wywołuje to build.yml, bo plik .ipa trafia do wydania.
+on:
+  push:
+    branches: [iphone]
+    paths: ['ios/**', 'tizen/test/mock.js', '.github/workflows/ios.yml']
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Plik dla AltStore i Sideloadly: niepodpisany, podpis dodaje dopiero instalator.
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Budowanie
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build -project Kinora.xcodeproj -scheme Kinora -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build MARKETING_VERSION="0.1.${{ github.run_number }}" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build.log | grep -E "error:|warning: .*Kinora/|BUILD" || { exit 1; }
+          mkdir -p out/Payload && cp -R build/Build/Products/Release-iphoneos/Kinora.app out/Payload/
+          (cd out && zip -qry Kinora-iOS.ipa Payload)
+          ls -lh out/Kinora-iOS.ipa; lipo -archs out/Payload/Kinora.app/Kinora
+      - uses: actions/upload-artifact@v4
+        with: { name: kinora-ios, path: ios/out/Kinora-iOS.ipa }
+
+  test:
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: iphone, device: 'iPhone 16' }
+          - { name: ipad, device: 'iPad (A16)' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen ffmpeg
+      - name: Udawany serwer z filmem
+        run: |
+          ffmpeg -loglevel error -f lavfi -i testsrc2=s=1280x720:r=24 -f lavfi -i sine=440 -f lavfi -i sine=660 -t 90 -map 0 -map 1 -map 2 \
+            -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a ac3 -metadata:s:a:0 language=pol -metadata:s:a:1 language=eng "$RUNNER_TEMP/film.mkv"
+          nohup node -e "require('./tizen/test/mock.js').start(8096, process.argv[1])" "$RUNNER_TEMP/film.mkv" > mock.log 2>&1 &
+          sleep 2; curl -sf http://127.0.0.1:8096/System/Info/Public
+      # Zaraz po starcie maszyny lista symulatorów bywa pusta.
+      - name: Uruchom symulator
+        run: |
+          for i in $(seq 1 30); do
+            id=$(xcrun simctl list devices available | grep -F '${{ matrix.device }} (' | tail -1 | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' || true)
+            [ -n "$id" ] && break; sleep 10
+          done
+          [ -n "$id" ] || { xcrun simctl list; exit 1; }
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+      - name: Testy w symulatorze
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild test -project Kinora.xcodeproj -scheme Kinora -destination "platform=iOS Simulator,id=$SIM" -destination-timeout 180 \
+            -derivedDataPath build -resultBundlePath wynik.xcresult COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee test.log | grep -E "error:|Test Case|\*\* TEST|Executed" || { tail -60 test.log; exit 1; }
+      - name: Zrzuty
+        if: always()
+        working-directory: ios
+        run: xcrun xcresulttool export attachments --path wynik.xcresult --output-path zrzuty || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-zrzuty-${{ matrix.name }}
+          path: |
+            ios/zrzuty
+            ios/test.log
+            mock.log

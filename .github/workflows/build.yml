@@ -64,7 +64,7 @@ jobs:
           cp built/kinora-windows/* out/
           gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.exe out/*.json --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro." \
+            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro. iPhone i iPad: Kinora-iOS.ipa przez AltStore lub Sideloadly." \
             --target "$GITHUB_SHA"
       - name: Kopia libmpv
         # Źródło kasuje stare kompilacje, a bez tego pliku nie powstanie instalator dla Windows.
@@ -76,6 +76,9 @@ jobs:
             --title "libmpv $d (do budowania)" \
             --notes "Niezmieniona kopia z https://github.com/shinchiro/mpv-winbuild-cmake, używana przy budowaniu Kinory dla Windows. Nie instaluj." \
             --target "$GITHUB_SHA"
+
+  ios:
+    uses: ./.github/workflows/ios.yml
 
   switch:
     runs-on: ubuntu-latest
@@ -100,3 +103,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "v0.1.${GITHUB_RUN_NUMBER}" Kinora.nro --repo "$GITHUB_REPOSITORY"
+
+  # Osobno, żeby kłopot z symulatorem nie zatrzymał wydania na inne urządzenia.
+  ios-release:
+    needs: [release, ios]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: kinora-ios }
+      - name: Dodaj do wydania
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v0.1.${GITHUB_RUN_NUMBER}" Kinora-iOS.ipa --repo "$GITHUB_REPOSITORY"
