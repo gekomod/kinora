@@ -8,7 +8,11 @@
   } catch (e) { /* przeglądarka */ }
 
   function exit() {
-    if (window.PalmSystem) { window.close(); return; } // LG webOS
+    if (window.PalmSystem) {
+      // LG webOS: od 6.0 telewizor pyta o wyjście, starszy pokazuje ekran główny. Tego wymaga LG Content Store.
+      if (window.PalmSystem.platformBack) window.PalmSystem.platformBack(); else window.close();
+      return;
+    }
     try { window.tizen.application.getCurrentApplication().exit(); } catch (e) { /* przeglądarka */ }
   }
   // Każda zmiana ekranu zamyka odtwarzacz.

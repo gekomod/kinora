@@ -21,7 +21,7 @@ function searchYoutube(item) {
   }).then(function (id) { youtubeCache[item.Id] = id; return id; }, function () { return null; });
 }
 
-// Kolejność: plik zwiastuna na serwerze, link z metadanych, wyszukiwanie.
+// Kolejność: plik zwiastuna na serwerze, link z metadanych, wyszukiwanie (tylko Samsung).
 function findTrailer(api, item) {
   return api.items0('Items/' + item.Id + '/LocalTrailers').catch(function () { return []; }).then(function (local) {
     if (local && local.length) {
@@ -30,6 +30,7 @@ function findTrailer(api, item) {
     }
     var linked = (item.RemoteTrailers || []).map(function (t) { return Lib.youtubeId(t.Url); }).filter(Boolean)[0];
     if (linked) return { youtube: linked };
+    if (window.PalmSystem) return null; // LG: bez wyszukiwania, bo YouTube nie ma do niego oficjalnego API
     return searchYoutube(item).then(function (id) { return id ? { youtube: id } : null; });
   });
 }

@@ -16,7 +16,9 @@ Tryb developera wygasa: trzeba go co jakiś czas przedłużać w aplikacji Devel
 
 ## Pilot Magic
 
-Kursor zaznacza to, na co wskazuje; kółko przewija listy, a w odtwarzaczu film o 10 s. Po pasku filmu można klikać i przeciągać, klik w obraz pauzuje. „Wstecz” na ekranie głównym zamyka aplikację.
+Kursor zaznacza to, na co wskazuje; kółko przewija listy, a w odtwarzaczu film o 10 s. Po pasku filmu można klikać i przeciągać, klik w obraz pauzuje. „Wstecz” na ekranie głównym oddaje sterowanie telewizorowi: od webOS 6.0 pyta on o wyjście, starszy pokazuje swój ekran główny.
+
+Zwiastuny na banerze grają z pliku na serwerze albo z linku do YouTube w opisie filmu. W odróżnieniu od Samsunga aplikacja nie szuka ich sama w YouTube.
 
 Telewizory z 2015 r. (webOS 2.0): paczka zawiera przedrostki CSS dla ich silnika, ale nie była na takim telewizorze ani w takim silniku sprawdzona.
 
