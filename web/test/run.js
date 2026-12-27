@@ -51,7 +51,14 @@ async function walk(browser, name, options) {
 
   await page.evaluate(() => open('detail', { id: 'm1' }));
   await press('[data-key=play]');
-  await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 0.5 && !v.paused; });
+  await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 0.5 && !v.paused; }).catch(async (e) => {
+    console.error('film nie gra:', await page.evaluate(() => {
+      const v = document.querySelector('video'), t = document.createElement('video');
+      return JSON.stringify({ src: v && v.currentSrc.replace(/ApiKey=[^&]*/i, ''), error: v && v.error && v.error.code + ' ' + v.error.message, ready: v && v.readyState, network: v && v.networkState, paused: v && v.paused, time: v && v.currentTime,
+        h264: t.canPlayType('video/mp4; codecs="avc1.64001f"'), aac: t.canPlayType('audio/mp4; codecs="mp4a.40.2"'), ekran: (document.querySelector('.player') || document.body).innerText.slice(0, 200) });
+    }), errors);
+    throw e;
+  });
   await page.evaluate(() => { document.querySelector('video').loop = true; });
   if (phone) {
     // Dotknięcie pokazuje i chowa sterowanie, filmu nie zatrzymuje.
