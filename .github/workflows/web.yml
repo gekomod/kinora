@@ -1,0 +1,38 @@
+name: web
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'tizen/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', 'tizen/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { engine: chromium, channel: chrome }
+          - { engine: webkit, channel: '' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Przeglądarka i film
+        run: |
+          npm install --prefix /tmp/pw playwright@1.63.0 >/dev/null
+          if [ '${{ matrix.engine }}' = webkit ]; then (cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null); fi
+          sudo apt-get install -y -qq ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          ffmpeg -loglevel error -f lavfi -i testsrc2=s=1280x720:r=24 -f lavfi -i sine=440 -t 60 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart /tmp/film.mp4
+      - name: Przejście przez aplikację
+        env: { NODE_PATH: /tmp/pw/node_modules, ENGINE: '${{ matrix.engine }}', CHANNEL: '${{ matrix.channel }}' }
+        run: |
+          node --test tizen/test/lib.test.js tizen/test/i18n.test.js
+          node web/build.js
+          node web/test/run.js /tmp/film.mp4

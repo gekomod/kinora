@@ -12,3 +12,6 @@ windows/libmpv/
 windows/out/
 bin/
 obj/
+
+# Kinora w przeglądarce (składana przez web/build.js)
+web/dist/

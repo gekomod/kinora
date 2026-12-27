@@ -1,0 +1,101 @@
+/* Kinora w przeglądarce. Style telewizyjne mają tu jednostkę --u zamiast piksela (web/build.js), więc całość rośnie z oknem. */
+:root { --u: clamp(.5px, min(100vw / 1920, 100vh / 860), 1.35px); --bottom: 0px; color-scheme: dark; }
+html, body { width: 100%; height: 100%; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { position: fixed; left: 0; top: 0; overscroll-behavior: none; }
+#app, .screen { width: 100%; height: 100%; }
+#app { position: absolute; left: 0; top: 0; }
+.video, .shade { width: 100%; height: 100%; }
+.video { object-fit: contain; }
+.shade { z-index: 20; }
+.rail, .scroll { height: 100%; }
+.scroll { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #2c4350 transparent; }
+.scroll:not(.list) { padding-bottom: calc(60 * var(--u) + env(safe-area-inset-bottom)); }
+.screen > .aurora ~ .login, .screen > .aurora ~ .profiles { max-height: 100%; overflow-y: auto; padding-bottom: 40px; }
+.row { overflow-x: auto; scrollbar-width: none; }
+.row::-webkit-scrollbar { display: none; }
+button { cursor: pointer; touch-action: manipulation; }
+.settings { width: auto; max-width: calc(1200 * var(--u)); }
+.hero .info { width: auto; right: calc(50 * var(--u)); max-width: calc(1000 * var(--u)); }
+img { -webkit-user-drag: none; }
+body { -webkit-user-select: none; user-select: none; }
+input, .overview, .code { -webkit-user-select: text; user-select: text; }
+
+/* Białe obramowanie jest dla klawiatury i myszy; palcem niczego nie zaznaczamy z góry. */
+@media (hover: none) {
+  html:not(.keys) .f.focus:not(input) { box-shadow: none; transform: none; border-color: transparent; }
+  html:not(.keys) .btn.focus:not(.primary), html:not(.keys) .tile.focus, html:not(.keys) .option.focus { border-color: rgba(143,184,192,.3); }
+  html:not(.keys) .btn.primary.focus { border-color: #7fd6c9; }
+  html:not(.keys) .card.focus .art { box-shadow: none; border-color: rgba(143,184,192,.25); }
+  html:not(.keys) .focus .face { box-shadow: none; border-color: #7fd6c9; }
+  html:not(.keys) .bar.focus .track { box-shadow: none; }
+  .arrow { display: none !important; }
+}
+.arrow { width: 70px; height: 120px; line-height: 108px; font-size: 90px; border-radius: 12px; }
+
+.web-back { position: absolute; z-index: 4; left: calc(20px + env(safe-area-inset-left)); top: calc(16px + env(safe-area-inset-top)); width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid rgba(143,184,192,.4); background: rgba(11,18,23,.92); font-size: 24px; }
+.web-back:hover, .web-back:focus-visible { border-color: #fff; }
+.player .web-back { display: none; }
+.player.controls .web-back, .player .center ~ .web-back { display: block; }
+.player:not(.controls) { cursor: none; }
+.osd { padding-left: calc(80 * var(--u) + env(safe-area-inset-left)); padding-right: calc(80 * var(--u) + env(safe-area-inset-right)); padding-bottom: calc(50 * var(--u) + env(safe-area-inset-bottom)); }
+.osd-top { padding-left: calc(90px + env(safe-area-inset-left)); padding-top: calc(16px + env(safe-area-inset-top)); }
+.bar { touch-action: none; }
+.dialog, .dialog.wide { max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; }
+.dialog .list { max-height: 60vh; }
+
+/* Telefon: menu na dole, treść na całą szerokość. */
+@media (max-width: 760px) and (orientation: portrait) {
+  :root { --u: .54px; --bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .rail { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: 100%; height: var(--bottom); padding: 0 4px env(safe-area-inset-bottom); flex-direction: row; justify-content: space-around; border-top: 1px solid #1d2c35; }
+  .rail .logo { display: none; }
+  .tab { flex: 1; width: auto; min-width: 0; margin: 0; padding: 6px 0; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+  .tab b .icon { width: 22px; height: 22px; }
+  .rail ~ .scroll { height: calc(100% - var(--bottom)); padding-bottom: 24px; }
+  header, .grid, .settings, .seasons, .episodes, .cast { padding-left: 16px; padding-right: 16px; }
+  header { padding-top: calc(20px + env(safe-area-inset-top)); }
+  section h2 { padding: 0 16px; }
+  .row { padding: 8px 16px; }
+  .hero, .detail .hero { height: 62vh; max-height: 520px; }
+  .hero .info { left: 16px; right: 16px; bottom: 10px; }
+  .fade { background: linear-gradient(0deg, #0b1217 4%, rgba(11,18,23,.72) 45%, rgba(11,18,23,.15) 80%); }
+  .hero h1 { font-size: 32px; }
+  .title-logo { max-width: 70%; max-height: 84px; }
+  .btn { min-height: 44px; padding: 0 18px; margin: 0 8px 10px 0; font-size: 15px; }
+  .tiles .tile { min-width: 112px; height: 52px; margin-right: 10px; padding: 0 16px; }
+  .card { width: 118px; margin-right: 12px; } .card .art { height: 174px; } .card span { font-size: 12px; margin-top: 4px; }
+  .card.wide { width: 74vw; max-width: 300px; } .card.wide .art { height: 160px; }
+  .card strong { font-size: 21px; line-height: 26px; max-height: 52px; } .card .title-logo { max-height: 56px; max-width: 65%; } .card strong, .card .title-logo { left: 14px; bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 12px; }
+  .grid .card { width: auto; margin: 0; } .grid .card .art { height: auto; aspect-ratio: 2 / 3; } .grid .more, .grid > .muted { grid-column: 1 / -1; justify-self: center; }
+  .grid > .spinner { position: static; margin: 40px auto; grid-column: 1 / -1; }
+  .episode { padding: 8px; margin-bottom: 10px; } .episode img, .episode i { width: 118px; height: 67px; margin-right: 12px; }
+  .episode h3 { font-size: 15px; } .episode p { font-size: 12.5px; } .episode p:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .option { padding: 12px 16px; margin-bottom: 10px; } .option h3 { font-size: 16px; } .option p { font-size: 13px; }
+  .login { width: auto; margin: 0; padding: calc(40px + env(safe-area-inset-top)) 24px 24px; flex: 1; } .login h1 { font-size: 24px; }
+  .profiles { padding-top: calc(70px + env(safe-area-inset-top)); } .profiles h1 { margin-top: 40px; font-size: 26px; } .who { margin: 30px 0 20px; }
+  .person { width: 124px; margin: 0 8px 16px; font-size: 15px; }
+  .face { width: 96px; height: 96px; line-height: 92px; font-size: 40px; margin-bottom: 8px; }
+  .dialog { padding: 24px 16px; } .dialog.wide { width: 100%; } .dialog.wide .list { padding: 8px 0; }
+  .pad { width: 250px; } .pad .btn, .pad i { width: 68px; height: 68px; margin: 0 7px 12px; font-size: 22px; min-height: 0; }
+  .player .subs { left: 12px; right: 12px; font-size: 20px; bottom: auto; top: calc(50% + 29vw); }
+}
+/* Telefon poziomo: przede wszystkim film. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rail { width: calc(80px + env(safe-area-inset-left)); padding-left: env(safe-area-inset-left); }
+  .rail .logo { display: none; }
+  .tab { width: 76px; padding: 5px 0; margin: 1px 0; font-size: 10px; } .tab b .icon { width: 20px; height: 20px; }
+  .btn { min-height: 40px; }
+  .hero, .detail .hero { height: 88vh; }
+  .login { width: 420px; padding-top: 10px; }
+  .player .subs { font-size: 24px; bottom: 28px; }
+}
+/* iPhone powiększa stronę przy polach z mniejszym drukiem. Pasek filmu musi dać się trafić palcem. */
+@media (hover: none) {
+  input { font-size: 16px; height: 50px; padding: 0 16px; }
+  .osd { padding-top: 60px; } .osd h2 { font-size: 16px; margin-bottom: 4px; } .osd .btn { font-size: 14px; }
+  .bar { padding: 16px 0; font-size: 13px; } .track { height: 5px; margin: 0 12px; } .tip { font-size: 15px; bottom: 16px; width: 80px; margin-left: -40px; }
+  .track s { position: relative; } .track s::after { content: ''; position: absolute; right: -7px; top: -5px; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
+  .player.controls .subs { bottom: 170px; }
+  .osd-top img { height: 44px; max-width: 200px; } .osd-top h1 { font-size: 20px; padding-top: 10px; }
+}
+@media (hover: none) and (orientation: portrait) { .player.controls .subs { top: auto; bottom: 240px; } }

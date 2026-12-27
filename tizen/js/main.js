@@ -8,6 +8,7 @@
   } catch (e) { /* przeglądarka */ }
 
   function exit() {
+    if (WEB) return;
     if (window.PalmSystem) {
       // LG webOS: od 6.0 telewizor pyta o wyjście, starszy pokazuje ekran główny. Tego wymaga LG Content Store.
       if (window.PalmSystem.platformBack) window.PalmSystem.platformBack(); else window.close();
@@ -23,6 +24,7 @@
   document.addEventListener('keydown', function (e) {
     // Na pilocie LG „Wstecz” ma inny kod niż na Samsungu.
     var code = e.keyCode === KEYS.LG_BACK ? KEYS.BACK : e.keyCode;
+    if (WEB && WEB.key(e)) return;
     var current = Nav.current;
     var typing = current && current.tagName === 'INPUT' && document.activeElement === current;
     if (typing && code === KEYS.BACK && !keyboardOpen) { current.blur(); typing = false; }
@@ -63,8 +65,8 @@
     if (document.hidden) {
       HeroTrailer.stop();
       leftAt = Date.now();
-      if (Player) Player.suspend();
-    } else if (App.profile && App.profile.pin && Date.now() - leftAt > LOCK_AFTER) {
+      if (Player && !WEB) Player.suspend();
+    } else if (!(WEB && Player) && App.profile && App.profile.pin && Date.now() - leftAt > LOCK_AFTER) {
       App.profile = App.api = null;
       reset('profiles');
     } else if (Player) {
@@ -75,8 +77,9 @@
   // Klawiatura ekranowa LG: dopóki jest otwarta, „Wstecz” zamyka tylko ją.
   var keyboardOpen = false;
   document.addEventListener('keyboardStateChange', function (e) { keyboardOpen = !!(e.detail && e.detail.visibility); });
-  Saver.start();
+  if (!WEB) Saver.start();
   Pointer.start(function () { return keyboardOpen; });
 
-  if (profiles().length) reset('profiles'); else reset('login', {});
+  if (WEB) WEB.start();
+  else if (profiles().length) reset('profiles'); else reset('login', {});
 })();

@@ -6,18 +6,23 @@ function createEngine(url, events) {
   if (!av) {
     var layer = document.getElementById('av'); // tylko w wersji dla Samsunga
     if (layer) layer.style.display = 'none';
-    var v = document.createElement('video');
+    var v = WEB ? WEB.video() : document.createElement('video'), heard = [];
+    var listen = function (name, fn) { v.addEventListener(name, fn); heard.push([name, fn]); };
     v.className = 'video';
     document.body.insertBefore(v, document.body.firstChild);
     return {
       start: function (at) {
-        v.src = url;
-        v.addEventListener('loadedmetadata', function () { v.currentTime = at; quietPlay(v); events.ready(); });
-        v.addEventListener('timeupdate', function () { events.time(v.currentTime); });
-        v.addEventListener('ended', events.ended);
-        v.addEventListener('waiting', function () { events.buffering(true); });
-        v.addEventListener('playing', function () { events.buffering(false); });
-        v.addEventListener('error', events.error);
+        listen('loadedmetadata', function () {
+          if (at > 0 && Math.abs(v.currentTime - at) > 1) v.currentTime = at;
+          events.ready();
+          if (WEB) WEB.play(v, events.blocked); else quietPlay(v);
+        });
+        listen('timeupdate', function () { events.time(v.currentTime); });
+        listen('ended', events.ended);
+        listen('waiting', function () { events.buffering(true); });
+        listen('playing', function () { events.buffering(false); });
+        listen('error', events.error);
+        if (WEB) WEB.attach(v, url, at, events.error); else v.src = url;
       },
       duration: function () { return v.duration || 0; },
       play: function () { quietPlay(v); },
@@ -29,7 +34,11 @@ function createEngine(url, events) {
       setAudio: function (index) { for (var i = 0; v.audioTracks && i < v.audioTracks.length; i++) v.audioTracks[i].enabled = i === index; },
       suspend: function () { v.pause(); },
       restore: function () {},
-      close: function () { v.removeAttribute('src'); v.load(); v.remove(); }
+      close: function () {
+        heard.forEach(function (x) { v.removeEventListener(x[0], x[1]); });
+        if (WEB) WEB.detach();
+        v.removeAttribute('src'); v.load(); v.remove();
+      }
     };
   }
   return {
@@ -79,7 +88,7 @@ Screens.player = function (el, params) {
   var cues = [], audio = 0, subtitle = -1, audioStreams = [], subStreams = [], hideTimer = null, reportTimer = null;
   var pending = null, seekTimer = null, dragging = false, steps = 0, stepAt = 0, stepDir = 0;
   // 0: oryginalny plik, 1: serwer przerabia dźwięk, 2: serwer przerabia całość.
-  var level = 0, jerky = false, session = null, run = 0, menu = null;
+  var level = 0, jerky = false, picture = null, session = null, run = 0, menu = null;
 
   function report(kind) {
     if (ready) api.report(kind, item.Id, sourceId, position, paused, session).catch(function () {});
@@ -181,8 +190,10 @@ Screens.player = function (el, params) {
       pending = timeAt(e.clientX);
       commitSeek();
       showOsd();
-    } else if (type === 'click' && !e.target.closest('.osd, .osd-top')) {
-      setPaused(!paused);
+    } else if (type === 'click' && !e.target.closest('.osd, .osd-top, .web-back')) {
+      // Palcem: dotknięcie pokazuje i chowa sterowanie.
+      if (WEB && WEB.touched()) { if (osd.classList.contains('hidden')) showOsd(); else hideOsd(); }
+      else setPaused(!paused);
     }
   }
   function trackName(list, i, off) {
@@ -214,10 +225,15 @@ Screens.player = function (el, params) {
       closed: function () { menu = null; if (!closed) showOsd(); }
     });
   }
-  function supported(i) { return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec, !!window.PalmSystem, container); }
+  function supported(i) {
+    if (WEB) return !audioStreams[i] || WEB.hears(audioStreams[i].Codec);
+    return !audioStreams[i] || !Lib.needsAudioTranscode(audioStreams[i].Codec, !!window.PalmSystem, container);
+  }
+  // Poziom, na którym serwer zmienia sam dźwięk. Przeglądarka dostaje tak tylko H.264, resztę serwer przerabia w całości.
+  function audioLevel() { return WEB && !WEB.copies(picture) ? 2 : 1; }
   function canTranscode() { return settings().transcode !== 'off'; }
   // Od czego zacząć: 0 oryginał, 1 dźwięk z serwera, 2 obraz i dźwięk z serwera.
-  function firstLevel() { return !canTranscode() ? 0 : jerky ? 2 : supported(audio) ? 0 : 1; }
+  function firstLevel() { return !canTranscode() ? 0 : jerky ? 2 : supported(audio) && !(WEB && !WEB.sees(picture, container)) ? 0 : audioLevel(); }
   // Serwer nie przygotował filmu, który tylko by się zacinał: lepszy taki obraz niż żaden.
   function original() {
     if (!jerky || level !== 2) return false;
@@ -227,7 +243,7 @@ Screens.player = function (el, params) {
   }
   function chooseAudio(i) {
     audio = i;
-    var needed = level === 2 ? 2 : canTranscode() && (!supported(i) || (i > 0 && !engine.canSelectAudio())) ? 1 : 0;
+    var needed = level === 2 ? 2 : canTranscode() && (!supported(i) || (i > 0 && !engine.canSelectAudio()) || (WEB && !WEB.sees(picture, container))) ? audioLevel() : 0;
     // Zmiana ścieżki w strumieniu z serwera wymaga nowego strumienia.
     if (needed || level || !engine) { report('stop'); start(needed); } else pickAudio(i);
   }
@@ -246,7 +262,7 @@ Screens.player = function (el, params) {
     if (menu) menu.close();
     spinner.remove();
     var why = canTranscode() ? T('Serwer też nie przygotował pliku. Sprawdź w Jellyfin, czy ten użytkownik może transkodować.') : T('Transkodowanie jest wyłączone w Ustawieniach.');
-    var box = add(el, h('<div class="center"><p>' + T('Telewizor nie potrafi odtworzyć tego pliku.') + '<br>' + why + '</p></div>'));
+    var box = add(el, h('<div class="center"><p>' + (WEB ? T('Przeglądarka nie potrafi odtworzyć tego pliku.') : T('Telewizor nie potrafi odtworzyć tego pliku.')) + '<br>' + why + '</p></div>'));
     add(box, btn(T('Wstecz'), back, 'primary', true));
     Nav.first();
   }
@@ -286,6 +302,8 @@ Screens.player = function (el, params) {
   add(actions, btn('+30 s', function () { seekBy(30); }));
   var audioButton = add(actions, btn(T('Dźwięk'), function () { if (audioStreams.length) chooseAudio((audio + 1) % audioStreams.length); showOsd(); }));
   var subButton = add(actions, btn(T('Napisy: {0}', T('wyłączone')), openMenu));
+
+  if (WEB && WEB.canFull()) add(actions, btn(T('Pełny ekran'), WEB.full));
 
   var bar = osd.querySelector('.bar');
   // Klawisze, gdy zaznaczony jest pasek; true, gdy klawisz został obsłużony.
@@ -357,7 +375,7 @@ Screens.player = function (el, params) {
           if (closed || mine !== run || ready) return;
           // Wybrana ścieżka, której <video> nie potrafi włączyć: poda ją serwer.
           if (!level && audio > 0 && !engine.canSelectAudio()) {
-            if (canTranscode()) { start(1); return; }
+            if (canTranscode()) { start(audioLevel()); return; }
             audio = 0;
           }
           ready = true;
@@ -378,6 +396,13 @@ Screens.player = function (el, params) {
           var text = cue.map(function (c) { return c.text; }).join('\n');
           if (subs.textContent !== text) subs.textContent = text;
           if (!osd.classList.contains('hidden')) draw();
+        },
+        // Przeglądarka nie pozwoliła włączyć filmu bez dotknięcia: czekamy na „Odtwarzaj”.
+        blocked: function () {
+          if (closed || mine !== run) return;
+          paused = true;
+          label(playButton, 'play', T('Odtwarzaj'));
+          showOsd();
         },
         buffering: function (on) { if (mine === run) spinner.style.display = on ? '' : 'none'; },
         ended: function () { if (mine === run) finished(); },
@@ -414,6 +439,7 @@ Screens.player = function (el, params) {
     }
     pickSubtitle(preferred(subStreams, s.subtitles));
     var video = streams.filter(function (s) { return s.Type === 'Video'; })[0];
+    picture = video;
     jerky = Lib.needsVideoTranscode(video, !!window.PalmSystem);
     start(firstLevel());
   }).catch(function (e) { failed(el, e); });

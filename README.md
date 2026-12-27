@@ -29,6 +29,7 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 - **LG TV:** tryb dewelopera i webOS Dev Manager, patrz [webos/README.md](webos/README.md).
 - **Windows:** uruchom instalator, patrz [windows/README.md](windows/README.md).
 - **Nintendo Switch:** skopiuj plik do `/switch/` na karcie SD, patrz [switch/README.md](switch/README.md).
+- **Przeglądarka (iPhone, komputer):** nic nie instalujesz. Z Kinora-Server od wersji 0.6.73 otwórz `http://IP_SERWERA:8787/app`, patrz [web/README.md](web/README.md).
 - **iPhone i iPad:** zainstaluj plik przez AltStore lub Sideloadly, patrz [ios/README.md](ios/README.md).
 
 ## Serwer
@@ -55,7 +56,8 @@ Nie wymaga Jellyfin i ma własny panel w przeglądarce.
 - Oceny IMDb przy filmach i serialach.
 - Logowanie kodem: aplikacja pokazuje 6 cyfr, a Ty wpisujesz je w panelu (Urządzenia → „Szybkie logowanie”).
 - Napisy leżące obok filmu i zaszyte w pliku.
-- Transkodowanie dla telewizorów i Switcha, gdy same nie odtworzą pliku.
+- Transkodowanie dla telewizorów, Switcha i przeglądarki, gdy same nie odtworzą pliku.
+- Oglądanie w przeglądarce, pod adresem `IP_SERWERA:8787/app` (od wersji 0.6.73).
 
 Najprościej uruchomić go w Dockerze (amd64 i arm64):
 

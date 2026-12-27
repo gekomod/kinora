@@ -46,7 +46,7 @@ function saveProfile(p) {
 function removeProfile(p) {
   store.set('profiles', profiles().filter(function (x) { return !(x.server === p.server && x.userId === p.userId); }));
 }
-function settings() { return Object.assign({ language: '', audio: '', subtitles: '', autoplay: true, transcode: 'auto', trailers: 'sound', saver: true }, store.get('settings', {})); }
+function settings() { return Object.assign({ language: '', audio: '', subtitles: '', autoplay: true, transcode: 'auto', trailers: WEB ? 'off' : 'sound', saver: true }, store.get('settings', {})); }
 
 // ---------- nawigacja między ekranami ----------
 var Screens = {};
@@ -144,7 +144,7 @@ function row(parent, title, items, wide, prefix) {
 
 // ---------- logowanie ----------
 Screens.login = function (el, params) {
-  var server = params.server && params.server.indexOf('://') > 0 ? params.server : null;
+  var server = params.server && params.server.indexOf('://') > 0 ? params.server : WEB ? WEB.server : null;
   el.innerHTML = '<div class="aurora"></div><div class="login">' + BRAND +
     '<h1>' + (server ? T('Zaloguj się do Kinora') : T('Połącz z serwerem')) + '</h1>' +
     '<p class="muted">' + (server ? esc(server) : T('Wpisz sam adres, bez http i https')) + '</p><form></form><p class="error"></p></div>';
@@ -178,6 +178,8 @@ Screens.login = function (el, params) {
   } else {
     var user = input('text', T('Nazwa użytkownika'), params.user, true);
     var password = input('password', T('Hasło'));
+    user.setAttribute('autocomplete', 'username');
+    password.setAttribute('autocomplete', 'current-password');
     var remember = true;
     var check = add(form, btn('', function () {
       remember = !remember;
@@ -212,7 +214,7 @@ Screens.login = function (el, params) {
     user.submit = function () { Nav.focus(password); };
     add(form, btn(T('Zaloguj się'), login, 'primary'));
     add(form, btn(T('Zaloguj kodem'), quick));
-    add(form, btn(T('Zmień serwer'), function () { App.stack[App.stack.length - 1].params = {}; render(); }));
+    if (!WEB) add(form, btn(T('Zmień serwer'), function () { App.stack[App.stack.length - 1].params = {}; render(); }));
   }
 };
 
@@ -354,7 +356,8 @@ Screens.home = function (el, params, state) {
         var key = focused && focused.getAttribute('data-key');
         state.hero = (state.hero + 1) % d.featured.length;
         paint(d.featured[state.hero]);
-        if (key) Nav.focus(box.querySelector('[data-key="' + key + '"]'));
+        // W przeglądarce strona mogła być przewinięta palcem lub kółkiem: baner nie wraca wtedy na górę.
+        if (key) Nav.focus(box.querySelector('[data-key="' + key + '"]'), !!WEB);
       };
       var schedule = function () {
         clearTimeout(timer);
@@ -615,7 +618,8 @@ Screens.settings = function (el) {
       b.lastChild.textContent = options[index()][1];
     });
   }
-  var language = item(T('Język aplikacji'), { '': T('Jak w telewizorze'), pl: 'Polski', en: 'English', de: 'Deutsch' }[s.language] || T('Jak w telewizorze'), function () {
+  var system = WEB ? T('Jak w przeglądarce') : T('Jak w telewizorze');
+  var language = item(T('Język aplikacji'), { '': system, pl: 'Polski', en: 'English', de: 'Deutsch' }[s.language] || system, function () {
     var order = [''].concat(LANGUAGES);
     s.language = order[(order.indexOf(s.language) + 1) % order.length];
     store.set('settings', s);
@@ -630,6 +634,6 @@ Screens.settings = function (el) {
   choice(T('Następny odcinek'), 'autoplay', [[true, T('Włączaj automatycznie')], [false, T('Nie włączaj')]]);
   choice(T('Transkodowanie'), 'transcode', [['auto', T('Tylko gdy trzeba')], ['off', T('Nigdy')]]);
   choice(T('Zwiastun na banerze'), 'trailers', [['sound', T('Z dźwiękiem, po 10 s')], ['muted', T('Bez dźwięku, po 10 s')], ['off', T('Wyłączony')]]);
-  choice(T('Wygaszacz ekranu'), 'saver', [[true, T('Włączony, po 2 minutach')], [false, T('Wyłączony')]]);
-  item(T('O aplikacji'), T('Kinora {0} dla telewizora', window.APP_VERSION || '') + ' ' + tvName() + '  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
+  if (!WEB) choice(T('Wygaszacz ekranu'), 'saver', [[true, T('Włączony, po 2 minutach')], [false, T('Wyłączony')]]);
+  item(T('O aplikacji'), (WEB ? T('Kinora {0} w przeglądarce', window.APP_VERSION || '') : T('Kinora {0} dla telewizora', window.APP_VERSION || '') + ' ' + tvName()) + '  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
 };

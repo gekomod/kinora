@@ -30,7 +30,7 @@ function findTrailer(api, item) {
     }
     var linked = (item.RemoteTrailers || []).map(function (t) { return Lib.youtubeId(t.Url); }).filter(Boolean)[0];
     if (linked) return { youtube: linked };
-    if (window.PalmSystem) return null; // LG: bez wyszukiwania, bo YouTube nie ma do niego oficjalnego API
+    if (window.PalmSystem || WEB) return null; // LG i przeglądarka: bez wyszukiwania, bo YouTube nie ma do niego oficjalnego API
     return searchYoutube(item).then(function (id) { return id ? { youtube: id } : null; });
   });
 }

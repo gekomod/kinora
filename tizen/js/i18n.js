@@ -116,7 +116,11 @@ var TEXTS = {
   'Transkodowanie': ['Transcoding', 'Transkodierung'],
   'Tylko gdy trzeba': ['Only when needed', 'Nur wenn nötig'],
   'Nigdy': ['Never', 'Nie'],
-  'Wstecz': ['Back', 'Zurück']
+  'Wstecz': ['Back', 'Zurück'],
+  'Jak w przeglądarce': ['Same as the browser', 'Wie im Browser'],
+  'Kinora {0} w przeglądarce': ['Kinora {0} in the browser', 'Kinora {0} im Browser'],
+  'Pełny ekran': ['Full screen', 'Vollbild'],
+  'Przeglądarka nie potrafi odtworzyć tego pliku.': ['This browser cannot play this file.', 'Der Browser kann diese Datei nicht abspielen.']
 };
 var LANGUAGES = ['pl', 'en', 'de'];
 function lang() {

@@ -6,8 +6,9 @@ var store = {
   set: function (key, value) { try { localStorage.setItem('kinora.' + key, JSON.stringify(value)); } catch (e) { /* brak miejsca */ } }
 };
 
-// Ten sam kod działa na Samsungu (Tizen) i LG (webOS).
-function tvName() { return window.PalmSystem ? 'LG TV' : 'Samsung TV'; }
+// Ten sam kod działa na Samsungu (Tizen), LG (webOS) i w przeglądarce (WEB, katalog web/).
+var WEB = window.WEB || null;
+function tvName() { return WEB ? WEB.device() : window.PalmSystem ? 'LG TV' : 'Samsung TV'; }
 
 function deviceId(userName) {
   var id = store.get('installId');
@@ -126,7 +127,7 @@ Jellyfin.prototype.transcode = function (itemId, sourceId, audioIndex, copyHevc)
       MaxStreamingBitrate: 80000000,
       TranscodingProfiles: [{
         Type: 'Video', Container: 'ts', Protocol: 'hls', Context: 'Streaming', VideoCodec: copyHevc ? 'h264,hevc' : 'h264',
-        AudioCodec: 'aac,ac3', MaxAudioChannels: '6', BreakOnNonKeyFrames: true
+        AudioCodec: WEB ? 'aac' : 'aac,ac3', MaxAudioChannels: '6', BreakOnNonKeyFrames: true
       }],
       SubtitleProfiles: [{ Format: 'vtt', Method: 'External' }]
     }

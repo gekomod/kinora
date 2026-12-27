@@ -21,7 +21,7 @@ var Pointer = (function () {
   }
   function move(e) {
     // Zdarzenie bez ruchu (treść przesunęła się pod kursorem) nie zabiera zaznaczenia.
-    if (e.clientX === x && e.clientY === y) return;
+    if (e.clientX === x && e.clientY === y || WEB && WEB.touched()) return;
     x = e.clientX; y = e.clientY;
     if (player()) { Player.pointer('move', e); }
     var el = e.target.closest('.f');
@@ -61,7 +61,7 @@ var Pointer = (function () {
         return a;
       });
       document.addEventListener('mousemove', move);
-      document.addEventListener('wheel', wheel);
+      if (!WEB) document.addEventListener('wheel', wheel); // przeglądarka przewija sama
       document.addEventListener('mousedown', function (e) { downAt = Date.now(); if (player()) Player.pointer('down', e); });
       document.addEventListener('mouseup', function (e) { if (player()) Player.pointer('up', e); });
       document.addEventListener('click', click, true);
