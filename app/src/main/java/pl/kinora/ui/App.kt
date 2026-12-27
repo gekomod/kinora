@@ -2,6 +2,7 @@ package pl.kinora.ui
 
 import android.os.SystemClock
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -174,6 +175,9 @@ fun KinoraApp() {
                     }
                 }
             }
+            LaunchedEffect(Unit) { AppUpdate.onStart(context) }
+            // W czasie filmu okno czeka.
+            if (screen !is Screen.Player && screen !is Screen.Trailer) AppUpdate.offered?.let { UpdateDialog(it) }
             Screensaver(api)
         }
         }

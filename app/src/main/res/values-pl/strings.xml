@@ -136,4 +136,12 @@
     <string name="cancel">Anuluj</string>
     <string name="pin_kids_hint">Profil dziecka: załóż mu w Jellyfin osobnego użytkownika z dostępem tylko do bajek, a swój profil zabezpiecz PIN-em.</string>
     <string name="set_saver">Wygaszacz ekranu (po 2 minutach)</string>
+    <string name="update_title">Nowa wersja %1$s</string>
+    <string name="update_hint">Kinora pobierze ją i otworzy instalator systemu. Profile i ustawienia zostają.</string>
+    <string name="update_now">Zaktualizuj</string>
+    <string name="update_later">Później</string>
+    <string name="update_loading">Pobieranie…</string>
+    <string name="update_failed">Nie udało się pobrać aktualizacji</string>
+    <string name="update_none">Masz najnowszą wersję</string>
+    <string name="update_check_failed">Nie udało się sprawdzić aktualizacji</string>
 </resources>

@@ -15,9 +15,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
+import pl.kinora.data.Updates
 
 /** Android TV: po zalogowaniu wszystko klawiszami pilota. Wynikiem są zrzuty i log fokusu. */
 class TvTest {
+    init { Updates.source = "" }  // okno z nową wersją zasłoniłoby ekrany
+
     @get:Rule val app = createAndroidComposeRule<MainActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

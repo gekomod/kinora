@@ -2,7 +2,7 @@
 # connectedDebugAndroidTest odinstalowuje aplikację, ale zrzuty w /sdcard/Download zostają.
 status=0
 gradle --no-daemon connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class="pl.kinora.${TEST_CLASS:-ScreensTest}" || status=$?
+  -Pandroid.testInstrumentationRunnerArguments.class="pl.kinora.${TEST_CLASS:-ScreensTest},pl.kinora.UpdateTest" || status=$?
 # Treść błędu testu do logu.
 grep -rhA25 "<failure" app/build/outputs/androidTest-results | head -60 || true
 mkdir -p screens

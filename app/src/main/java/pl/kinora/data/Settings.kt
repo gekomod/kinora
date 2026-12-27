@@ -21,6 +21,11 @@ class Settings(context: Context) {
         get() = prefs.getString("subtitles", "")!!
         set(value) = prefs.edit().putString("subtitles", value).apply()
 
+    /** Numer wydania, którego użytkownik nie chciał instalować. */
+    var skippedUpdate: Int
+        get() = prefs.getInt("skippedUpdate", 0)
+        set(value) = prefs.edit().putInt("skippedUpdate", value).apply()
+
     var autoplay: Boolean
         get() = prefs.getBoolean("autoplay", true)
         set(value) = prefs.edit().putBoolean("autoplay", value).apply()

@@ -1,7 +1,5 @@
 package pl.kinora.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.IOException
+import kotlinx.coroutines.launch
 import pl.kinora.BuildConfig
 import pl.kinora.R
 import pl.kinora.data.Profile
@@ -99,6 +100,8 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
     var subtitles by remember { mutableStateOf(settings.subtitles) }
     var autoplay by remember { mutableStateOf(settings.autoplay) }
     var fill by remember { mutableStateOf(settings.fill) }
+    val scope = rememberCoroutineScope()
+    var answer by remember { mutableStateOf<Int?>(null) }
     fun flip(id: String) { open = if (open == id) null else id }
 
     Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
@@ -156,8 +159,16 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                 open = open == "about", onClick = { flip("about") },
             ) {
                 FocusButton(stringResource(R.string.releases), primary = false) {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gekomod/kinora/releases/latest"))) }
+                    scope.launch {
+                        answer = null
+                        answer = try {
+                            if (AppUpdate.ask()) null else R.string.update_none
+                        } catch (e: IOException) {
+                            R.string.update_check_failed
+                        }
+                    }
                 }
+                answer?.let { Text(stringResource(it), color = Muted, fontSize = 14.sp) }
                 Text("GPL-3.0 • mpv + FFmpeg", color = Muted, fontSize = 12.sp)
             }
         }

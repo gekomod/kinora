@@ -136,4 +136,12 @@
     <string name="cancel">Cancel</string>
     <string name="pin_kids_hint">For a child: create a separate Jellyfin user with access to kids libraries only, and protect your own profile with a PIN.</string>
     <string name="set_saver">Screensaver (after 2 minutes)</string>
+    <string name="update_title">New version %1$s</string>
+    <string name="update_hint">Kinora will download it and open the system installer. Your profiles and settings stay.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_loading">Downloading…</string>
+    <string name="update_failed">Could not download the update</string>
+    <string name="update_none">You have the latest version</string>
+    <string name="update_check_failed">Could not check for updates</string>
 </resources>
