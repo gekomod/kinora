@@ -5,6 +5,8 @@
     <UseWPF>true</UseWPF>
     <PlatformTarget>x64</PlatformTarget>
     <IsPackable>false</IsPackable>
+    <!-- Testy blokują wątki puli, a atrapa serwera w tym samym procesie musi odpowiadać od razu. -->
+    <ThreadPoolMinThreads>32</ThreadPoolMinThreads>
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
