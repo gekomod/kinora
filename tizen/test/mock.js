@@ -74,6 +74,7 @@ function start(port, video) {
       if (p === 'QuickConnect/Connect') { trouble.quick++; if (trouble.expired) { res.statusCode = 404; return res.end(); } return send({ Secret: 'tajne', Code: '482913', Authenticated: trouble.quick > 1 }); }
       if (p === 'Users/AuthenticateWithQuickConnect') return send({ AccessToken: 't', User: { Id: 'u', Name: 'test' } });
       if (p === 'Users/AuthenticateByName') {
+        trouble.subtitles = -1; // nowe logowanie to nowy test, bez wcześniej pobranych napisów
         let body = '';
         req.on('data', (d) => (body += d));
         return req.on('end', () => { if (JSON.parse(body).Pw !== 'test1234') { res.statusCode = 401; return res.end(); } send({ AccessToken: 't', User: { Id: 'u', Name: 'test' } }); });
