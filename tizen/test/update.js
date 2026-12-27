@@ -21,8 +21,8 @@ const part = process.env.PART || '', port = part === 'app' ? 8094 : 8095, home =
     execFileSync('bash', [unix(path.join(tizen, 'package.sh')), version, unix(wgt)], { env: { ...process.env, UPDATE_URL: home + '/latest', UPDATE_PREFIX: home + '/' } });
     fs.rmSync(app, { recursive: true, force: true });
     execFileSync('python3', ['-c', 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', wgt, app]);
-    const index = path.join(app, 'index.html');
-    fs.writeFileSync(index, fs.readFileSync(index, 'utf8').replace('window.BOOT = {', '$& healthyAfter: 2500,'));
+    const index = path.join(app, 'index.html'), config = path.join(app, 'config.js');
+    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('window.BOOT = {', '$& healthyAfter: 2500,'));
     return pathToFileURL(index).href;
   };
 
