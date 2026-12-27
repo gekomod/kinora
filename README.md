@@ -80,7 +80,7 @@ Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jelly
   Działa z serwerem Jellyfin, patrz [Współpraca z Jellyfin](#współpraca-z-jellyfin).
 - **Języki:** polski, angielski i niemiecki (Android, iPhone i iPad, Samsung, LG, Switch).
 - **Pilot Magic** na LG: kursor, kółko i przewijanie po pasku filmu.
-- **Wygaszacz ekranu** na wszystkich platformach poza iPhone'em i iPadem: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach (na Switchu kafelkiem w rzędzie „Biblioteki”).
+- **Wygaszacz ekranu** na wszystkich platformach poza iPhone'em i iPadem: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach.
 
 ## Stan testów
 

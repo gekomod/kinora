@@ -84,15 +84,21 @@ const { spawn, execFileSync } = require('child_process');
     await run(['wait', 'a', 'wait', 'tap:530:506', 'wait', 'expect:player', 'expect:early', 'swipe:300:300:940:310', 'wait', 'expect:swiped', 'swipe:640:500:650:470', 'wait', 'expect:swiped',
       'swipe:1100:300:200:300', 'wait', 'expect:early', 'drag:300:300:800:300', shot('26-przewijanie-palcem')]);
     // Jasność: kafelek zmienia się od razu i zostaje zapamiętany.
-    await run(['wait', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', shot('27-jasnosc'), 'expect:home']);
+    await run(['wait', 'expect:libraries', 'x', 'expect:settings', 'down', 'a', shot('27-jasnosc'), 'b', 'expect:home']);
     assert.strictEqual(settings().brightness, 150, 'jasność zapamiętana');
-    await run(['wait', 'a', 'wait', 'tap:530:506', 'wait', 'expect:player', shot('28-rozjasniony'), 'b', 'wait', 'b', 'expect:home', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', 'a', 'a']);
+    await run(['wait', 'a', 'wait', 'tap:530:506', 'wait', 'expect:player', shot('28-rozjasniony'), 'b', 'wait', 'b', 'expect:home', 'x', 'down', 'a', 'a', 'a']);
     assert.strictEqual(settings().brightness, 80, 'kolejne naciśnięcia zmniejszają jasność');
     // Ciemne tło licznika w rogu filmu ma stałą barwę, więc widać na nim samo rozjaśnienie.
     const dark = (name) => Math.max(...execFileSync('ffmpeg', ['-loglevel', 'error', '-i', path.join(shots, name + '.png'), '-vf', 'crop=8:8:16:56,scale=1:1:flags=area', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']));
     const [plain, bright] = [dark('24-glosnosc'), dark('28-rozjasniony')];
     console.log('jasność', plain, bright);
     assert.ok(plain > 20 && Math.abs(bright / plain - 1.5) < 0.15, `150% ma dać obraz jaśniejszy o połowę: ${plain} -> ${bright}`);
+    // Ustawienia pod zębatką: padem i palcem. Zmiana języka zostaje w ustawieniach i zmienia też start.
+    await run(['wait', 'up', 'expect:gear', shot('32-zebatka'), 'a', 'expect:settings', 'down', 'down', 'a', 'b', 'expect:home', 'expect:gear', 'down', 'a', 'wait', 'expect:detail', 'b',
+      'tap:1204:44', 'expect:settings', shot('33-ustawienia'), 'tap:300:143', 'expect:settings', 'wait', shot('34-settings'), 'tap:1147:44', 'expect:home', shot('35-home')]);
+    assert.strictEqual(settings().saver, false, 'wygaszacz wyłączony w ustawieniach');
+    assert.strictEqual(settings().language, 'en', 'język zmieniony w ustawieniach');
+    fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...settings(), saver: true, language: 'pl' }));
     // Gesty w filmie: po lewej jasność, po prawej głośność, dwa stuknięcia to pauza, przytrzymanie przyspiesza.
     const set = (changes) => fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...settings(), ...changes }));
     const film = ['wait', 'a', 'a', 'wait', 'expect:player'];
@@ -131,7 +137,7 @@ const { spawn, execFileSync } = require('child_process');
     await run(['wait', 'expect:offer', shot('21-nowa-wersja'), 'b', 'expect:no-notice', 'expect:home']);
     assert.strictEqual(settings().skippedUpdate, 5, 'odłożona wersja zapamiętana');
     // Kafelek z wersją pyta mimo odłożenia; bez nowszej wersji mówi, że jest najnowsza.
-    const tile = ['wait', 'expect:no-notice', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', 'wait'];
+    const tile = ['wait', 'expect:no-notice', 'x', 'down', 'down', 'down', 'a', 'wait'];
     digest = '0'.repeat(64);
     await run([...tile, 'expect:offer', 'tap:495:436', 'wait', 'expect:update-failed', shot('22-nieudana'), 'tap:785:436', 'expect:no-notice']);
     assert.strictEqual(fs.readFileSync(self, 'utf8'), 'stara', 'zły plik nie podmienia aplikacji');

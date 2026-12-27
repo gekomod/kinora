@@ -99,7 +99,7 @@ struct Row {
     int first = 0;   // pierwsza widoczna
 };
 
-enum class Kind { Login, Home, Grid, Detail };
+enum class Kind { Login, Home, Grid, Detail, Settings };
 
 struct Screen {
     Kind kind;
@@ -244,30 +244,7 @@ void loadScreen(std::shared_ptr<Screen> screen) {
             };
             add(T("Kontynuuj oglądanie"), j.resume(), true);
             add(T("Następne odcinki"), j.nextUp(), true);
-            Item out;
-            out.type = "SignOut";
-            out.name = T("Wyloguj");
-            std::vector<Item> tiles = views;
-            Item lang;
-            lang.type = "Language";
-            lang.name = T("Język: {0}", i18n::name());
-            tiles.push_back(lang);
-            Item idle;
-            idle.type = "Saver";
-            idle.name = T("Wygaszacz: {0}", saverEnabled ? T("wł.") : T("wył."));
-            tiles.push_back(idle);
-            Item light;
-            light.type = "Brightness";
-            light.name = brightnessName();
-            tiles.push_back(light);
-            if (update::available()) {
-                Item version;
-                version.type = "Version";
-                version.name = T("Wersja {0}", "0.1." + std::to_string(update::build()));
-                tiles.push_back(version);
-            }
-            tiles.push_back(out);
-            add(T("Biblioteki"), tiles, true);
+            add(T("Biblioteki"), views, true);
             for (const Item& view : views) add(view.name, j.latest(view.id), false);
             return [rows](Screen& s) { s.rows = rows; };
         });
@@ -308,6 +285,28 @@ void push(Kind kind, const Item& item) {
 void showHome() {
     stack.clear();
     push(Kind::Home, Item());
+}
+
+// ---- ustawienia ----
+std::vector<Item> settingsItems() {
+    std::vector<Item> items;
+    auto add = [&items](const char* type, const std::string& name) {
+        Item item;
+        item.type = type;
+        item.name = name;
+        items.push_back(item);
+    };
+    add("Language", T("Język: {0}", i18n::name()));
+    add("Brightness", brightnessName());
+    add("Saver", T("Wygaszacz: {0}", saverEnabled ? T("wł.") : T("wył.")));
+    if (update::available()) add("Version", T("Wersja {0}", "0.1." + std::to_string(update::build())));
+    add("SignOut", T("Wyloguj"));
+    return items;
+}
+void openSettings() {
+    auto screen = std::make_shared<Screen>();
+    screen->kind = Kind::Settings;
+    stack.push_back(screen);
 }
 
 void signIn() {
@@ -777,19 +776,15 @@ void open(const Item& item) {
         brightness = brightness == 0 ? 150 : brightness > 100 ? brightness - 25 : brightness > 20 ? brightness - 20 : 0;
         platform::brightness(std::min(100, brightness));
         save();
-        for (Row& row : stack.back()->rows)
-            for (Item& tile : row.items)
-                if (tile.type == "Brightness") tile.name = brightnessName();
     }
     else if (item.type == "Saver") {
         saverEnabled = !saverEnabled;
         save();
-        loadScreen(stack.back());
     }
     else if (item.type == "Language") {
         i18n::next();
         save();
-        showHome();
+        loadScreen(stack.front());  // nazwy rzędów na starcie
     }
     else if (item.type == "CollectionFolder" || item.type == "BoxSet" || item.type == "Folder" || item.type == "UserView") push(Kind::Grid, item);
     else if (item.type == "Episode") play(item, false);
@@ -822,6 +817,22 @@ void screenKey(Key key) {
     if (key == Key::B) {
         if (stack.size() > 1) stack.pop_back();
         return;
+    }
+    if (s.kind == Kind::Settings) {
+        std::vector<Item> items = settingsItems();
+        int last = static_cast<int>(items.size()) - 1;
+        if (key == Key::Up) s.row = std::max(0, s.row - 1);
+        if (key == Key::Down) s.row = std::min(last, s.row + 1);
+        if (key == Key::A) open(items[std::min(s.row, last)]);
+        return;
+    }
+    if (s.kind == Kind::Home) {  // s.col == 1: zaznaczona zębatka nad rzędami
+        if (key == Key::X || (s.col && key == Key::A)) return openSettings();
+        if (key == Key::Up && (s.failed || s.rows.empty() || s.row == 0)) s.col = 1;
+        if (s.col) {
+            if (key == Key::Down) s.col = 0;
+            return;
+        }
     }
     if (s.failed) {
         if (key == Key::A) loadScreen(stack.back());
@@ -1128,22 +1139,43 @@ void button(const std::string& label, float x, float y, float w, bool focused, s
     if (tap) zones.push_back({x, y, w, 52, std::move(tap)});
 }
 
+// Zębatka rysowana w kodzie, bo czcionka konsoli nie musi jej mieć.
+const Texture& gear() {
+    static Texture texture;
+    if (texture.id) return texture;
+    constexpr int SIZE = 72, SUB = 4;
+    SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormat(0, SIZE, SIZE, 32, SDL_PIXELFORMAT_ABGR8888);
+    if (!surface) return texture;
+    for (int y = 0; y < SIZE; ++y) {
+        for (int x = 0; x < SIZE; ++x) {
+            int inside = 0;
+            for (int i = 0; i < SUB * SUB; ++i) {
+                float dx = x + (i % SUB + 0.5f) / SUB - SIZE / 2.0f, dy = y + (i / SUB + 0.5f) / SUB - SIZE / 2.0f;
+                float radius = std::sqrt(dx * dx + dy * dy) / (SIZE / 2.0f);
+                bool tooth = std::cos(std::atan2(dy, dx) * 8) > 0;
+                inside += radius > 0.34f && radius < (tooth ? 0.96f : 0.74f);
+            }
+            Uint8* pixel = static_cast<Uint8*>(surface->pixels) + y * surface->pitch + x * 4;
+            pixel[0] = pixel[1] = pixel[2] = 255;
+            pixel[3] = static_cast<Uint8>(inside * 255 / (SUB * SUB));
+        }
+    }
+    texture = gfx::upload(surface);
+    SDL_FreeSurface(surface);
+    return texture;
+}
+
 void card(const Item& item, float x, float y, float w, float h, bool focused, bool wide) {
     gfx::rect(x, y, w, h, PANEL);
-    bool tile = item.type == "SignOut" || item.type == "Language" || item.type == "Saver" || item.type == "Brightness" || item.type == "Version";
-    if (!tile) {
-        const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
-        if (t && t->id) gfx::image(*t, x, y, w, h);
-    }
-    std::string name = item.type == "Brightness" ? brightnessName() : item.name;  // zmienia się też gestem w filmie
-    if (tile) gfx::text(name, x + (w - gfx::textWidth(name, 24)) / 2, y + h / 2 - 16, 24, WHITE, w);
+    const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
+    if (t && t->id) gfx::image(*t, x, y, w, h);
     if (item.position > 0 && item.runtime > 0) {
         gfx::rect(x + 8, y + h - 12, w - 16, 5, Color{255, 255, 255, 100});
         gfx::rect(x + 8, y + h - 12, (w - 16) * std::min(1.0, static_cast<double>(item.position) / item.runtime), 5, ACCENT);
     }
     if (focused) gfx::frame(x, y, w, h, 4, WHITE);
     std::string label = item.type == "Episode" ? std::to_string(item.episode) + ". " + item.name : item.name;
-    if (!tile) gfx::text(label, x, y + h + 8, 18, focused ? WHITE : MUTED, w);
+    gfx::text(label, x, y + h + 8, 18, focused ? WHITE : MUTED, w);
 }
 
 // Nagłówek nad przewijaną treścią: to samo tło, żeby kafelki chowały się pod nim.
@@ -1166,11 +1198,12 @@ void drawRows(Screen& s) {
         int selected = std::min(row.scroll, static_cast<int>(row.items.size()) - 1);
         float x = 48 + scrolled(s, 1, r);
         for (int i = row.first; i < static_cast<int>(row.items.size()) && x < gfx::W; ++i, x += w + 18) {
-            card(row.items[i], x, y + 44, w, h, r == s.row && i == selected, row.wide);
+            card(row.items[i], x, y + 44, w, h, r == s.row && i == selected && !(s.kind == Kind::Home && s.col), row.wide);
             Item item = row.items[i];
             zones.push_back({x, y + 44, w, h + 34, [screen, item, r, i] {
                 if (r >= static_cast<int>(screen->rows.size())) return;
                 screen->row = r;
+                screen->col = 0;
                 screen->rows[r].scroll = i;
                 open(item);
             }});
@@ -1220,11 +1253,30 @@ void draw() {
     } else if (s.failed) {
         std::string error = T("Nie można połączyć z serwerem");
         gfx::text(error, (gfx::W - gfx::textWidth(error, 28)) / 2, 280, 28, WHITE);
-        button(T("Spróbuj ponownie"), 490, 350, 300, true, press(s.col));
+        button(T("Spróbuj ponownie"), 490, 350, 300, !s.col, press(0));
     } else if (s.kind == Kind::Home) {
         drawRows(s);
         cover(s, 84);
         gfx::text("KINORA", 48, 24, 34, ACCENT);
+        if (s.rows.empty() && !s.loading) gfx::text(T("Nic tu jeszcze nie ma"), 48, 100, 24, MUTED);
+    } else if (s.kind == Kind::Settings) {
+        gfx::text(T("Ustawienia"), 48, 24, 34, WHITE);
+        std::vector<Item> items = settingsItems();
+        for (int i = 0; i < static_cast<int>(items.size()); ++i) {
+            float y = 110 + i * 82;
+            gfx::rect(48, y, 720, 66, i == s.row ? BUTTON : PANEL);
+            if (i == s.row) gfx::frame(48, y, 720, 66, 3, WHITE);
+            gfx::text(items[i].name, 72, y + 18, 24, WHITE, 400);
+            if (items[i].type == "Version") {
+                std::string check = T("Sprawdź aktualizacje");
+                gfx::text(check, 744 - gfx::textWidth(check, 18), y + 23, 18, i == s.row ? WHITE : MUTED);
+            }
+            Item item = items[i];
+            zones.push_back({48, y, 720, 66, [screen, item, i] {
+                screen->row = i;
+                open(item);
+            }});
+        }
     } else if (s.kind == Kind::Grid) {
         int firstRow = s.top;
         for (int i = firstRow * COLUMNS; i < static_cast<int>(s.items.size()); ++i) {
@@ -1259,11 +1311,17 @@ void draw() {
             button(T("Od początku"), 710, 480, 240, s.col == 1, press(1));
         } else button(T("Oglądaj"), 410, 480, 240, true, press(0));
     }
+    if (s.kind == Kind::Home) {  // także bez połączenia: stąd można się wylogować
+        gfx::rect(gfx::W - 104, 18, 56, 52, s.col ? BUTTON : PANEL);
+        if (s.col) gfx::frame(gfx::W - 104, 18, 56, 52, 3, WHITE);
+        if (gear().id) gfx::image(gear(), gfx::W - 92, 28, 32, 32);
+        zones.push_back({gfx::W - 114, 8, 76, 72, openSettings});
+    }
     bool canGoBack = touch.used && stack.size() > 1;
     if (canGoBack) button(T("Wstecz"), gfx::W - 218, 18, 170, false, [] { screenKey(Key::B); });
-    if (s.loading) gfx::text("…", canGoBack ? gfx::W - 280 : gfx::W - 70, 10, 44, ACCENT);
+    if (s.loading) gfx::text("…", canGoBack ? gfx::W - 280 : s.kind == Kind::Home ? gfx::W - 160 : gfx::W - 70, 10, 44, ACCENT);
     gfx::gradient(0, gfx::H - 60, gfx::W, 60, Color{11, 18, 23, 0}, Color{11, 18, 23, 255});
-    gfx::text(T("A wybierz   B wstecz   + wyjście"), 48, gfx::H - 32, 16, MUTED);
+    gfx::text(s.kind == Kind::Home ? T("A wybierz   X ustawienia   + wyjście") : T("A wybierz   B wstecz   + wyjście"), 48, gfx::H - 32, 16, MUTED);
 }
 
 void drawNotice() {
@@ -1527,7 +1585,7 @@ int main(int argc, char** argv) {
                     const Screen& s = *stack.back();
                     bool aside = std::any_of(s.rows.begin(), s.rows.end(), [](const Row& row) { return row.first > 0; });
                     const std::map<std::string, bool> facts = {
-                        {"login", s.kind == Kind::Login}, {"home", !playback.active && s.kind == Kind::Home}, {"grid", !playback.active && s.kind == Kind::Grid},
+                        {"login", s.kind == Kind::Login}, {"settings", !playback.active && s.kind == Kind::Settings}, {"gear", s.kind == Kind::Home && s.col == 1}, {"libraries", s.rows.size() > 2 && s.rows[2].items.size() == 2}, {"home", !playback.active && s.kind == Kind::Home}, {"grid", !playback.active && s.kind == Kind::Grid},
                         {"detail", !playback.active && s.kind == Kind::Detail}, {"player", playback.active && playback.started && !playback.failed},
                         {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"swiped", playback.last > 50 && playback.last < 100}, {"early", playback.last < 45}, {"playing", playback.active && !player.paused()}, {"fast", touch.fast}, {"no-fast", !touch.fast}, {"paused", player.paused()},
                         {"offer", noticeVisible() && upgrade.notice == Notice::Offer}, {"current", upgrade.notice == Notice::Current}, {"update-failed", upgrade.notice == Notice::Failed}, {"no-notice", !noticeVisible()},
