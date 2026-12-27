@@ -3,15 +3,13 @@
 // HLS=<katalog z main.m3u8> sprawdza też film przerobiony przez serwer; HLS_NATIVE=1 wymaga, by przeglądarka zagrała go sama.
 const assert = require('node:assert');
 const fs = require('fs');
-const http = require('http');
 const path = require('path');
 const playwright = require('playwright');
 const mock = require('../../tizen/test/mock.js');
 
 const dist = path.join(__dirname, '..', 'dist');
 const engine = process.env.ENGINE || 'chromium', port = +(process.argv[3] || 8097), origin = 'http://127.0.0.1:' + port;
-const hlsUrl = `http://127.0.0.1:${port + 1}/main.m3u8?ApiKey=x`;
-const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.html': 'text/html', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.html': 'text/html', '.webmanifest': 'application/manifest+json', '.ts': 'video/mp2t', '.m3u8': 'application/vnd.apple.mpegurl' };
 const sizes = {
   komputer: { viewport: { width: 1440, height: 810 } },
   telefon: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
@@ -22,11 +20,6 @@ async function walk(browser, name, options) {
   const page = await context.newPage(), errors = [], phone = !!options.hasTouch;
   page.setDefaultTimeout(15000);
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route(origin + '/app**', (r) => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(dist, 'index.html')) }));
-  await page.route(origin + '/app/**', (r) => {
-    const file = path.basename(new URL(r.request().url()).pathname);
-    return r.fulfill({ contentType: TYPES[path.extname(file)], body: fs.readFileSync(path.join(dist, file)) });
-  });
   const press = (s) => phone ? page.tap(s) : page.click(s);
   const fits = async (where) => assert.ok(await page.evaluate(() => { const m = document.querySelector('main') || document.body; return m.scrollWidth <= m.clientWidth + 1; }), where + ' wystaje w bok');
   const paused = () => page.evaluate(() => document.querySelector('video').paused);
@@ -113,7 +106,7 @@ async function walk(browser, name, options) {
       v.addEventListener('loadedmetadata', () => { if (Math.abs(v.currentTime - 30) > 1) v.currentTime = 30; WEB.play(v, () => over('HLS zablokowany')); });
       v.addEventListener('timeupdate', () => { if (v.currentTime > 31 && v.videoWidth) over((v.src.startsWith('blob:') ? 'hls.js' : 'wbudowany') + ' OK'); });
       WEB.attach(v, url, 30, () => over('HLS błąd ' + (v.error && v.error.message)));
-    }), hlsUrl);
+    }), origin + '/hls/main.m3u8?ApiKey=x');
     console.log('HLS:', how);
     assert.match(how, process.env.HLS_NATIVE ? /^wbudowany OK/ : /OK$|^brak HLS$/);
   }
@@ -133,16 +126,17 @@ async function walk(browser, name, options) {
 
 (async () => {
   const server = await mock.start(port, process.argv[2]);
-  if (process.env.HLS) {
-    const files = http.createServer((q, a) => {
-      const file = path.join(process.env.HLS, path.basename(new URL(q.url, 'http://x').pathname));
-      if (!fs.existsSync(file)) { a.statusCode = 404; return a.end(); }
-      a.setHeader('Access-Control-Allow-Origin', '*');
-      a.setHeader('Content-Type', file.endsWith('.ts') ? 'video/mp2t' : 'application/vnd.apple.mpegurl');
-      a.end(fs.readFileSync(file));
-    });
-    await new Promise((done) => files.listen(port + 1, done));
-  }
+  // Aplikacja, film i API spod jednego adresu, jak w Kinora-Server.
+  const [api] = server.server.listeners('request');
+  server.server.removeAllListeners('request');
+  server.server.on('request', (q, a) => {
+    const [, root, name] = new URL(q.url, 'http://x').pathname.split('/');
+    const file = root === 'app' ? path.join(dist, name || 'index.html') : root === 'hls' ? path.join(process.env.HLS, name) : null;
+    if (!file) return api(q, a);
+    if (!fs.existsSync(file)) { a.statusCode = 404; return a.end(); }
+    a.setHeader('Content-Type', TYPES[path.extname(file)]);
+    a.end(fs.readFileSync(file));
+  });
   const browser = await playwright[engine].launch(engine === 'chromium' ? { channel: process.env.CHANNEL, args: ['--mute-audio'] } : {});
   try { for (const [name, options] of Object.entries(sizes)) await walk(browser, name, options); } finally { await browser.close(); server.server.close(); }
 })().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
