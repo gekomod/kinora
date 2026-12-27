@@ -78,8 +78,13 @@ const part = process.env.PART || '', port = part === 'app' ? 8094 : 8095, home =
   await status('ready');
   await start();
   await page.waitForFunction(() => window.APP_VERSION === '0.1.101' && document.querySelector('#app .screen'), null, { timeout: 15000 });
-  await status('current');
+  await status('rejected');
   assert.strictEqual(release.downloads, 1);
+  await page.evaluate(() => Boot.check(true));
+  await status('ready');
+  assert.strictEqual(release.downloads, 2, 'ręcznie można spróbować jeszcze raz');
+  await start();
+  await page.waitForFunction(() => window.APP_VERSION === '0.1.101' && document.querySelector('#app .screen'), null, { timeout: 15000 });
   assert.deepStrictEqual(await codes(), [101], 'zepsuty kod usunięty');
   // Wydanie, które nic nie rysuje, choć nie zgłasza błędu.
   publish(103, (b) => { b.js = [{ name: 'pusty.js', text: 'window.EMPTY = 1;' }]; });

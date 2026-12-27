@@ -94,6 +94,7 @@ var TEXTS = {
   'Nowa wersja {0} pobrana. Naciśnij OK, aby ją uruchomić.': ['New version {0} downloaded. Press OK to start it.', 'Neue Version {0} geladen. OK drücken, um sie zu starten.'],
   'Nowa wersja {0} wymaga ponownej instalacji z komputera': ['New version {0} has to be installed from a computer', 'Neue Version {0} muss vom Computer installiert werden'],
   'Nie udało się sprawdzić. Naciśnij OK, aby spróbować ponownie.': ['Could not check. Press OK to try again.', 'Prüfung fehlgeschlagen. OK drücken, um es erneut zu versuchen.'],
+  'Wersja {0} nie uruchomiła się, działa poprzednia. Naciśnij OK, aby spróbować ponownie.': ['Version {0} did not start, so the previous one is running. Press OK to try again.', 'Version {0} ist nicht gestartet, die vorherige läuft. OK drücken, um es erneut zu versuchen.'],
   'Naciśnij OK, aby sprawdzić': ['Press OK to check', 'OK drücken, um zu prüfen'],
   'Wygaszacz ekranu': ['Screensaver', 'Bildschirmschoner'],
   'Włączony, po 2 minutach': ['On, after 2 minutes', 'An, nach 2 Minuten'],

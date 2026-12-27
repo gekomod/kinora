@@ -77,7 +77,7 @@
 
   var Boot = window.Boot = {
     healthy: !trial, status: '', ready: 0, changed: null,
-    // Wynik w status: checking, current, loading, ready, package (trzeba nowej paczki), failed.
+    // Wynik w status: checking, current, loading, ready, rejected (ta wersja nie ruszyła), package (trzeba nowej paczki), failed.
     check: function (again) {
       if (Boot.status === 'checking' || Boot.status === 'loading' || Boot.status === 'ready') return;
       function set(status) { Boot.status = status; if (Boot.changed) Boot.changed(); }
@@ -90,10 +90,11 @@
         } catch (e) { return set('failed'); }
         var latest = build(release && release.tag_name);
         if (!latest) return set('failed');
-        if (latest <= Math.max(running, packaged) || !asset || (latest === state.bad && !again)) return set('current');
+        if (latest <= Math.max(running, packaged) || !asset) return set('current');
+        Boot.latest = latest;
+        if (latest === state.bad && again !== true) return set('rejected');
         var digest = /^sha256:([0-9a-f]{64})$/.exec(asset.digest || '');
         if (!digest || String(asset.browser_download_url).indexOf(CONFIG.prefix) !== 0) return set('failed');
-        Boot.latest = latest;
         set('loading');
         get(asset.browser_download_url, 'arraybuffer', function (buffer) {
           try {
@@ -150,7 +151,7 @@
   }
 
   if (failed) return;
-  window.addEventListener('load', function () { if (!trial) setTimeout(Boot.check, 3000); });
+  window.addEventListener('load', function () { if (!trial) setTimeout(function () { Boot.check(); }, 3000); });
   // Nowy kod, który narysował ekran i nie zgłosił błędu, zostaje; poprzedni nie jest już potrzebny.
   if (trial) setTimeout(function () {
     if (failed) return;
