@@ -1192,7 +1192,7 @@ void draw() {
 void drawNotice() {
     zones.clear();  // okno zasłania wszystko pod spodem
     gfx::rect(0, 0, gfx::W, gfx::H, Color{0, 0, 0, 170});
-    gfx::rect(320, 230, 640, 260, PANEL);
+    gfx::rect(320, 230, 640, 260, BG);
     gfx::frame(320, 230, 640, 260, 2, ACCENT);
     auto title = [](const std::string& value) { gfx::text(value, (gfx::W - std::min(gfx::textWidth(value, 28), 580)) / 2, 262, 28, WHITE, 580); };
     auto choice = [](int col) {

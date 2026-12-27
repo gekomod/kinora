@@ -12,7 +12,7 @@ void* address(void*, const char* name) { return SDL_GL_GetProcAddress(name); }
 // 200% to +10 dB, czyli mniej więcej dwa razy głośniej dla ucha. Ogranicznik pilnuje, żeby głośne sceny nie trzeszczały.
 std::string boostFilter(int percent) {
     if (percent <= 100) return "";
-    return "lavfi=[aformat=sample_fmts=fltp:channel_layouts=stereo,volume=" + std::to_string((percent - 100) / 10.0) +
+    return "lavfi=[aformat=sample_fmts=fltp:channel_layouts=stereo|mono,volume=" + std::to_string((percent - 100) / 10.0) +
            "dB,alimiter=limit=0.95:attack=5:release=80:level=false]";
 }
 }
