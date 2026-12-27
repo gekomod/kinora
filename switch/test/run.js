@@ -73,7 +73,7 @@ const { spawn, execFileSync } = require('child_process');
       return Number(/max_volume: (\S+) dB/.exec(log)[1]);
     };
     const normal = await loud('zwykly', ['wait', 'a', 'a', 'wait', 'b', 'wait']);
-    await run(['wait', 'a', 'a', 'wait', 'up', 'up', 'up', 'up', 'up', 'expect:player', 'expect:osd', shot('24-glosnosc'), 'wait', 'expect:player', 'b', 'wait']);
+    await run(['wait', 'a', 'a', 'wait', ...Array(21).fill('up'), 'expect:player', 'expect:osd', shot('24-glosnosc'), 'wait', 'expect:player', 'b', 'wait']);
     assert.strictEqual(settings().boost, 200, 'wzmocnienie zapamiętane');
     const boosted = await loud('glosny', ['wait', 'a', 'a', 'wait', 'b', 'wait']);
     console.log('głośność', normal, boosted);
@@ -81,7 +81,7 @@ const { spawn, execFileSync } = require('child_process');
     await run(['wait', 'a', 'a', 'wait', 'tap:640:200', 'tap:640:200', 'expect:osd', shot('25-glosnosc-dotyk'), 'tap:1130:684', 'expect:player', 'b', 'wait']);
     assert.strictEqual(settings().boost, 100, 'po 200% przycisk wraca do 100%');
     // Przewijanie palcem po obrazie: w prawo i z powrotem; w pionie nic się nie dzieje.
-    await run(['wait', 'a', 'wait', 'tap:530:506', 'wait', 'expect:player', 'expect:early', 'swipe:300:300:940:310', 'wait', 'expect:swiped', 'swipe:640:500:650:150', 'wait', 'expect:swiped',
+    await run(['wait', 'a', 'wait', 'tap:530:506', 'wait', 'expect:player', 'expect:early', 'swipe:300:300:940:310', 'wait', 'expect:swiped', 'swipe:640:500:650:470', 'wait', 'expect:swiped',
       'swipe:1100:300:200:300', 'wait', 'expect:early', 'drag:300:300:800:300', shot('26-przewijanie-palcem')]);
     // Jasność: kafelek zmienia się od razu i zostaje zapamiętany.
     await run(['wait', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', shot('27-jasnosc'), 'expect:home']);
@@ -93,6 +93,29 @@ const { spawn, execFileSync } = require('child_process');
     const [plain, bright] = [dark('24-glosnosc'), dark('28-rozjasniony')];
     console.log('jasność', plain, bright);
     assert.ok(plain > 20 && Math.abs(bright / plain - 1.5) < 0.15, `150% ma dać obraz jaśniejszy o połowę: ${plain} -> ${bright}`);
+    // Gesty w filmie: po lewej jasność, po prawej głośność, dwa stuknięcia to pauza, przytrzymanie przyspiesza.
+    const set = (changes) => fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ ...settings(), ...changes }));
+    const film = ['wait', 'a', 'a', 'wait', 'expect:player'];
+    set({ boost: 100, brightness: 80 });
+    await run([...film, 'swipe:300:200:300:400', 'expect:player', 'expect:early', 'double:640:200', 'wait', 'expect:paused', 'double:640:200', 'wait', 'expect:playing',
+      'hold:640:300', 'wait', 'expect:fast', shot('29-szybciej'), 'release', 'expect:no-fast', 'expect:playing', 'drag:300:400:300:200', shot('30-jasnosc-palcem'), 'release', 'b', 'wait']);
+    assert.ok(settings().brightness > 60 && settings().brightness < 100, 'jasność w dół i w górę: ' + settings().brightness);
+    set({ brightness: 80 });
+    await run([...film, 'swipe:300:200:300:400', 'b', 'wait']);
+    assert.ok(settings().brightness > 30 && settings().brightness < 50, 'jasność palcem: ' + settings().brightness);
+    assert.strictEqual(settings().boost, 100, 'lewa strona nie rusza głośności');
+    // Zapis do pliku wyprzedza obraz, więc po geście cofamy film: dźwięk idzie od nowa, już z nową mocą.
+    const raised = await loud('palcem', [...film.slice(0, 4), 'swipe:1000:560:1000:60', 'wait', 'left', 'wait', 'b', 'wait']);
+    const level = settings().boost;
+    assert.ok(level > 180 && level < 200, 'głośność palcem: ' + level);
+    assert.ok(Math.abs(raised - normal - (level - 100) / 10) < 1.5, `głośność zmieniona w trakcie filmu: ${normal} -> ${raised} przy ${level}%`);
+    const twice = await loud('dwa-razy', [...film.slice(0, 4), 'drag:1000:60:1000:560', shot('31-glosnosc-palcem'), 'release', 'swipe:1000:560:1000:60', 'wait', 'left', 'wait', 'b', 'wait']);
+    assert.ok(Math.abs(twice - raised) < 1.5, `moc filtra zmienia się w obie strony: ${raised} -> ${twice}`);
+    set({ boost: 50 });
+    const quiet = await loud('cicho', [...film.slice(0, 4), 'b', 'wait']);
+    console.log('głośność palcem', normal, raised, twice, quiet);
+    assert.ok(normal - quiet > 12, `50% ma być ciszej: ${normal} -> ${quiet}`);
+    set({ boost: 100, brightness: 0 });
     // Aktualizacja: okno samo przy starcie, „Później” je ucisza, zły plik niczego nie psuje, dobry podmienia aplikację.
     const self = path.join(data, 'Kinora.nro');
     const fresh = require('crypto').randomBytes(3000001);

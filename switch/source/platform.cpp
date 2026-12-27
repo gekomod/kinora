@@ -98,6 +98,13 @@ void brightness(int percent) {
     }
     lblExit();
 }
+int currentBrightness() {
+    float value = 1;
+    if (R_FAILED(lblInitialize())) return 100;
+    if (R_FAILED(lblGetCurrentBrightnessSetting(&value))) value = 1;
+    lblExit();
+    return static_cast<int>(value * 100 + 0.5f);
+}
 std::string self(int argc, char** argv) {
     struct stat info;
     std::string file = argc > 0 && argv && argv[0] ? argv[0] : "";
@@ -135,6 +142,7 @@ bool keyboard(const std::string&, std::string& value, bool) {
     return true;
 }
 void brightness(int) {}
+int currentBrightness() { return 60; }
 std::string self(int, char**) { return getenv("KINORA_SELF") ? getenv("KINORA_SELF") : ""; }
 bool startNext(const std::string&) { return true; }
 Key keyFor(const SDL_Event& event) {

@@ -15,14 +15,14 @@ Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seri
 | A | wybierz / pauza |
 | B | wstecz |
 | ← → | przewiń o 10 s |
-| ↑ ↓ | wzmocnienie dźwięku, 100–200% |
+| ↑ ↓ | głośność, 0–200% |
 | L / R | przewiń o 60 s |
 | Y / X | ścieżka dźwięku / napisy |
 | + | wyjście |
 
-Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybiera, przesunięcie palcem przewija listy, a w filmie stuknięcie pokazuje przyciski i pasek, po którym można przeciągać. Przesunięcie palcem w bok po obrazie przewija film (cała szerokość ekranu to 5 minut). Przyciski ekranowe znikają po użyciu pada.
+Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybiera, przesunięcie palcem przewija listy, a w filmie stuknięcie pokazuje przyciski i pasek, po którym można przeciągać. Przesunięcie palcem w bok po obrazie przewija film (cała szerokość ekranu to 2 minuty). W górę i w dół po lewej połowie zmienia jasność, po prawej głośność. Dwa stuknięcia to pauza, a przytrzymany palec przyspiesza film dwa razy. Przyciski ekranowe znikają po użyciu pada.
 
-Wzmocnienie działa ponad głośność ustawioną przyciskami konsoli, więc najpierw daj ją na maksimum. Kinora pamięta je na następne filmy.
+Powyżej 100% dźwięk jest wzmacniany ponad głośność ustawioną przyciskami konsoli, więc najpierw daj ją na maksimum. Kinora pamięta głośność na następne filmy.
 
 Jasność ekranu zmienia kafelek „Jasność” w wierszu „Biblioteki”. Powyżej 100% podświetlenie jest na maksimum, a Kinora rozjaśnia dodatkowo obraz filmu. Działa tylko w Kinorze: po wyjściu wraca ta z ustawień konsoli.
 

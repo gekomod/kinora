@@ -19,7 +19,9 @@ public:
     void seek(double seconds);
     void cycleAudio();
     void cycleSubtitles();
-    // 100–200%. Wzmacnia ponad to, na co pozwala konsola; zostaje na następne filmy.
+    void keepBoost();  // koniec zmiany głośności: moc wpisana w filtr na stałe
+    void setSpeed(double speed);
+    // 0–200%. Powyżej 100% wzmacnia ponad to, na co pozwala konsola; zostaje na następne filmy.
     void setBoost(int percent);
     int boost() const { return level; }
     // Wartości z powiadomień mpv: wątek rysujący nigdy nie pyta go i nie czeka.
@@ -30,6 +32,7 @@ public:
 private:
     double at = 0;
     int level = 100;
+    int filtered = 100;  // moc wpisana w filtr; 100 = nie ma filtra
     bool isPaused = false;
     std::string audio[3], sub[3];  // tytuł, język, kodek
     mpv_handle* mpv = nullptr;

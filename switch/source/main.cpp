@@ -171,8 +171,11 @@ struct Upgrade {
 std::unique_ptr<Worker> updater;  // osobny wątek, żeby GitHub nie wstrzymywał filmów
 
 // ---- zapis logowania ----
+Uint32 saveAt = 0;  // zapis chwilę po ostatniej zmianie, a nie przy każdym kroku
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
+    saveAt = 0;
+    player.keepBoost();
     std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}, {"boost", player.boost()}, {"brightness", brightness}}.dump();
 }
 void load() {
@@ -746,7 +749,7 @@ std::string clockTime(double seconds) {
 void boost(int percent) {
     player.setBoost(percent);
     playback.osdUntil = SDL_GetTicks() + 5000;
-    save();
+    saveAt = SDL_GetTicks() + 1000;
 }
 
 void playerKey(Key key) {
@@ -759,8 +762,8 @@ void playerKey(Key key) {
     if (key == Key::A) player.togglePause();
     else if (key == Key::Left) player.seek(-10);
     else if (key == Key::Right) player.seek(10);
-    else if (key == Key::Up) boost(player.boost() + 25);
-    else if (key == Key::Down) boost(player.boost() - 25);
+    else if (key == Key::Up) boost(player.boost() + 5);
+    else if (key == Key::Down) boost(player.boost() - 5);
     else if (key == Key::L) player.seek(-60);
     else if (key == Key::R) player.seek(60);
     else if (key == Key::Y) player.cycleAudio();
@@ -871,6 +874,9 @@ struct Touch {
     bool down = false, moved = false, ignore = false, scrubbing = false;
     bool swiping = false;  // przewijanie palcem po obrazie, a nie po pasku
     double from = 0;
+    enum { None, Light, Volume } dial = None;  // palec w górę i w dół: po lewej jasność, po prawej głośność
+    bool fast = false;                         // przytrzymany palec: film dwa razy szybciej
+    Uint32 downAt = 0, tapAt = 0;
     SDL_FingerID finger = 0;
     float startX = 0, startY = 0, x = 0, y = 0;
     Uint32 at = 0, frame = 0;
@@ -971,10 +977,32 @@ void updateTouch() {
 double filmLength() { return playback.item.runtime / 1e7; }
 bool osdVisible() { return touch.scrubbing || player.paused() || SDL_GetTicks() <= playback.osdUntil; }
 void scrub() {
-    // Po obrazie: cała szerokość ekranu to 5 minut, więc łatwo trafić w scenę.
-    if (touch.swiping) scrubTo = std::max(0.0, std::min(filmLength() - 1, touch.from + (touch.x - touch.startX) * 300.0 / gfx::W));
+    // Po obrazie: cała szerokość ekranu to 2 minuty, więc łatwo trafić w scenę.
+    if (touch.swiping) scrubTo = std::max(0.0, std::min(filmLength() - 1, touch.from + (touch.x - touch.startX) * 120.0 / gfx::W));
     else scrubTo = filmLength() * std::max(0.0f, std::min(1.0f, (touch.x - 150) / 960));
     playback.osdUntil = SDL_GetTicks() + 5000;
+}
+
+bool filmReady() { return playback.active && !playback.failed && playback.started; }
+
+void turnDial() {
+    int value = static_cast<int>(std::lround(touch.from + (touch.startY - touch.y) * 150 / gfx::H));
+    if (touch.dial == Touch::Volume) {
+        player.setBoost(value);
+        return;
+    }
+    value = std::max(5, std::min(150, value));
+    if (value == brightness) return;
+    if (std::min(100, value) != std::min(100, brightness) || !brightness) platform::brightness(std::min(100, value));
+    brightness = value;
+}
+
+// Palec leży nieruchomo na filmie. Przyciski na dole się nie liczą.
+void updateHold() {
+    if (!touch.down || touch.moved || touch.ignore || touch.fast || touch.scrubbing || !filmReady() || player.paused()) return;
+    if (SDL_GetTicks() - touch.downAt < 400 || (osdVisible() && touch.startY > gfx::H - 125)) return;
+    touch.fast = true;
+    player.setSpeed(2);
 }
 
 void fingerDown(const SDL_TouchFingerEvent& e) {
@@ -983,6 +1011,9 @@ void fingerDown(const SDL_TouchFingerEvent& e) {
     touch.ignore = wake() || moving;  // dotknięcie jadącej listy tylko ją zatrzymuje
     touch.speed = 0;
     touch.used = touch.down = true;
+    touch.dial = Touch::None;
+    touch.fast = false;
+    touch.downAt = SDL_GetTicks();
     touch.moved = touch.scrubbing = touch.swiping = false;
     touch.finger = e.fingerId;
     touch.x = touch.startX = e.x * gfx::W;
@@ -1027,6 +1058,8 @@ void fingerMotion(const SDL_TouchFingerEvent& e) {
     float x = e.x * gfx::W, y = e.y * gfx::H, dx = x - touch.x, dy = y - touch.y;
     touch.x = x;
     touch.y = y;
+    if (touch.fast) return;
+    if (touch.dial) return turnDial();
     if (touch.scrubbing) return scrub();
     if (!touch.moved) {
         dx = x - touch.startX;
@@ -1038,6 +1071,12 @@ void fingerMotion(const SDL_TouchFingerEvent& e) {
             touch.startX = touch.x;  // bez skoku o drogę, po której uznaliśmy to za przesunięcie
             touch.from = playback.last;
             return scrub();
+        }
+        if (!touch.ignore && filmReady()) {
+            touch.dial = touch.startX < gfx::W / 2 ? Touch::Light : Touch::Volume;
+            touch.from = touch.dial == Touch::Volume ? player.boost() : brightness ? brightness : platform::currentBrightness();
+            touch.startY = touch.y;
+            return;
         }
         startScroll();
     }
@@ -1053,6 +1092,16 @@ void fingerMotion(const SDL_TouchFingerEvent& e) {
 void fingerUp(const SDL_TouchFingerEvent& e) {
     if (!touch.down || e.fingerId != touch.finger) return;
     touch.down = false;
+    if (touch.fast) {
+        touch.fast = false;
+        player.setSpeed(1);
+        return;
+    }
+    if (touch.dial) {
+        touch.dial = Touch::None;
+        save();
+        return;
+    }
     if (touch.scrubbing) {
         touch.scrubbing = false;
         if (!playback.active || playback.failed) return;
@@ -1086,7 +1135,8 @@ void card(const Item& item, float x, float y, float w, float h, bool focused, bo
         const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
         if (t && t->id) gfx::image(*t, x, y, w, h);
     }
-    if (tile) gfx::text(item.name, x + (w - gfx::textWidth(item.name, 24)) / 2, y + h / 2 - 16, 24, WHITE, w);
+    std::string name = item.type == "Brightness" ? brightnessName() : item.name;  // zmienia się też gestem w filmie
+    if (tile) gfx::text(name, x + (w - gfx::textWidth(name, 24)) / 2, y + h / 2 - 16, 24, WHITE, w);
     if (item.position > 0 && item.runtime > 0) {
         gfx::rect(x + 8, y + h - 12, w - 16, 5, Color{255, 255, 255, 100});
         gfx::rect(x + 8, y + h - 12, (w - 16) * std::min(1.0, static_cast<double>(item.position) / item.runtime), 5, ACCENT);
@@ -1264,7 +1314,25 @@ void drawPlayer() {
     if (!playback.started) gfx::text("…", 620, 330, 56, ACCENT);
     // Dotknięcie filmu pokazuje i chowa sterowanie.
     bool visible = osdVisible();
-    zones.push_back({0, 0, gfx::W, gfx::H, [visible] { playback.osdUntil = visible ? 0 : SDL_GetTicks() + 5000; }});
+    zones.push_back({0, 0, gfx::W, gfx::H, [visible] {
+        Uint32 now = SDL_GetTicks();
+        bool twice = touch.tapAt && now - touch.tapAt < 300;
+        touch.tapAt = twice ? 0 : now;
+        if (twice) player.togglePause();
+        playback.osdUntil = visible && !twice ? 0 : now + 5000;
+    }});
+    auto hint = [](const std::string& value) {
+        gfx::rect(460, 90, 360, 64, Color{0, 0, 0, 170});
+        gfx::text(value, (gfx::W - gfx::textWidth(value, 28)) / 2, 104, 28, WHITE);
+    };
+    if (touch.fast) hint("2×");
+    if (touch.dial) {
+        bool sound = touch.dial == Touch::Volume;
+        int value = sound ? player.boost() : brightness ? brightness : platform::currentBrightness(), most = sound ? 200 : 150;
+        hint(sound ? T("Głośność: {0}%", std::to_string(value)) : T("Jasność: {0}", std::to_string(value) + "%"));
+        gfx::rect(460, 154, 360, 6, Color{255, 255, 255, 90});
+        gfx::rect(460, 154, 360.0f * value / most, 6, ACCENT);
+    }
     if (!visible) return;
     if (touch.swiping && touch.scrubbing) {
         int change = static_cast<int>(scrubTo - touch.from);
@@ -1300,7 +1368,7 @@ void drawPlayer() {
         add("+10 s", 90, Key::Right);
         add(audio, 250, Key::Y);
         add(subtitle, 230, Key::X);
-        button(volume, x, gfx::H - 62, 200, false, [] { boost(player.boost() >= 200 ? 100 : player.boost() + 25); });
+        button(volume, x, gfx::H - 62, 200, false, [] { boost(player.boost() >= 200 ? 100 : player.boost() < 100 ? 100 : (player.boost() / 25 + 1) * 25); });
         return;
     }
     std::string tracks = audio + "     " + subtitle + "     " + volume;
@@ -1398,6 +1466,8 @@ int main(int argc, char** argv) {
         updatePlayback();
         updateQuick();
         updateTouch();
+        updateHold();
+        if (saveAt && SDL_GetTicks() > saveAt) save();
         // Buforowanie i wczytywanie to też odtwarzanie; pauza i błąd już nie.
         updateSaver(!quick.code.empty() || upgrade.notice == Notice::Loading || (playback.active && !playback.failed && !(playback.started && player.paused())));
 
@@ -1428,11 +1498,12 @@ int main(int argc, char** argv) {
                         std::exit(3);
                     }
                 }
-                else if (step.rfind("tap:", 0) == 0 || step.rfind("swipe:", 0) == 0 || step.rfind("drag:", 0) == 0) {
+                else if (step.rfind("tap:", 0) == 0 || step.rfind("swipe:", 0) == 0 || step.rfind("drag:", 0) == 0 || step.rfind("double:", 0) == 0 || step.rfind("hold:", 0) == 0 || step == "release") {
                     // Palec: prawdziwe zdarzenia SDL, jak na konsoli. tap:x:y albo swipe:x1:y1:x2:y2
                     float x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-                    if (sscanf(step.c_str(), "tap:%f:%f", &x1, &y1) == 2) x2 = x1, y2 = y1;
-                    else sscanf(step.c_str() + step.find(':'), ":%f:%f:%f:%f", &x1, &y1, &x2, &y2);
+                    bool moves = step[0] == 's' || step.rfind("drag", 0) == 0;
+                    if (step != "release") sscanf(step.c_str() + step.find(':'), ":%f:%f:%f:%f", &x1, &y1, &x2, &y2);
+                    if (!moves) x2 = x1, y2 = y1;
                     auto send = [](Uint32 type, float x, float y) {
                         SDL_Event e;
                         SDL_zero(e);
@@ -1442,9 +1513,13 @@ int main(int argc, char** argv) {
                         e.tfinger.y = y / gfx::H;
                         SDL_PushEvent(&e);
                     };
-                    send(SDL_FINGERDOWN, x1, y1);
-                    for (int i = 1; i <= 10 && step[0] != 't'; ++i) send(SDL_FINGERMOTION, x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
-                    if (step[0] != 'd') send(SDL_FINGERUP, x2, y2);  // drag: palec zostaje na ekranie, do zrzutu
+                    if (step != "release") send(SDL_FINGERDOWN, x1, y1);
+                    if (step.rfind("double", 0) == 0) {
+                        send(SDL_FINGERUP, x1, y1);
+                        send(SDL_FINGERDOWN, x1, y1);
+                    }
+                    for (int i = 1; i <= 10 && moves; ++i) send(SDL_FINGERMOTION, x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
+                    if (step.rfind("drag", 0) != 0 && step.rfind("hold", 0) != 0) send(SDL_FINGERUP, x2, y2);  // drag i hold: palec zostaje na ekranie
 
                 }
                 else if (step.rfind("expect:", 0) == 0) {
@@ -1454,7 +1529,7 @@ int main(int argc, char** argv) {
                     const std::map<std::string, bool> facts = {
                         {"login", s.kind == Kind::Login}, {"home", !playback.active && s.kind == Kind::Home}, {"grid", !playback.active && s.kind == Kind::Grid},
                         {"detail", !playback.active && s.kind == Kind::Detail}, {"player", playback.active && playback.started && !playback.failed},
-                        {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"swiped", playback.last > 110 && playback.last < 200}, {"early", playback.last < 60}, {"paused", player.paused()},
+                        {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"swiped", playback.last > 50 && playback.last < 100}, {"early", playback.last < 45}, {"playing", playback.active && !player.paused()}, {"fast", touch.fast}, {"no-fast", !touch.fast}, {"paused", player.paused()},
                         {"offer", noticeVisible() && upgrade.notice == Notice::Offer}, {"current", upgrade.notice == Notice::Current}, {"update-failed", upgrade.notice == Notice::Failed}, {"no-notice", !noticeVisible()},
                         {"osd", osdVisible()}, {"no-osd", !osdVisible()}};
                     if (!facts.count(what) || !facts.at(what)) {
@@ -1470,6 +1545,7 @@ int main(int argc, char** argv) {
     }
 
     stopPlayback();
+    if (saveAt) save();
     worker.reset();
     artist.reset();
     upgrade.cancel = true;
