@@ -73,6 +73,16 @@ static Key fromButton(int button) {
         default: return Key::None;
     }
 }
+std::string self(int argc, char** argv) {
+    struct stat info;
+    std::string file = argc > 0 && argv && argv[0] ? argv[0] : "";
+    if (file.size() > 1 && file.front() == '"' && file.back() == '"') file = file.substr(1, file.size() - 2);
+    if (file.rfind("sdmc:/", 0) != 0 || stat(file.c_str(), &info) != 0) file = "sdmc:/switch/Kinora.nro";
+    return stat(file.c_str(), &info) == 0 ? file : "";
+}
+bool startNext(const std::string& file) {
+    return envHasNextLoad() && R_SUCCEEDED(envSetNextLoad(file.c_str(), ("\"" + file + "\"").c_str()));
+}
 Key keyFor(const SDL_Event& event) {
     return event.type == SDL_JOYBUTTONDOWN ? fromButton(event.jbutton.button) : Key::None;
 }
@@ -99,6 +109,8 @@ bool keyboard(const std::string&, std::string& value, bool) {
     queue = at == std::string::npos ? "" : queue.substr(at + 1);
     return true;
 }
+std::string self(int, char**) { return getenv("KINORA_SELF") ? getenv("KINORA_SELF") : ""; }
+bool startNext(const std::string&) { return true; }
 Key keyFor(const SDL_Event& event) {
     if (event.type != SDL_KEYDOWN) return Key::None;
     switch (event.key.keysym.sym) {

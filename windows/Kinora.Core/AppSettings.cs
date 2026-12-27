@@ -6,7 +6,7 @@ namespace Kinora.Core;
 public class AppSettings
 {
     [JsonIgnore] public string Dir { get; private set; } = "";
-    /// <summary>"", "pl" albo "en".</summary>
+    /// <summary>"" (jak język aplikacji), "pl", "en" albo "file" (jak w pliku).</summary>
     public string Audio { get; set; } = "";
     /// <summary>"", "pl", "en" albo "no" (wyłączone).</summary>
     public string Subtitles { get; set; } = "";
@@ -35,11 +35,11 @@ public class AppSettings
 
     public void Save() => JsonFile.Save(Path.Combine(Dir, "settings.json"), this);
 
-    public Dictionary<string, string> PlayerOptions()
+    public Dictionary<string, string> PlayerOptions(string appLanguage)
     {
         static string? Codes(string v) => v switch { "pl" => "pol,pl", "en" => "eng,en", _ => null };
         var o = new Dictionary<string, string>();
-        if (Codes(Audio) is { } a) o["alang"] = a;
+        if (Codes(Audio == "" ? appLanguage : Audio) is { } a) o["alang"] = a;
         if (Codes(Subtitles) is { } s) o["slang"] = s;
         if (Subtitles == "no") o["sid"] = "no";
         if (Fill) o["panscan"] = "1.0";

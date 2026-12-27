@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="${1:-0.1.0}"
+BUILD="${VERSION##*.}"
 LIBS="switch-sdl2 switch-sdl2_ttf switch-sdl2_image switch-curl switch-libmpv switch-mesa switch-pkg-config"
 dkp-pacman -Q $LIBS >/dev/null 2>&1 || dkp-pacman -Sy --needed --noconfirm $LIBS
 
@@ -16,7 +17,7 @@ rm -rf build && mkdir -p build
 for f in source/*.cpp; do
   echo "$f"
   # shellcheck disable=SC2086
-  aarch64-none-elf-g++ -std=gnu++17 -O2 -Wall $ARCH -D__SWITCH__ -ffunction-sections -fdata-sections \
+  aarch64-none-elf-g++ -std=gnu++17 -O2 -Wall $ARCH -D__SWITCH__ -DKINORA_BUILD="$BUILD" -ffunction-sections -fdata-sections \
     $CPPFLAGS -I"$DEVKITPRO/libnx/include" -Ithird_party $($PKG --cflags $DEPS) -c "$f" -o "build/$(basename "${f%.cpp}").o"
 done
 # shellcheck disable=SC2086

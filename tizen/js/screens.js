@@ -625,7 +625,7 @@ Screens.settings = function (el) {
   });
   language.setAttribute('data-key', 'language');
   var spoken = [['pl', T('Polski')], ['en', T('Angielski')], ['de', T('Niemiecki')]];
-  choice(T('Preferowany dźwięk'), 'audio', [['', T('Jak w pliku')]].concat(spoken));
+  choice(T('Preferowany dźwięk'), 'audio', [['', T('Jak język aplikacji')]].concat(spoken, [['file', T('Jak w pliku')]]));
   choice(T('Preferowane napisy'), 'subtitles', [['', T('Wyłączone')]].concat(spoken));
   choice(T('Następny odcinek'), 'autoplay', [[true, T('Włączaj automatycznie')], [false, T('Nie włączaj')]]);
   choice(T('Transkodowanie'), 'transcode', [['auto', T('Tylko gdy trzeba')], ['off', T('Nigdy')]]);

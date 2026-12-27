@@ -58,10 +58,13 @@ public sealed class StoreTests : IDisposable
         var s = AppSettings.Load(dir.Path);
         Assert.True(s.Autoplay);
         Assert.True(s.CheckUpdates);
-        Assert.Empty(s.PlayerOptions());
+        // Bez wyboru dźwięk jest w języku aplikacji, a „jak w pliku” niczego nie narzuca.
+        Assert.Equal("pol,pl", s.PlayerOptions("pl")["alang"]);
+        s.Audio = "file";
+        Assert.Empty(s.PlayerOptions("pl"));
         (s.Audio, s.Subtitles, s.Fill) = ("pl", "no", true);
         s.Save();
-        var options = AppSettings.Load(dir.Path).PlayerOptions();
+        var options = AppSettings.Load(dir.Path).PlayerOptions("en");
         Assert.Equal("pol,pl", options["alang"]);
         Assert.Equal("no", options["sid"]);
         Assert.Equal("1.0", options["panscan"]);

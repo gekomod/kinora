@@ -74,6 +74,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -153,6 +154,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     val scope = rememberCoroutineScope()
+    val appLanguage = LocalConfiguration.current.locales[0].language
     val player = remember {
         val external = item.mediaSources.first().streams
             .filter { it.type == "Subtitle" && it.isExternal }
@@ -161,7 +163,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
             MpvPlayer(
                 context.applicationContext, api.streamUrl(item.id, sourceId), api.playerAuthorization(),
                 if (fromStart) 0.0 else (item.resumeTicks / TICKS_PER_SECOND).toDouble(), external,
-                settings.playerOptions(),
+                settings.playerOptions(appLanguage),
             )
         }.getOrNull()
     }

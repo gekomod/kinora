@@ -362,7 +362,8 @@ Screens.player = function (el, params) {
           ready = true;
           spinner.style.display = 'none';
           // W strumieniu z serwera jest już tylko wybrana ścieżka.
-          if (!level && audio > 0) pickAudio(audio); else audioButton.textContent = T('Dźwięk: {0}', trackName(audioStreams, audio, '—'));
+          // Pierwszą też trzeba wskazać: Samsung sam wybrałby inną.
+          if (!level && (audio > 0 || (audioStreams.length > 1 && engine.canSelectAudio()))) pickAudio(audio); else audioButton.textContent = T('Dźwięk: {0}', trackName(audioStreams, audio, '—'));
           paused = false;
           label(playButton, 'pause', T('Pauza'));
           report('start');
@@ -405,7 +406,9 @@ Screens.player = function (el, params) {
     position = params.fromStart || !it.UserData ? 0 : (it.UserData.PlaybackPositionTicks || 0) / Lib.TICKS;
     document.body.classList.add('playing');
     var s = settings();
-    audio = Math.max(0, preferred(audioStreams, s.audio));
+    audio = Lib.pickAudio(audioStreams, s.audio || lang());
+    // Bez ścieżki w tym języku: na Samsungu ta, którą plik oznacza jako domyślną, na LG wybiera telewizor.
+    if (audio < 0) audio = Math.max(0, window.webapis ? audioStreams.findIndex(function (x) { return x.IsDefault; }) : 0);
     // Gdy wybrana ścieżka nie zagra, a w tym samym języku jest inna, bierzemy tę inną.
     if (!supported(audio)) {
       var other = audioStreams.findIndex(function (x, i) { return supported(i) && x.Language === audioStreams[audio].Language; });

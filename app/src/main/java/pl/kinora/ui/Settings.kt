@@ -1,7 +1,5 @@
 package pl.kinora.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.IOException
+import kotlinx.coroutines.launch
 import pl.kinora.BuildConfig
 import pl.kinora.R
 import pl.kinora.data.Profile
@@ -99,6 +100,8 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
     var subtitles by remember { mutableStateOf(settings.subtitles) }
     var autoplay by remember { mutableStateOf(settings.autoplay) }
     var fill by remember { mutableStateOf(settings.fill) }
+    val scope = rememberCoroutineScope()
+    var answer by remember { mutableStateOf<Int?>(null) }
     fun flip(id: String) { open = if (open == id) null else id }
 
     Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
@@ -129,9 +132,9 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                 Icons.Outlined.PlayCircle, stringResource(R.string.set_playback), stringResource(R.string.set_playback_hint),
                 open = open == "playback", onClick = { flip("playback") },
             ) {
-                val languages = listOf("" to R.string.lang_default, "pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de)
-                Cycle(stringResource(R.string.audio_language), languages, audio) { audio = it; settings.audio = it }
-                Cycle(stringResource(R.string.subtitle_language), languages + ("no" to R.string.subs_off), subtitles) {
+                val spoken = listOf("pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de)
+                Cycle(stringResource(R.string.audio_language), listOf("" to R.string.lang_app) + spoken + ("file" to R.string.lang_default), audio) { audio = it; settings.audio = it }
+                Cycle(stringResource(R.string.subtitle_language), listOf("" to R.string.lang_default) + spoken + ("no" to R.string.subs_off), subtitles) {
                     subtitles = it
                     settings.subtitles = it
                 }
@@ -156,8 +159,16 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                 open = open == "about", onClick = { flip("about") },
             ) {
                 FocusButton(stringResource(R.string.releases), primary = false) {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/gekomod/kinora/releases/latest"))) }
+                    scope.launch {
+                        answer = null
+                        answer = try {
+                            if (AppUpdate.ask()) null else R.string.update_none
+                        } catch (e: IOException) {
+                            R.string.update_check_failed
+                        }
+                    }
                 }
+                answer?.let { Text(stringResource(it), color = Muted, fontSize = 14.sp) }
                 Text("GPL-3.0 • mpv + FFmpeg", color = Muted, fontSize = 12.sp)
             }
         }

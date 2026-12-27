@@ -21,6 +21,7 @@ import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import pl.kinora.data.Updates
 import pl.kinora.ui.Saver
 import org.junit.rules.ExternalResource
 
@@ -29,6 +30,7 @@ class ScreensTest {
     // Zrzuty po polsku: język ustawiamy przed uruchomieniem aktywności.
     @get:Rule(order = 0) val polish = object : ExternalResource() {
         override fun before() {
+            Updates.source = ""  // okno z nową wersją zasłoniłoby ekrany
             InstrumentationRegistry.getInstrumentation().uiAutomation
                 .executeShellCommand("cmd locale set-app-locales pl.kinora --locales pl-PL").close()
             Thread.sleep(2_000)

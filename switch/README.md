@@ -15,11 +15,18 @@ Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seri
 | A | wybierz / pauza |
 | B | wstecz |
 | ← → | przewiń o 10 s |
+| ↑ ↓ | wzmocnienie dźwięku, 100–200% |
 | L / R | przewiń o 60 s |
 | Y / X | ścieżka dźwięku / napisy |
 | + | wyjście |
 
 Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybiera, przesunięcie palcem przewija listy, a w filmie stuknięcie pokazuje przyciski i pasek, po którym można przeciągać. Przyciski ekranowe znikają po użyciu pada.
+
+Wzmocnienie działa ponad głośność ustawioną przyciskami konsoli, więc najpierw daj ją na maksimum. Kinora pamięta je na następne filmy.
+
+## Aktualizacje
+
+Przy uruchomieniu aplikacja sprawdza na GitHubie, czy jest nowsza wersja, i pokazuje okno. „Zaktualizuj” pobiera plik, podmienia go na karcie SD i uruchamia nową wersję. „Później” ucisza okno do następnego wydania; sprawdzić ręcznie można kafelkiem „Wersja” w wierszu „Biblioteki”.
 
 ## Co odtwarza bez serwera
 

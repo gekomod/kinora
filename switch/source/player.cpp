@@ -8,6 +8,13 @@
 
 namespace {
 void* address(void*, const char* name) { return SDL_GL_GetProcAddress(name); }
+
+// 200% to +10 dB, czyli mniej więcej dwa razy głośniej dla ucha. Ogranicznik pilnuje, żeby głośne sceny nie trzeszczały.
+std::string boostFilter(int percent) {
+    if (percent <= 100) return "";
+    return "lavfi=[aformat=sample_fmts=fltp:channel_layouts=stereo|mono,volume=" + std::to_string((percent - 100) / 10.0) +
+           "dB,alimiter=limit=0.95:attack=5:release=80:level=false]";
+}
 }
 
 bool Player::open(const std::string& url, double start, const std::string& languages, const std::vector<std::string>& subtitles) {
@@ -26,7 +33,11 @@ bool Player::open(const std::string& url, double start, const std::string& langu
     mpv_set_option_string(mpv, "demuxer-max-bytes", "48MiB");
     mpv_set_option_string(mpv, "alang", languages.c_str());
     mpv_set_option_string(mpv, "start", std::to_string(static_cast<long long>(start)).c_str());
-    if (getenv("KINORA_MUTE")) mpv_set_option_string(mpv, "ao", "null");
+    mpv_set_option_string(mpv, "af", boostFilter(level).c_str());
+    if (const char* file = getenv("KINORA_PCM")) {  // test: dźwięk do pliku
+        mpv_set_option_string(mpv, "ao", "pcm");
+        mpv_set_option_string(mpv, "ao-pcm-file", file);
+    } else if (getenv("KINORA_MUTE")) mpv_set_option_string(mpv, "ao", "null");
     if (mpv_initialize(mpv) < 0) return false;
     mpv_opengl_init_params gl{address, nullptr};
     mpv_render_param params[] = {{MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_OPENGL)},
@@ -106,6 +117,14 @@ void Player::seek(double seconds) {
 }
 void Player::cycleAudio() {
     const char* command[] = {"cycle", "aid", nullptr};
+    if (mpv) mpv_command_async(mpv, 0, command);
+}
+void Player::setBoost(int percent) {
+    percent = percent < 100 ? 100 : percent > 200 ? 200 : percent;
+    if (percent == level) return;
+    level = percent;
+    std::string filter = boostFilter(level);
+    const char* command[] = {"af", "set", filter.c_str(), nullptr};
     if (mpv) mpv_command_async(mpv, 0, command);
 }
 void Player::cycleSubtitles() {

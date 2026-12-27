@@ -97,6 +97,20 @@
     return (h >>> 0).toString(16);
   }
 
+  // Ścieżka dźwięku w danym języku albo -1. Pliki bez oznaczenia języka rozpoznajemy po nazwie ścieżki; audiodeskrypcja i komentarz tylko, gdy nie ma innej.
+  var SPOKEN = { pl: [/^(pol|pl)\b/i, /(^|[^a-z])(pl|pol|polski|polish|lektor|dubbing)([^a-z]|$)/i], en: [/^(eng|en)\b/i, /(^|[^a-z])(eng|english|angielski)([^a-z]|$)/i], de: [/^(ger|deu|de)\b/i, /(^|[^a-z])(ger|german|deutsch|niemiecki)([^a-z]|$)/i] };
+  function pickAudio(streams, language) {
+    var rule = SPOKEN[language], best = -1, score = 0;
+    if (!rule) return -1;
+    streams.forEach(function (s, i) {
+      var tag = s.Language && !/^(und|unk|mis|zxx)$/i.test(s.Language) ? s.Language : '', name = (s.Title || '') + ' ' + (s.DisplayTitle || '');
+      var points = tag ? (rule[0].test(tag) ? 4 : 0) : rule[1].test(name) ? 2 : 0;
+      if (points && /koment|comment|deskryp|descri/i.test(name)) points = 1;
+      if (points > score) { score = points; best = i; }
+    });
+    return best;
+  }
+
   // Dźwięk, którego telewizor nie odtworzy. LG nie zna też Opus i Vorbis poza plikami WebM, a w AVI także AAC i Dolby Digital Plus.
   function needsAudioTranscode(codec, lg, container) {
     if (/^(dts|dca|truehd|mlp)/i.test(codec || '')) return true;
@@ -131,7 +145,7 @@
   }
 
   var lib = {
-    sortSubtitles: sortSubtitles, newSubtitle: newSubtitle, needsAudioTranscode: needsAudioTranscode, needsVideoTranscode: needsVideoTranscode, youtubeId: youtubeId, pickTrailer: pickTrailer,
+    sortSubtitles: sortSubtitles, newSubtitle: newSubtitle, pickAudio: pickAudio, needsAudioTranscode: needsAudioTranscode, needsVideoTranscode: needsVideoTranscode, youtubeId: youtubeId, pickTrailer: pickTrailer,
     TICKS: TICKS, serverCandidates: serverCandidates, isNew: isNew, formatTime: formatTime,
     formatDuration: formatDuration, ageLabel: ageLabel, parseVtt: parseVtt, pinHash: pinHash
   };
