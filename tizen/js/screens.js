@@ -631,5 +631,15 @@ Screens.settings = function (el) {
   choice(T('Transkodowanie'), 'transcode', [['auto', T('Tylko gdy trzeba')], ['off', T('Nigdy')]]);
   choice(T('Zwiastun na banerze'), 'trailers', [['sound', T('Z dźwiękiem, po 10 s')], ['muted', T('Bez dźwięku, po 10 s')], ['off', T('Wyłączony')]]);
   choice(T('Wygaszacz ekranu'), 'saver', [[true, T('Włączony, po 2 minutach')], [false, T('Wyłączony')]]);
+  if (window.Boot) {
+    var status = function () {
+      return { checking: T('Sprawdzanie…'), current: T('Masz najnowszą wersję'), loading: T('Pobieranie…'), ready: T('Nowa wersja {0} pobrana. Naciśnij OK, aby ją uruchomić.', '0.1.' + Boot.ready),
+        rejected: T('Wersja {0} nie uruchomiła się, działa poprzednia. Naciśnij OK, aby spróbować ponownie.', '0.1.' + Boot.latest),
+        'package': T('Nowa wersja {0} wymaga ponownej instalacji z komputera', '0.1.' + Boot.latest), failed: T('Nie udało się sprawdzić. Naciśnij OK, aby spróbować ponownie.') }[Boot.status] || T('Naciśnij OK, aby sprawdzić');
+    };
+    var updates = item(T('Aktualizacje'), status(), function () { if (Boot.ready) location.reload(); else Boot.check(true); });
+    updates.setAttribute('data-key', 'updates');
+    Boot.changed = function () { updates.lastChild.textContent = status(); };
+  }
   item(T('O aplikacji'), T('Kinora {0} dla telewizora', window.APP_VERSION || '') + ' ' + tvName() + '  •  GPL-3.0  •  github.com/gekomod/kinora', function () {});
 };
