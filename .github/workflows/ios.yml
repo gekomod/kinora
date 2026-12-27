@@ -80,3 +80,4 @@ jobs:
           path: |
             ios/zrzuty
             ios/test.log
+            mock.log

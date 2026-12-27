@@ -95,7 +95,7 @@ function start(port, video) {
       if ((m = /^Items\/(\w+)\/Similar$/.exec(p))) return send(list(movies.slice(1, 6)));
       if ((m = /^Items\/(\w+)$/.exec(p))) {
         const item = all.find((i) => i.Id === m[1]);
-        if (trouble.subtitles >= 0 && ++trouble.subtitles >= 2) {
+        if (item?.MediaSources && trouble.subtitles >= 0 && ++trouble.subtitles >= 2) {
           const source = item.MediaSources[0];
           return send({ ...item, MediaSources: [{ ...source, MediaStreams: [...source.MediaStreams, { Type: 'Subtitle', Index: 7, Codec: 'subrip', Language: 'pol', DisplayTitle: 'Polski pobrany', IsExternal: true, Path: '/e0.pol.srt' }] }] });
         }
