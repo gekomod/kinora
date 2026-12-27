@@ -96,6 +96,12 @@ void yield() {
 
 void rect(float x, float y, float w, float h, Color color) { quad(x, y, w, h, 0, 0, 1, 1, color, color, false); }
 void gradient(float x, float y, float w, float h, Color top, Color bottom) { quad(x, y, w, h, 0, 0, 1, 1, top, bottom, false); }
+void brighten(float gain) {
+    Uint8 more = static_cast<Uint8>((gain - 1) * 255);
+    glBlendFunc(GL_DST_COLOR, GL_ONE);
+    rect(0, 0, W, H, Color{more, more, more});
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
 void frame(float x, float y, float w, float h, float n, Color color) {
     rect(x - n, y - n, w + 2 * n, n, color);
     rect(x - n, y + h, w + 2 * n, n, color);

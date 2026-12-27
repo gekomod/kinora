@@ -39,6 +39,8 @@ const std::map<std::string, std::pair<const char*, const char*>> TEXTS = {
     {"Ostatnio dodane", {"Recently added", "Neu hinzugefügt"}},
     {"Wyloguj", {"Sign out", "Abmelden"}},
     {"Wygaszacz: {0}", {"Screensaver: {0}", "Schoner: {0}"}},
+    {"Jasność: {0}", {"Brightness: {0}", "Helligkeit: {0}"}},
+    {"z konsoli", {"console", "Konsole"}},
     {"wł.", {"on", "an"}},
     {"wył.", {"off", "aus"}},
     {"Oglądaj", {"Watch", "Ansehen"}},

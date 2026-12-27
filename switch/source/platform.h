@@ -15,6 +15,8 @@ TTF_Font* font(int size);
 // Klawiatura ekranowa; false, gdy anulowano.
 bool keyboard(const std::string& hint, std::string& value, bool password);
 Key keyFor(const SDL_Event& event);
+// Jasność ekranu konsoli w procentach; 0 przywraca tę z ustawień konsoli.
+void brightness(int percent);
 // Plik, z którego działa aplikacja; pusty, gdy nie wiadomo.
 std::string self(int argc, char** argv);
 // Po wyjściu uruchamia podany plik; false, gdy trzeba to zrobić ręcznie.

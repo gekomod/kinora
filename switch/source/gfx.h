@@ -18,6 +18,7 @@ void init();
 void begin();  // przywraca stan po mpv
 void yield();  // czysty stan OpenGL dla mpv
 void rect(float x, float y, float w, float h, Color color);
+void brighten(float gain);  // rozjaśnia to, co już narysowane; 1.5 to o połowę
 void frame(float x, float y, float w, float h, float thickness, Color color);
 void gradient(float x, float y, float w, float h, Color top, Color bottom);
 Texture upload(SDL_Surface* surface);
