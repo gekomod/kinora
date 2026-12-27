@@ -66,6 +66,7 @@ jobs:
             n=$(basename "$f" -debug.apk); cp "$f" "out/kinora-${n#app-}.apk"
           done
           for t in 4 5; do tizen/package.sh "0.1.${GITHUB_RUN_NUMBER}" "out/Kinora-Samsung-Tizen$t.wgt" "$t.0"; done
+          node tizen/bundle.js "0.1.${GITHUB_RUN_NUMBER}" out/Kinora-Samsung.json
           (cd webos && npm ci --no-audit --no-fund && ./package.sh "0.1.${GITHUB_RUN_NUMBER}" "$GITHUB_WORKSPACE/out/Kinora-LG-webOS.ipk")
           cp built/kinora-windows/* out/
           # iOS budujemy tylko na życzenie; link do najnowszego wydania ma działać, więc przechodzi ostatni gotowy plik.

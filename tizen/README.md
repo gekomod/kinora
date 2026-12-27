@@ -6,6 +6,11 @@
 3. Pobierz `Kinora-Samsung-Tizen4.wgt` (telewizory z 2018 r.) lub `Kinora-Samsung-Tizen5.wgt` (od 2019 r.) z [najnowszego wydania](https://github.com/gekomod/kinora/releases/latest),
    wybierz go jako własny plik i naciśnij Install (za pierwszym razem poprosi o konto Samsung).
 
+## Aktualizacje
+Po pierwszej instalacji Kinora aktualizuje się sama: przy starcie sprawdza najnowsze wydanie na GitHubie, pobiera sam kod (`Kinora-Samsung.json`), porównuje jego sumę SHA-256 z podaną przez GitHub i używa go od następnego uruchomienia.
+Gdy nowy kod nie ruszy, wraca poprzedni. Stan widać w Ustawieniach → Aktualizacje.
+Ręcznej instalacji wymagają tylko zmiany samej paczki: `config.xml`, `index.html`, ikony i `boot.js`. Wtedy trzeba zwiększyć `SHELL` w `boot.js`.
+
 ## Języki
 Polski, angielski i niemiecki: domyślnie jak w telewizorze, do zmiany w Ustawieniach.
 
