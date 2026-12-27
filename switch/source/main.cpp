@@ -170,7 +170,7 @@ std::unique_ptr<Worker> updater;  // osobny wątek, żeby GitHub nie wstrzymywa�
 // ---- zapis logowania ----
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
-    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}}.dump();
+    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}, {"boost", player.boost()}}.dump();
 }
 void load() {
     std::ifstream in(settingsFile());
@@ -182,6 +182,7 @@ void load() {
         api.deviceId = j.value("deviceId", "");
         i18n::setLanguage(j.value("language", i18n::language()));
         saverEnabled = j.value("saver", true);
+        player.setBoost(j.value("boost", 100));
         upgrade.skipped = j.value("skippedUpdate", 0);
     }
     if (api.deviceId.empty() || api.deviceId == "switch") api.deviceId = "switch-" + std::to_string(SDL_GetPerformanceCounter());
@@ -733,6 +734,12 @@ std::string clockTime(double seconds) {
     return out;
 }
 
+void boost(int percent) {
+    player.setBoost(percent);
+    playback.osdUntil = SDL_GetTicks() + 5000;
+    save();
+}
+
 void playerKey(Key key) {
     if (key == Key::B) {
         stopPlayback();
@@ -743,6 +750,8 @@ void playerKey(Key key) {
     if (key == Key::A) player.togglePause();
     else if (key == Key::Left) player.seek(-10);
     else if (key == Key::Right) player.seek(10);
+    else if (key == Key::Up) boost(player.boost() + 25);
+    else if (key == Key::Down) boost(player.boost() - 25);
     else if (key == Key::L) player.seek(-60);
     else if (key == Key::R) player.seek(60);
     else if (key == Key::Y) player.cycleAudio();
@@ -1241,6 +1250,7 @@ void drawPlayer() {
     std::string audio = player.audioName(), subtitle = player.subtitleName();
     audio = T("Dźwięk: {0}", audio.empty() ? "—" : audio);
     subtitle = T("Napisy: {0}", subtitle.empty() ? T("wyłączone") : subtitle);
+    std::string volume = T("Głośność: {0}%", std::to_string(player.boost()));
     if (touch.used) {
         // Pusty odstęp między przyciskami nie chowa sterowania.
         zones.push_back({0, gfx::H - 125, gfx::W, 125, [] { playback.osdUntil = SDL_GetTicks() + 5000; }});
@@ -1249,17 +1259,18 @@ void drawPlayer() {
             button(label, x, gfx::H - 62, w, false, [key] { playerKey(key); });
             x += w + 8;
         };
-        add(T("Wstecz"), 140, Key::B);
-        add("-10 s", 104, Key::Left);
-        add(player.paused() ? T("Odtwarzaj") : T("Pauza"), 170, Key::A);
-        add("+10 s", 104, Key::Right);
-        add(audio, 312, Key::Y);
-        add(subtitle, 312, Key::X);
+        add(T("Wstecz"), 130, Key::B);
+        add("-10 s", 90, Key::Left);
+        add(player.paused() ? T("Odtwarzaj") : T("Pauza"), 150, Key::A);
+        add("+10 s", 90, Key::Right);
+        add(audio, 250, Key::Y);
+        add(subtitle, 230, Key::X);
+        button(volume, x, gfx::H - 62, 200, false, [] { boost(player.boost() >= 200 ? 100 : player.boost() + 25); });
         return;
     }
-    std::string tracks = audio + "     " + subtitle;
+    std::string tracks = audio + "     " + subtitle + "     " + volume;
     gfx::text(tracks, 48, gfx::H - 70, 18, MUTED, gfx::W - 96);
-    gfx::text(T("A pauza   ←→ 10 s   L/R 60 s   Y dźwięk   X napisy   B wstecz"), 48, gfx::H - 36, 16, MUTED);
+    gfx::text(T("A pauza   ←→ 10 s   ↑↓ głośność   L/R 60 s   Y dźwięk   X napisy   B wstecz"), 48, gfx::H - 36, 16, MUTED);
 }
 }  // namespace
 

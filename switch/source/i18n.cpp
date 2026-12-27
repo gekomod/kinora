@@ -51,10 +51,11 @@ const std::map<std::string, std::pair<const char*, const char*>> TEXTS = {
     {"Nie można odtworzyć tego pliku", {"Cannot play this file", "Diese Datei kann nicht abgespielt werden"}},
     {"Dźwięk: {0}", {"Audio: {0}", "Ton: {0}"}},
     {"Napisy: {0}", {"Subtitles: {0}", "Untertitel: {0}"}},
+    {"Głośność: {0}%", {"Volume: {0}%", "Lautstärke: {0}%"}},
     {"wyłączone", {"off", "aus"}},
     {"A wybierz   B wstecz   + wyjście", {"A select   B back   + exit", "A wählen   B zurück   + beenden"}},
-    {"A pauza   ←→ 10 s   L/R 60 s   Y dźwięk   X napisy   B wstecz",
-     {"A pause   ←→ 10 s   L/R 60 s   Y audio   X subtitles   B back", "A Pause   ←→ 10 s   L/R 60 s   Y Ton   X Untertitel   B zurück"}},
+    {"A pauza   ←→ 10 s   ↑↓ głośność   L/R 60 s   Y dźwięk   X napisy   B wstecz",
+     {"A pause   ←→ 10 s   ↑↓ volume   L/R 60 s   Y audio   X subtitles   B back", "A Pause   ←→ 10 s   ↑↓ Lautstärke   L/R 60 s   Y Ton   X Untertitel   B zurück"}},
 };
 }
 
