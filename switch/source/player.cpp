@@ -1,6 +1,7 @@
 #include "player.h"
 #include "gfx.h"
 #include <SDL.h>
+#include <algorithm>
 #include <clocale>
 #include <cstdlib>
 #include <mpv/client.h>
@@ -12,7 +13,7 @@ void* address(void*, const char* name) { return SDL_GL_GetProcAddress(name); }
 // 200% to +10 dB, czyli mniej więcej dwa razy głośniej dla ucha. Ogranicznik pilnuje, żeby głośne sceny nie trzeszczały.
 std::string boostFilter(int percent) {
     if (percent <= 100) return "";
-    return "lavfi=[aformat=sample_fmts=fltp:channel_layouts=stereo|mono,volume=" + std::to_string((percent - 100) / 10.0) +
+    return "@boost:lavfi=[aformat=sample_fmts=fltp:channel_layouts=stereo|mono,volume=" + std::to_string((percent - 100) / 10.0) +
            "dB,alimiter=limit=0.95:attack=5:release=80:level=false]";
 }
 }
@@ -34,6 +35,8 @@ bool Player::open(const std::string& url, double start, const std::string& langu
     mpv_set_option_string(mpv, "alang", languages.c_str());
     mpv_set_option_string(mpv, "start", std::to_string(static_cast<long long>(start)).c_str());
     mpv_set_option_string(mpv, "af", boostFilter(level).c_str());
+    boosted = level > 100;
+    mpv_set_option_string(mpv, "volume", std::to_string(std::min(level, 100)).c_str());
     if (const char* file = getenv("KINORA_PCM")) {  // test: dźwięk do pliku
         mpv_set_option_string(mpv, "ao", "pcm");
         mpv_set_option_string(mpv, "ao-pcm-file", file);
@@ -120,11 +123,28 @@ void Player::cycleAudio() {
     if (mpv) mpv_command_async(mpv, 0, command);
 }
 void Player::setBoost(int percent) {
-    percent = percent < 100 ? 100 : percent > 200 ? 200 : percent;
+    percent = std::max(0, std::min(200, percent));
     if (percent == level) return;
     level = percent;
-    std::string filter = boostFilter(level);
-    const char* command[] = {"af", "set", filter.c_str(), nullptr};
+    if (!mpv) return;
+    // Filtr zakładamy raz, a potem tylko zmieniamy jego moc: zakładanie od nowa przerywałoby dźwięk przy każdym ruchu palca.
+    if (!boosted && level > 100) {
+        std::string filter = boostFilter(level);
+        const char* command[] = {"af", "set", filter.c_str(), nullptr};
+        mpv_command_async(mpv, 0, command);
+        boosted = true;
+    } else if (boosted) {
+        std::string gain = std::to_string(std::max(0, level - 100) / 10.0) + "dB";
+        const char* command[] = {"af-command", "boost", "volume", gain.c_str(), nullptr};
+        mpv_command_async(mpv, 0, command);
+    }
+    std::string volume = std::to_string(std::min(level, 100));
+    const char* command[] = {"set", "volume", volume.c_str(), nullptr};
+    mpv_command_async(mpv, 0, command);
+}
+void Player::setSpeed(double speed) {
+    std::string value = std::to_string(speed);
+    const char* command[] = {"set", "speed", value.c_str(), nullptr};
     if (mpv) mpv_command_async(mpv, 0, command);
 }
 void Player::cycleSubtitles() {
