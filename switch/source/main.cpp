@@ -94,7 +94,8 @@ struct Row {
     std::string title;
     std::vector<Item> items;
     bool wide = false;
-    int scroll = 0;
+    int scroll = 0;  // zaznaczona pozycja
+    int first = 0;   // pierwsza widoczna
 };
 
 enum class Kind { Login, Home, Grid, Detail };
@@ -105,6 +106,7 @@ struct Screen {
     std::vector<Row> rows;    // start i serial
     std::vector<Item> items;  // siatka
     int row = 0, col = 0, total = 0;
+    int top = 0;  // pierwszy widoczny rząd
     bool loading = false, failed = false;
 };
 
@@ -747,11 +749,210 @@ void screenKey(Key key) {
     }
 }
 
+// ---- dotyk ----
+// Rysowanie zgłasza miejsca, które można dotknąć; ostatnie leży na wierzchu.
+struct Zone {
+    float x, y, w, h;
+    std::function<void()> tap;
+};
+std::vector<Zone> zones;
+
+struct Touch {
+    bool used = false;  // ostatnio palec, a nie pad: widać przyciski ekranowe
+    bool down = false, moved = false, ignore = false, scrubbing = false;
+    SDL_FingerID finger = 0;
+    float startX = 0, startY = 0, x = 0, y = 0;
+    Uint32 at = 0, frame = 0;
+    // Przesuwana lista: 1 rząd w bok, 2 ekran w górę i w dół. offset to przesunięcie w pikselach, od -krok do 0.
+    int axis = 0, row = 0;
+    std::weak_ptr<Screen> screen;
+    float offset = 0, speed = 0;
+} touch;
+double scrubTo = 0;
+
+float rowWidth(const Row& row) { return row.wide ? 288 : 178; }
+float rowHeight(const Row& row) { return (row.wide ? 152 : 240) + 96; }
+int perRow(const Row& row) { return static_cast<int>((gfx::W - 96) / rowWidth(row)); }
+float rowsTop(const Screen& s) { return s.kind == Kind::Home ? 90 : 180; }
+
+// Po przycisku widok idzie za zaznaczeniem.
+void follow(Screen& s) {
+    touch.axis = 0;
+    touch.offset = 0;
+    if (s.kind == Kind::Grid) s.top = std::max(0, s.row - 1);
+    else {
+        s.top = s.row;
+        if (s.row < static_cast<int>(s.rows.size())) s.rows[s.row].first = std::max(0, s.rows[s.row].scroll - perRow(s.rows[s.row]) + 1);
+    }
+}
+
+float scrolled(const Screen& s, int axis, int row = 0) {
+    return touch.axis == axis && touch.screen.lock().get() == &s && (axis == 2 || touch.row == row) ? touch.offset : 0;
+}
+float scrollStep(const Screen& s) {
+    if (touch.axis == 1) return rowWidth(s.rows[touch.row]);
+    return s.kind == Kind::Grid ? 290 : rowHeight(s.rows[s.top]);
+}
+bool canShift(const Screen& s, int direction) {
+    if (touch.axis == 1) {
+        const Row& row = s.rows[touch.row];
+        int next = row.first + direction;
+        return next >= 0 && next <= static_cast<int>(row.items.size()) - perRow(row);
+    }
+    int count = static_cast<int>(s.items.size());
+    int last = s.kind == Kind::Grid ? (count + COLUMNS - 1) / COLUMNS - 2 : static_cast<int>(s.rows.size()) - 1;
+    return s.top + direction >= 0 && s.top + direction <= last;
+}
+void shift(Screen& s, int direction) {
+    if (touch.axis == 1) {
+        s.rows[touch.row].first += direction;
+        return;
+    }
+    s.top += direction;
+    int count = static_cast<int>(s.items.size());
+    if (s.kind == Kind::Grid && !s.loading && count < s.total && (s.top + 4) * COLUMNS >= count) loadScreen(stack.back());
+}
+void scrollBy(Screen& s, float amount) {
+    touch.offset += amount;
+    while (touch.offset > 0 && canShift(s, -1)) {
+        shift(s, -1);
+        touch.offset -= scrollStep(s);
+    }
+    while (touch.offset < 0 && canShift(s, 1) && touch.offset <= -scrollStep(s)) {
+        touch.offset += scrollStep(s);
+        shift(s, 1);
+    }
+    if (touch.offset > 0 || !canShift(s, 1)) touch.offset = touch.speed = 0;
+}
+// Ekran, który da się teraz przesuwać; nic, gdy w międzyczasie się zmienił.
+std::shared_ptr<Screen> scrolling() {
+    auto s = touch.axis ? touch.screen.lock() : nullptr;
+    bool valid = s && !playback.active && !stack.empty() && s == stack.back() &&
+                 (s->kind == Kind::Grid ? touch.axis == 2 : (touch.axis == 1 ? touch.row : s->top) < static_cast<int>(s->rows.size()));
+    if (!valid) touch.axis = 0;
+    return valid ? s : nullptr;
+}
+// Po puszczeniu lista jedzie jeszcze chwilę i zatrzymuje się równo z kafelkiem.
+void updateTouch() {
+    Uint32 now = SDL_GetTicks();
+    float passed = std::min<Uint32>(now - touch.frame, 50);
+    touch.frame = now;
+    auto s = scrolling();
+    if (!s || touch.down) return;
+    if (std::fabs(touch.speed) > 0.1f) {
+        scrollBy(*s, touch.speed * passed);
+        touch.speed *= std::pow(0.996f, passed);
+        return;
+    }
+    float step = scrollStep(*s), target = touch.offset < -step / 2 ? -step : 0;
+    touch.offset += (target - touch.offset) * 0.3f;
+    if (std::fabs(target - touch.offset) > 1) return;
+    if (target < 0) shift(*s, 1);
+    touch.offset = 0;
+    touch.axis = 0;
+}
+
+double filmLength() { return playback.item.runtime / 1e7; }
+bool osdVisible() { return touch.scrubbing || player.paused() || SDL_GetTicks() <= playback.osdUntil; }
+void scrub() {
+    scrubTo = filmLength() * std::max(0.0f, std::min(1.0f, (touch.x - 150) / 960));
+    playback.osdUntil = SDL_GetTicks() + 5000;
+}
+
+void fingerDown(const SDL_TouchFingerEvent& e) {
+    if (touch.down) return;  // liczy się pierwszy palec
+    bool moving = touch.axis && std::fabs(touch.speed) > 0.1f;
+    touch.ignore = wake() || moving;  // dotknięcie jadącej listy tylko ją zatrzymuje
+    touch.speed = 0;
+    touch.used = touch.down = true;
+    touch.moved = touch.scrubbing = false;
+    touch.finger = e.fingerId;
+    touch.x = touch.startX = e.x * gfx::W;
+    touch.y = touch.startY = e.y * gfx::H;
+    touch.at = SDL_GetTicks();
+    if (!touch.ignore && playback.active && !playback.failed && playback.started && osdVisible() && filmLength() > 0 &&
+        touch.x > 120 && touch.x < 1140 && touch.y > gfx::H - 125 && touch.y < gfx::H - 66) {
+        touch.scrubbing = true;
+        scrub();
+    }
+}
+
+void startScroll() {
+    touch.axis = 0;
+    if (playback.active || stack.empty() || !quick.code.empty()) return;
+    Screen& s = *stack.back();
+    float dx = std::fabs(touch.x - touch.startX), dy = std::fabs(touch.y - touch.startY);
+    if (s.failed || (s.kind == Kind::Grid ? s.items.empty() : s.rows.empty())) return;
+    s.top = std::min(s.top, s.kind == Kind::Grid ? s.top : static_cast<int>(s.rows.size()) - 1);
+    touch.screen = stack.back();
+    touch.offset = 0;
+    if (dy >= dx) {
+        touch.axis = 2;
+        return;
+    }
+    if (s.kind == Kind::Grid) return;
+    float y = rowsTop(s);
+    for (int r = s.top; r < static_cast<int>(s.rows.size()); ++r) {
+        float next = y + rowHeight(s.rows[r]);
+        if (touch.startY >= y && touch.startY < next) {
+            touch.axis = 1;
+            touch.row = r;
+            return;
+        }
+        y = next;
+    }
+}
+
+void fingerMotion(const SDL_TouchFingerEvent& e) {
+    if (!touch.down || e.fingerId != touch.finger) return;
+    saver.last = SDL_GetTicks();
+    float x = e.x * gfx::W, y = e.y * gfx::H, dx = x - touch.x, dy = y - touch.y;
+    touch.x = x;
+    touch.y = y;
+    if (touch.scrubbing) return scrub();
+    if (!touch.moved) {
+        dx = x - touch.startX;
+        dy = y - touch.startY;
+        if (std::max(std::fabs(dx), std::fabs(dy)) < 18) return;
+        touch.moved = true;
+        startScroll();
+    }
+    auto s = scrolling();
+    if (!s) return;
+    Uint32 now = SDL_GetTicks();
+    float amount = touch.axis == 1 ? dx : dy, speed = amount / std::max<Uint32>(8, now - touch.at);
+    touch.at = now;
+    touch.speed = std::max(-3.0f, std::min(3.0f, touch.speed * 0.6f + speed * 0.4f));
+    scrollBy(*s, amount);
+}
+
+void fingerUp(const SDL_TouchFingerEvent& e) {
+    if (!touch.down || e.fingerId != touch.finger) return;
+    touch.down = false;
+    if (touch.scrubbing) {
+        touch.scrubbing = false;
+        if (!playback.active || playback.failed) return;
+        player.seek(scrubTo - playback.last);
+        playback.last = scrubTo;
+        return;
+    }
+    if (SDL_GetTicks() - touch.at > 80) touch.speed = 0;  // palec zatrzymał się przed puszczeniem
+    if (touch.moved || touch.ignore) return;
+    for (size_t i = zones.size(); i-- > 0;) {
+        const Zone& z = zones[i];
+        if (touch.x < z.x || touch.x > z.x + z.w || touch.y < z.y || touch.y > z.y + z.h) continue;
+        auto tap = z.tap;  // dotknięcie może zmienić ekran
+        tap();
+        return;
+    }
+}
+
 // ---- rysowanie ----
-void button(const std::string& label, float x, float y, float w, bool focused) {
+void button(const std::string& label, float x, float y, float w, bool focused, std::function<void()> tap = nullptr) {
     gfx::rect(x, y, w, 52, focused ? BUTTON : PANEL);
     if (focused) gfx::frame(x, y, w, 52, 3, WHITE);
-    gfx::text(label, x + (w - gfx::textWidth(label, 22)) / 2, y + 12, 22, WHITE, w - 16);
+    gfx::text(label, x + (w - std::min<float>(gfx::textWidth(label, 22), w - 16)) / 2, y + 12, 22, WHITE, w - 16);
+    if (tap) zones.push_back({x, y, w, 52, std::move(tap)});
 }
 
 void card(const Item& item, float x, float y, float w, float h, bool focused, bool wide) {
@@ -771,22 +972,53 @@ void card(const Item& item, float x, float y, float w, float h, bool focused, bo
     if (!tile) gfx::text(label, x, y + h + 8, 18, focused ? WHITE : MUTED, w);
 }
 
-void drawRows(Screen& s, float top) {
-    float y = top;
-    for (int r = s.row; r < static_cast<int>(s.rows.size()) && y < gfx::H; ++r) {
+// Nagłówek nad przewijaną treścią: to samo tło, żeby kafelki chowały się pod nim.
+void cover(const Screen& s, float height) {
+    if (scrolled(s, 2) == 0) return;
+    gfx::rect(0, 0, gfx::W, height, BG);
+    float left = 1 - height / 260;
+    gfx::gradient(0, 0, gfx::W, height, Color{35, 134, 127, 90},
+                  Color{static_cast<Uint8>(11 + 24 * left), static_cast<Uint8>(18 + 116 * left), static_cast<Uint8>(23 + 104 * left), static_cast<Uint8>(90 * left)});
+}
+
+void drawRows(Screen& s) {
+    std::shared_ptr<Screen> screen = stack.back();
+    s.top = std::max(0, std::min(s.top, static_cast<int>(s.rows.size()) - 1));
+    float y = rowsTop(s) + scrolled(s, 2);
+    for (int r = s.top; r < static_cast<int>(s.rows.size()) && y < gfx::H; ++r) {
         Row& row = s.rows[r];
         float w = row.wide ? 270 : 160, h = row.wide ? 152 : 240;
         gfx::text(row.title, 48, y, 26, WHITE);
         int selected = std::min(row.scroll, static_cast<int>(row.items.size()) - 1);
-        int visible = static_cast<int>((gfx::W - 96) / (w + 18));
-        int first = std::max(0, selected - visible + 1);
-        for (int i = first; i < static_cast<int>(row.items.size()) && i <= first + visible; ++i)
-            card(row.items[i], 48 + (i - first) * (w + 18), y + 44, w, h, r == s.row && i == selected, row.wide);
+        float x = 48 + scrolled(s, 1, r);
+        for (int i = row.first; i < static_cast<int>(row.items.size()) && x < gfx::W; ++i, x += w + 18) {
+            card(row.items[i], x, y + 44, w, h, r == s.row && i == selected, row.wide);
+            Item item = row.items[i];
+            zones.push_back({x, y + 44, w, h + 34, [screen, item, r, i] {
+                if (r >= static_cast<int>(screen->rows.size())) return;
+                screen->row = r;
+                screen->rows[r].scroll = i;
+                open(item);
+            }});
+        }
         y += h + 96;
     }
 }
 
 void draw() {
+    std::shared_ptr<Screen> screen = stack.back();
+    auto press = [screen](int col) {
+        return [screen, col] {
+            screen->col = col;
+            screenKey(Key::A);
+        };
+    };
+    auto choose = [](int number) {
+        return [number] {
+            field = number;
+            loginKey(Key::A);
+        };
+    };
     gfx::rect(0, 0, gfx::W, gfx::H, BG);
     gfx::gradient(0, 0, gfx::W, 260, Color{35, 134, 127, 90}, Color{11, 18, 23, 0});
     Screen& s = *stack.back();
@@ -795,7 +1027,7 @@ void draw() {
         gfx::text(title, (gfx::W - gfx::textWidth(title, 34)) / 2, 130, 34, WHITE);
         gfx::text(code, (gfx::W - gfx::textWidth(code, 96)) / 2, 210, 96, ACCENT);
         gfx::wrapped(T("Wpisz ten kod w panelu serwera Kinora: Urządzenia → Szybkie logowanie. W Jellyfin: profil → Quick Connect."), 340, 360, 22, MUTED, 600, 4);
-        button(T("Anuluj"), 490, 500, 300, true);
+        button(T("Anuluj"), 490, 500, 300, true, [] { quick.code.clear(); });
     } else if (s.kind == Kind::Login) {
         gfx::text("KINORA", (gfx::W - gfx::textWidth("KINORA", 56)) / 2, 70, 56, WHITE);
         const std::string values[] = {address, user, std::string(password.size(), '*')};
@@ -805,31 +1037,41 @@ void draw() {
             gfx::rect(390, y, 500, 58, PANEL);
             if (field == i) gfx::frame(390, y, 500, 58, 3, ACCENT);
             gfx::text(values[i].empty() ? hints[i] : values[i], 410, y + 15, 22, values[i].empty() ? MUTED : WHITE, 460);
+            zones.push_back({390, y, 500, 58, choose(i)});
         }
-        button(T("Zaloguj się"), 390, 410, 500, field == 3);
-        button(T("Zaloguj kodem"), 390, 474, 500, field == 4);
-        button(T("Język: {0}", i18n::name()), 390, 538, 500, field == 5);
+        button(T("Zaloguj się"), 390, 410, 500, field == 3, choose(3));
+        button(T("Zaloguj kodem"), 390, 474, 500, field == 4, choose(4));
+        button(T("Język: {0}", i18n::name()), 390, 538, 500, field == 5, choose(5));
         gfx::text(message, (gfx::W - gfx::textWidth(message, 20)) / 2, 612, 20, ERROR_COLOR);
     } else if (s.failed) {
         std::string error = T("Nie można połączyć z serwerem");
         gfx::text(error, (gfx::W - gfx::textWidth(error, 28)) / 2, 280, 28, WHITE);
-        button(T("Spróbuj ponownie"), 490, 350, 300, true);
+        button(T("Spróbuj ponownie"), 490, 350, 300, true, press(s.col));
     } else if (s.kind == Kind::Home) {
+        drawRows(s);
+        cover(s, 84);
         gfx::text("KINORA", 48, 24, 34, ACCENT);
-        drawRows(s, 90);
     } else if (s.kind == Kind::Grid) {
-        gfx::text(s.item.name, 48, 24, 34, WHITE);
-        int firstRow = std::max(0, s.row - 1);
+        int firstRow = s.top;
         for (int i = firstRow * COLUMNS; i < static_cast<int>(s.items.size()); ++i) {
-            float y = 90 + (i / COLUMNS - firstRow) * 290;
+            float y = 90 + (i / COLUMNS - firstRow) * 290 + scrolled(s, 2);
             if (y > gfx::H) break;
             card(s.items[i], 48 + (i % COLUMNS) * 200, y, 170, 250, i == s.row * COLUMNS + s.col, false);
+            Item item = s.items[i];
+            zones.push_back({48.0f + (i % COLUMNS) * 200, y, 170, 284, [screen, item, i] {
+                screen->row = i / COLUMNS;
+                screen->col = i % COLUMNS;
+                open(item);
+            }});
         }
+        cover(s, 84);
+        gfx::text(s.item.name, 48, 24, 34, WHITE, 900);
         if (s.items.empty() && !s.loading) gfx::text(T("Nic tu jeszcze nie ma"), 48, 100, 24, MUTED);
     } else if (s.item.type == "Series") {
-        gfx::text(s.item.name, 48, 24, 40, WHITE);
+        drawRows(s);
+        cover(s, 174);
+        gfx::text(s.item.name, 48, 24, 40, WHITE, 900);
         gfx::wrapped(s.item.overview, 48, 84, 18, MUTED, 900, 3);
-        drawRows(s, 180);
     } else {
         const Texture* t = poster(s.item.id, 400);
         if (t && t->id) gfx::image(*t, 48, 80, 320, 480);
@@ -839,11 +1081,13 @@ void draw() {
         gfx::text(facts, 410, 160, 22, MUTED);
         gfx::wrapped(s.item.overview, 410, 210, 22, WHITE, 800, 7);
         if (s.item.position > 0) {
-            button(T("Wznów od {0}", clockTime(s.item.position / 1e7)), 410, 480, 280, s.col == 0);
-            button(T("Od początku"), 710, 480, 240, s.col == 1);
-        } else button(T("Oglądaj"), 410, 480, 240, true);
+            button(T("Wznów od {0}", clockTime(s.item.position / 1e7)), 410, 480, 280, s.col == 0, press(0));
+            button(T("Od początku"), 710, 480, 240, s.col == 1, press(1));
+        } else button(T("Oglądaj"), 410, 480, 240, true, press(0));
     }
-    if (s.loading) gfx::text("…", gfx::W - 70, 10, 44, ACCENT);
+    bool canGoBack = touch.used && stack.size() > 1;
+    if (canGoBack) button(T("Wstecz"), gfx::W - 218, 18, 170, false, [] { screenKey(Key::B); });
+    if (s.loading) gfx::text("…", canGoBack ? gfx::W - 280 : gfx::W - 70, 10, 44, ACCENT);
     gfx::gradient(0, gfx::H - 60, gfx::W, 60, Color{11, 18, 23, 0}, Color{11, 18, 23, 255});
     gfx::text(T("A wybierz   B wstecz   + wyjście"), 48, gfx::H - 32, 16, MUTED);
 }
@@ -858,21 +1102,45 @@ void drawPlayer() {
     if (playback.failed) {
         std::string error = T("Nie można odtworzyć tego pliku");
         gfx::text(error, (gfx::W - gfx::textWidth(error, 30)) / 2, 320, 30, WHITE);
-        gfx::text("B", 632, 380, 30, ACCENT);
+        if (touch.used) button(T("Wstecz"), 490, 390, 300, true);
+        else gfx::text("B", 632, 380, 30, ACCENT);
+        zones.push_back({0, 0, gfx::W, gfx::H, stopPlayback});
         return;
     }
     if (!playback.started) gfx::text("…", 620, 330, 56, ACCENT);
-    if (SDL_GetTicks() > playback.osdUntil && !player.paused()) return;
+    // Dotknięcie filmu pokazuje i chowa sterowanie.
+    bool visible = osdVisible();
+    zones.push_back({0, 0, gfx::W, gfx::H, [visible] { playback.osdUntil = visible ? 0 : SDL_GetTicks() + 5000; }});
+    if (!visible) return;
     if (playback.wantsServer) title += " · " + T("Transkodowanie");
     gfx::gradient(0, gfx::H - 220, gfx::W, 220, Color{0, 0, 0, 0}, Color{0, 0, 0, 230});
     gfx::text(title, 48, gfx::H - 150, 28, WHITE, gfx::W - 96);
-    double at = playback.last, total = item.runtime / 1e7;
+    double at = touch.scrubbing ? scrubTo : playback.last, total = filmLength();
     gfx::text(clockTime(at), 48, gfx::H - 102, 18, WHITE);
     gfx::rect(150, gfx::H - 92, 960, 6, Color{255, 255, 255, 90});
     if (total > 0) gfx::rect(150, gfx::H - 92, 960 * std::min(1.0, at / total), 6, ACCENT);
+    if (touch.used && total > 0) gfx::rect(142 + 960 * std::min(1.0, at / total), gfx::H - 98, 18, 18, WHITE);
     gfx::text(clockTime(total), 1130, gfx::H - 102, 18, WHITE);
     std::string audio = player.audioName(), subtitle = player.subtitleName();
-    std::string tracks = T("Dźwięk: {0}", audio.empty() ? "—" : audio) + "     " + T("Napisy: {0}", subtitle.empty() ? T("wyłączone") : subtitle);
+    audio = T("Dźwięk: {0}", audio.empty() ? "—" : audio);
+    subtitle = T("Napisy: {0}", subtitle.empty() ? T("wyłączone") : subtitle);
+    if (touch.used) {
+        // Pusty odstęp między przyciskami nie chowa sterowania.
+        zones.push_back({0, gfx::H - 125, gfx::W, 125, [] { playback.osdUntil = SDL_GetTicks() + 5000; }});
+        float x = 48;
+        auto add = [&x](const std::string& label, float w, Key key) {
+            button(label, x, gfx::H - 62, w, false, [key] { playerKey(key); });
+            x += w + 8;
+        };
+        add(T("Wstecz"), 140, Key::B);
+        add("-10 s", 104, Key::Left);
+        add(player.paused() ? T("Odtwarzaj") : T("Pauza"), 170, Key::A);
+        add("+10 s", 104, Key::Right);
+        add(audio, 312, Key::Y);
+        add(subtitle, 312, Key::X);
+        return;
+    }
+    std::string tracks = audio + "     " + subtitle;
     gfx::text(tracks, 48, gfx::H - 70, 18, MUTED, gfx::W - 96);
     gfx::text(T("A pauza   ←→ 10 s   L/R 60 s   Y dźwięk   X napisy   B wstecz"), 48, gfx::H - 36, 16, MUTED);
 }
@@ -921,10 +1189,15 @@ int main(int, char**) {
     saver.last = saver.busyUntil = SDL_GetTicks();
 
     auto handle = [](Key key) {
-        if (key == Key::None || wake()) return;
+        if (key == Key::None) return;
+        touch.used = false;
+        if (wake()) return;
         if (key == Key::Plus) running = false;
         else if (playback.active) playerKey(key);
-        else screenKey(key);
+        else {
+            screenKey(key);
+            if (key == Key::Up || key == Key::Down || key == Key::Left || key == Key::Right) follow(*stack.back());
+        }
     };
     Key held = Key::None;
     Uint32 repeatAt = 0;
@@ -937,7 +1210,9 @@ int main(int, char**) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) running = false;
-            if (event.type == SDL_FINGERDOWN) wake();
+            if (event.type == SDL_FINGERDOWN) fingerDown(event.tfinger);
+            if (event.type == SDL_FINGERMOTION) fingerMotion(event.tfinger);
+            if (event.type == SDL_FINGERUP) fingerUp(event.tfinger);
             Key key = platform::keyFor(event);
             if (key != Key::None) {
                 handle(key);
@@ -954,10 +1229,12 @@ int main(int, char**) {
         artist->deliver();
         updatePlayback();
         updateQuick();
+        updateTouch();
         // Buforowanie i wczytywanie to też odtwarzanie; pauza i błąd już nie.
         updateSaver(!quick.code.empty() || (playback.active && !playback.failed && !(playback.started && player.paused())));
 
         gfx::begin();
+        zones.clear();
         if (saver.visible) drawSaver();
         else if (playback.active) drawPlayer();
         else draw();
@@ -977,6 +1254,38 @@ int main(int, char**) {
                 else if (step.rfind("saver:", 0) == 0) {
                     if ((step == "saver:on") != saver.visible) {
                         SDL_Log("Kinora: wygaszacz nie tak, jak oczekiwano (%s)", step.c_str());
+                        std::exit(3);
+                    }
+                }
+                else if (step.rfind("tap:", 0) == 0 || step.rfind("swipe:", 0) == 0) {
+                    // Palec: prawdziwe zdarzenia SDL, jak na konsoli. tap:x:y albo swipe:x1:y1:x2:y2
+                    float x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+                    if (sscanf(step.c_str(), "tap:%f:%f", &x1, &y1) == 2) x2 = x1, y2 = y1;
+                    else sscanf(step.c_str(), "swipe:%f:%f:%f:%f", &x1, &y1, &x2, &y2);
+                    auto send = [](Uint32 type, float x, float y) {
+                        SDL_Event e;
+                        SDL_zero(e);
+                        e.type = type;
+                        e.tfinger.fingerId = 7;
+                        e.tfinger.x = x / gfx::W;
+                        e.tfinger.y = y / gfx::H;
+                        SDL_PushEvent(&e);
+                    };
+                    send(SDL_FINGERDOWN, x1, y1);
+                    for (int i = 1; i <= 10 && step[0] == 's'; ++i) send(SDL_FINGERMOTION, x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
+                    send(SDL_FINGERUP, x2, y2);
+                }
+                else if (step.rfind("expect:", 0) == 0) {
+                    std::string what = step.substr(7);
+                    const Screen& s = *stack.back();
+                    bool aside = std::any_of(s.rows.begin(), s.rows.end(), [](const Row& row) { return row.first > 0; });
+                    const std::map<std::string, bool> facts = {
+                        {"login", s.kind == Kind::Login}, {"home", !playback.active && s.kind == Kind::Home}, {"grid", !playback.active && s.kind == Kind::Grid},
+                        {"detail", !playback.active && s.kind == Kind::Detail}, {"player", playback.active && playback.started && !playback.failed},
+                        {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"paused", player.paused()},
+                        {"osd", osdVisible()}, {"no-osd", !osdVisible()}};
+                    if (!facts.count(what) || !facts.at(what)) {
+                        SDL_Log("Kinora: nie tak, jak oczekiwano (%s)", step.c_str());
                         std::exit(3);
                     }
                 }
