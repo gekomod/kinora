@@ -17,7 +17,7 @@ Zmiana w `tizen/` lub `web/` trafia do przeglądarki dopiero po drugim poleceniu
 
 ## Test
 
-`node web/test/run.js film.mp4` przechodzi przez aplikację z udawanym serwerem, w rozmiarze komputera i telefonu. `ENGINE=webkit` sprawdza silnik Safari. Prawdziwego iPhone'a test nie zastąpi: WebKit z Playwrighta nie ma wbudowanego HLS.
+`node web/test/run.js film.mp4` przechodzi przez aplikację z udawanym serwerem, w rozmiarze komputera i telefonu. `ENGINE=webkit` sprawdza silnik Safari. Z `HLS=<katalog>` test sprawdza też film w kawałkach, jak z transkodowania. Wbudowany HLS ma tylko WebKit na macOS, dlatego tam działa na GitHubie. Prawdziwego iPhone'a test nie zastąpi.
 
 ## Klawisze
 

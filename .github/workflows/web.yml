@@ -12,14 +12,15 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { engine: chromium, channel: chrome }
-          - { engine: webkit, channel: '' }
+          - { engine: chromium, channel: chrome, os: ubuntu-latest }
+          # macOS: tylko tu WebKit ma systemowe wideo i HLS, jak Safari.
+          - { engine: webkit, channel: '', os: macos-latest, native: '1' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,11 +28,16 @@ jobs:
       - name: Przeglądarka i film
         run: |
           npm install --prefix /tmp/pw playwright@1.63.0 >/dev/null
-          if [ '${{ matrix.engine }}' = webkit ]; then (cd /tmp/pw && npx playwright install --with-deps webkit >/dev/null); fi
-          sudo apt-get install -y -qq ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          if [ '${{ matrix.engine }}' = webkit ]; then
+            (cd /tmp/pw && npx playwright install webkit >/dev/null)
+            command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg >/dev/null
+          else
+            sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null
+          fi
           ffmpeg -loglevel error -f lavfi -i testsrc2=s=1280x720:r=24 -f lavfi -i sine=440 -t 60 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart /tmp/film.mp4
+          mkdir /tmp/hls; ffmpeg -loglevel error -i /tmp/film.mp4 -c:v libx264 -preset veryfast -force_key_frames 'expr:gte(t,n_forced*4)' -c:a aac -f hls -hls_time 4 -hls_playlist_type vod -hls_segment_filename '/tmp/hls/%d.ts' /tmp/hls/main.m3u8
       - name: Przejście przez aplikację
-        env: { NODE_PATH: /tmp/pw/node_modules, ENGINE: '${{ matrix.engine }}', CHANNEL: '${{ matrix.channel }}' }
+        env: { NODE_PATH: /tmp/pw/node_modules, ENGINE: '${{ matrix.engine }}', CHANNEL: '${{ matrix.channel }}', HLS: /tmp/hls, HLS_NATIVE: '${{ matrix.native }}' }
         run: |
           node --test tizen/test/lib.test.js tizen/test/i18n.test.js
           node web/build.js

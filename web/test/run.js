@@ -1,13 +1,16 @@
 // Przejście przez Kinorę w przeglądarce z udawanym serwerem: komputer i telefon.
 // Użycie: node web/build.js && node web/test/run.js <film.mp4> [port]; ENGINE=webkit sprawdza silnik Safari, CHANNEL=chrome wybiera przeglądarkę.
+// HLS=<katalog z main.m3u8> sprawdza też film przerobiony przez serwer; HLS_NATIVE=1 wymaga, by przeglądarka zagrała go sama.
 const assert = require('node:assert');
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
 const playwright = require('playwright');
 const mock = require('../../tizen/test/mock.js');
 
 const dist = path.join(__dirname, '..', 'dist');
 const engine = process.env.ENGINE || 'chromium', port = +(process.argv[3] || 8097), origin = 'http://127.0.0.1:' + port;
+const hlsUrl = `http://127.0.0.1:${port + 1}/main.m3u8?ApiKey=x`;
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.html': 'text/html', '.webmanifest': 'application/manifest+json' };
 const sizes = {
   komputer: { viewport: { width: 1440, height: 810 } },
@@ -99,6 +102,22 @@ async function walk(browser, name, options) {
   assert.deepStrictEqual(await page.evaluate(() => [WEB.hears('aac'), WEB.hears('dts'), WEB.hears('truehd'), WEB.sees({ Codec: 'h264' }, 'mp4'), WEB.sees({ Codec: 'h264', BitDepth: 10 }, 'mp4'), WEB.sees({ Codec: 'mpeg4' }, 'avi'), WEB.copies({ Codec: 'h264', BitDepth: 8 }), WEB.copies({ Codec: 'hevc' })]),
     [true, false, false, true, false, false, true, false]);
 
+  // Film przerobiony przez serwer (HLS): Safari gra go samo, pozostałe przez hls.js. Start od środka, jak przy wznawianiu.
+  if (process.env.HLS) {
+    const how = await page.evaluate((url) => new Promise((done) => {
+      const v = WEB.video(), native = !!v.canPlayType('application/vnd.apple.mpegurl');
+      if (!native && !Hls.isSupported()) return done('brak HLS');
+      const wait = setTimeout(() => done('HLS nie gra: ' + v.currentTime + ' ' + v.readyState), 12000);
+      const over = (text) => { clearTimeout(wait); WEB.detach(); v.removeAttribute('src'); v.load(); v.remove(); done(text); };
+      document.body.appendChild(v);
+      v.addEventListener('loadedmetadata', () => { if (Math.abs(v.currentTime - 30) > 1) v.currentTime = 30; WEB.play(v, () => over('HLS zablokowany')); });
+      v.addEventListener('timeupdate', () => { if (v.currentTime > 31 && v.videoWidth) over((v.src.startsWith('blob:') ? 'hls.js' : 'wbudowany') + ' OK'); });
+      WEB.attach(v, url, 30, () => over('HLS błąd ' + (v.error && v.error.message)));
+    }), hlsUrl);
+    console.log('HLS:', how);
+    assert.match(how, process.env.HLS_NATIVE ? /^wbudowany OK/ : /OK$|^brak HLS$/);
+  }
+
   for (const screen of ['library', 'favorites', 'search', 'settings']) {
     await page.evaluate((s) => tab(s), screen);
     await page.waitForSelector('main header');
@@ -114,6 +133,16 @@ async function walk(browser, name, options) {
 
 (async () => {
   const server = await mock.start(port, process.argv[2]);
+  if (process.env.HLS) {
+    const files = http.createServer((q, a) => {
+      const file = path.join(process.env.HLS, path.basename(new URL(q.url, 'http://x').pathname));
+      if (!fs.existsSync(file)) { a.statusCode = 404; return a.end(); }
+      a.setHeader('Access-Control-Allow-Origin', '*');
+      a.setHeader('Content-Type', file.endsWith('.ts') ? 'video/mp2t' : 'application/vnd.apple.mpegurl');
+      a.end(fs.readFileSync(file));
+    });
+    await new Promise((done) => files.listen(port + 1, done));
+  }
   const browser = await playwright[engine].launch(engine === 'chromium' ? { channel: process.env.CHANNEL, args: ['--mute-audio'] } : {});
   try { for (const [name, options] of Object.entries(sizes)) await walk(browser, name, options); } finally { await browser.close(); server.server.close(); }
 })().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
