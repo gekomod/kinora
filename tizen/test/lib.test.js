@@ -56,6 +56,12 @@ test('audio that a Samsung TV cannot play', () => {
   for (const codec of ['aac', 'ac3', 'eac3', 'mp3', 'flac', 'opus', undefined]) assert.ok(!Lib.needsAudioTranscode(codec, false, 'mkv'), String(codec));
 });
 
+test('uneven DivX and Xvid stutter on a Samsung TV', () => {
+  assert.ok(Lib.needsVideoTranscode({ Codec: 'mpeg4', UnevenFrames: true }, false));
+  for (const video of [{ Codec: 'mpeg4' }, { Codec: 'h264' }, undefined]) assert.ok(!Lib.needsVideoTranscode(video, false), JSON.stringify(video));
+  assert.ok(!Lib.needsVideoTranscode({ Codec: 'mpeg4', UnevenFrames: true }, true), 'LG');
+});
+
 test('audio that an LG TV cannot play depends on the file', () => {
   for (const [codec, container] of [['opus', 'mkv'], ['Opus', undefined], ['vorbis', 'mkv'], ['aac', 'avi'], ['eac3', 'avi'], ['dts', 'mkv'], ['truehd', 'mkv']]) assert.ok(Lib.needsAudioTranscode(codec, true, container), codec + ' ' + container);
   for (const [codec, container] of [['opus', 'webm'], ['aac', 'mkv'], ['aac', 'mp4'], ['eac3', 'mkv'], ['ac3', 'avi'], ['mp3', 'avi'], [undefined, undefined]]) assert.ok(!Lib.needsAudioTranscode(codec, true, container), codec + ' ' + container);
