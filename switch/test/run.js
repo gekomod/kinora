@@ -80,6 +80,12 @@ const { spawn, execFileSync } = require('child_process');
     assert.ok(Math.abs(boosted - normal - 10) < 1.5, `200% ma dać +10 dB: ${normal} -> ${boosted}`);
     await run(['wait', 'a', 'a', 'wait', 'tap:640:200', 'tap:640:200', 'expect:osd', shot('25-glosnosc-dotyk'), 'tap:1130:684', 'expect:player', 'b', 'wait']);
     assert.strictEqual(settings().boost, 100, 'po 200% przycisk wraca do 100%');
+    // Przewijanie palcem po obrazie: w prawo i z powrotem; w pionie nic się nie dzieje.
+    await run(['wait', 'a', 'wait', 'tap:830:506', 'wait', 'expect:player', 'expect:early', 'swipe:300:300:940:310', 'wait', 'expect:swiped', 'swipe:640:500:650:150', 'wait', 'expect:swiped',
+      'swipe:1100:300:200:300', 'wait', 'expect:early', 'drag:300:300:800:300', shot('26-przewijanie-palcem')]);
+    // Jasność: kafelek zmienia się od razu i zostaje zapamiętany.
+    await run(['wait', 'down', 'down', ...Array(12).fill('right'), 'left', 'a', 'a', shot('27-jasnosc'), 'expect:home']);
+    assert.strictEqual(settings().brightness, 80, 'jasność zapamiętana');
     // Aktualizacja: okno samo przy starcie, „Później” je ucisza, zły plik niczego nie psuje, dobry podmienia aplikację.
     const self = path.join(data, 'Kinora.nro');
     const fresh = require('crypto').randomBytes(3000001);

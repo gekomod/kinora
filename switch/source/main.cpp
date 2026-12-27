@@ -153,6 +153,8 @@ const Texture* poster(const std::string& id, int width) {
 }
 
 bool saverEnabled = true;
+int brightness = 0;  // procent; 0: taka, jak w ustawieniach konsoli
+std::string brightnessName() { return T("Jasność: {0}", brightness ? std::to_string(brightness) + "%" : T("z konsoli")); }
 
 // ---- aktualizacja ----
 enum class Notice { None, Checking, Offer, Loading, Failed, CheckFailed, Current, Restart };
@@ -170,7 +172,7 @@ std::unique_ptr<Worker> updater;  // osobny wątek, żeby GitHub nie wstrzymywa�
 // ---- zapis logowania ----
 std::string settingsFile() { return platform::dataDir() + "/settings.json"; }
 void save() {
-    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}, {"boost", player.boost()}}.dump();
+    std::ofstream(settingsFile()) << json{{"server", api.server}, {"token", api.token}, {"userId", api.userId}, {"deviceId", api.deviceId}, {"language", i18n::language()}, {"saver", saverEnabled}, {"skippedUpdate", upgrade.skipped}, {"boost", player.boost()}, {"brightness", brightness}}.dump();
 }
 void load() {
     std::ifstream in(settingsFile());
@@ -183,6 +185,8 @@ void load() {
         i18n::setLanguage(j.value("language", i18n::language()));
         saverEnabled = j.value("saver", true);
         player.setBoost(j.value("boost", 100));
+        brightness = std::max(0, std::min(100, j.value("brightness", 0)));
+        platform::brightness(brightness);
         upgrade.skipped = j.value("skippedUpdate", 0);
     }
     if (api.deviceId.empty() || api.deviceId == "switch") api.deviceId = "switch-" + std::to_string(SDL_GetPerformanceCounter());
@@ -248,6 +252,10 @@ void loadScreen(std::shared_ptr<Screen> screen) {
             idle.type = "Saver";
             idle.name = T("Wygaszacz: {0}", saverEnabled ? T("wł.") : T("wył."));
             tiles.push_back(idle);
+            Item light;
+            light.type = "Brightness";
+            light.name = brightnessName();
+            tiles.push_back(light);
             if (update::available()) {
                 Item version;
                 version.type = "Version";
@@ -761,6 +769,14 @@ void playerKey(Key key) {
 void open(const Item& item) {
     if (item.type == "SignOut") signOut();
     else if (item.type == "Version") checkUpdate(true);
+    else if (item.type == "Brightness") {
+        brightness = brightness == 0 ? 100 : brightness > 20 ? brightness - 20 : 0;
+        platform::brightness(brightness);
+        save();
+        for (Row& row : stack.back()->rows)
+            for (Item& tile : row.items)
+                if (tile.type == "Brightness") tile.name = brightnessName();
+    }
     else if (item.type == "Saver") {
         saverEnabled = !saverEnabled;
         save();
@@ -852,6 +868,8 @@ std::vector<Zone> zones;
 struct Touch {
     bool used = false;  // ostatnio palec, a nie pad: widać przyciski ekranowe
     bool down = false, moved = false, ignore = false, scrubbing = false;
+    bool swiping = false;  // przewijanie palcem po obrazie, a nie po pasku
+    double from = 0;
     SDL_FingerID finger = 0;
     float startX = 0, startY = 0, x = 0, y = 0;
     Uint32 at = 0, frame = 0;
@@ -952,7 +970,9 @@ void updateTouch() {
 double filmLength() { return playback.item.runtime / 1e7; }
 bool osdVisible() { return touch.scrubbing || player.paused() || SDL_GetTicks() <= playback.osdUntil; }
 void scrub() {
-    scrubTo = filmLength() * std::max(0.0f, std::min(1.0f, (touch.x - 150) / 960));
+    // Po obrazie: cała szerokość ekranu to 5 minut, więc łatwo trafić w scenę.
+    if (touch.swiping) scrubTo = std::max(0.0, std::min(filmLength() - 1, touch.from + (touch.x - touch.startX) * 300.0 / gfx::W));
+    else scrubTo = filmLength() * std::max(0.0f, std::min(1.0f, (touch.x - 150) / 960));
     playback.osdUntil = SDL_GetTicks() + 5000;
 }
 
@@ -962,7 +982,7 @@ void fingerDown(const SDL_TouchFingerEvent& e) {
     touch.ignore = wake() || moving;  // dotknięcie jadącej listy tylko ją zatrzymuje
     touch.speed = 0;
     touch.used = touch.down = true;
-    touch.moved = touch.scrubbing = false;
+    touch.moved = touch.scrubbing = touch.swiping = false;
     touch.finger = e.fingerId;
     touch.x = touch.startX = e.x * gfx::W;
     touch.y = touch.startY = e.y * gfx::H;
@@ -1012,6 +1032,12 @@ void fingerMotion(const SDL_TouchFingerEvent& e) {
         dy = y - touch.startY;
         if (std::max(std::fabs(dx), std::fabs(dy)) < 18) return;
         touch.moved = true;
+        if (!touch.ignore && playback.active && !playback.failed && playback.started && filmLength() > 0 && std::fabs(dx) > std::fabs(dy)) {
+            touch.scrubbing = touch.swiping = true;
+            touch.startX = touch.x;  // bez skoku o drogę, po której uznaliśmy to za przesunięcie
+            touch.from = playback.last;
+            return scrub();
+        }
         startScroll();
     }
     auto s = scrolling();
@@ -1054,7 +1080,7 @@ void button(const std::string& label, float x, float y, float w, bool focused, s
 
 void card(const Item& item, float x, float y, float w, float h, bool focused, bool wide) {
     gfx::rect(x, y, w, h, PANEL);
-    bool tile = item.type == "SignOut" || item.type == "Language" || item.type == "Saver" || item.type == "Version";
+    bool tile = item.type == "SignOut" || item.type == "Language" || item.type == "Saver" || item.type == "Brightness" || item.type == "Version";
     if (!tile) {
         const Texture* t = poster(item.thumbId.empty() ? item.id : item.thumbId, wide ? 500 : 300);
         if (t && t->id) gfx::image(*t, x, y, w, h);
@@ -1238,6 +1264,13 @@ void drawPlayer() {
     bool visible = osdVisible();
     zones.push_back({0, 0, gfx::W, gfx::H, [visible] { playback.osdUntil = visible ? 0 : SDL_GetTicks() + 5000; }});
     if (!visible) return;
+    if (touch.swiping && touch.scrubbing) {
+        int change = static_cast<int>(scrubTo - touch.from);
+        std::string where = clockTime(scrubTo), by = (change < 0 ? "-" : "+") + clockTime(std::abs(change));
+        gfx::rect(490, 270, 300, 130, Color{0, 0, 0, 170});
+        gfx::text(where, (gfx::W - gfx::textWidth(where, 48)) / 2, 284, 48, WHITE);
+        gfx::text(by, (gfx::W - gfx::textWidth(by, 24)) / 2, 352, 24, ACCENT);
+    }
     if (playback.wantsServer) title += " · " + T("Transkodowanie");
     gfx::gradient(0, gfx::H - 220, gfx::W, 220, Color{0, 0, 0, 0}, Color{0, 0, 0, 230});
     gfx::text(title, 48, gfx::H - 150, 28, WHITE, gfx::W - 96);
@@ -1393,11 +1426,11 @@ int main(int argc, char** argv) {
                         std::exit(3);
                     }
                 }
-                else if (step.rfind("tap:", 0) == 0 || step.rfind("swipe:", 0) == 0) {
+                else if (step.rfind("tap:", 0) == 0 || step.rfind("swipe:", 0) == 0 || step.rfind("drag:", 0) == 0) {
                     // Palec: prawdziwe zdarzenia SDL, jak na konsoli. tap:x:y albo swipe:x1:y1:x2:y2
                     float x1 = 0, y1 = 0, x2 = 0, y2 = 0;
                     if (sscanf(step.c_str(), "tap:%f:%f", &x1, &y1) == 2) x2 = x1, y2 = y1;
-                    else sscanf(step.c_str(), "swipe:%f:%f:%f:%f", &x1, &y1, &x2, &y2);
+                    else sscanf(step.c_str() + step.find(':'), ":%f:%f:%f:%f", &x1, &y1, &x2, &y2);
                     auto send = [](Uint32 type, float x, float y) {
                         SDL_Event e;
                         SDL_zero(e);
@@ -1408,8 +1441,9 @@ int main(int argc, char** argv) {
                         SDL_PushEvent(&e);
                     };
                     send(SDL_FINGERDOWN, x1, y1);
-                    for (int i = 1; i <= 10 && step[0] == 's'; ++i) send(SDL_FINGERMOTION, x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
-                    send(SDL_FINGERUP, x2, y2);
+                    for (int i = 1; i <= 10 && step[0] != 't'; ++i) send(SDL_FINGERMOTION, x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10);
+                    if (step[0] != 'd') send(SDL_FINGERUP, x2, y2);  // drag: palec zostaje na ekranie, do zrzutu
+
                 }
                 else if (step.rfind("expect:", 0) == 0) {
                     std::string what = step.substr(7);
@@ -1418,7 +1452,7 @@ int main(int argc, char** argv) {
                     const std::map<std::string, bool> facts = {
                         {"login", s.kind == Kind::Login}, {"home", !playback.active && s.kind == Kind::Home}, {"grid", !playback.active && s.kind == Kind::Grid},
                         {"detail", !playback.active && s.kind == Kind::Detail}, {"player", playback.active && playback.started && !playback.failed},
-                        {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"paused", player.paused()},
+                        {"top", s.top > 0}, {"start", s.top == 0}, {"aside", aside}, {"late", playback.last > 300}, {"swiped", playback.last > 110 && playback.last < 200}, {"early", playback.last < 60}, {"paused", player.paused()},
                         {"offer", noticeVisible() && upgrade.notice == Notice::Offer}, {"current", upgrade.notice == Notice::Current}, {"update-failed", upgrade.notice == Notice::Failed}, {"no-notice", !noticeVisible()},
                         {"osd", osdVisible()}, {"no-osd", !osdVisible()}};
                     if (!facts.count(what) || !facts.at(what)) {

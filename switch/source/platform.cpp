@@ -8,6 +8,8 @@
 namespace platform {
 #ifdef __SWITCH__
 static PlFontData sharedFont;
+static bool dimmed = false, wasAuto = false;
+static float wasBrightness = 0;
 
 void init() {
     // Więcej sesji niż domyślne 3: pobieranie plakatów, odtwarzacz i pośrednik czekają na sieć jednocześnie.
@@ -21,6 +23,7 @@ void init() {
     appletSetMediaPlaybackState(false);
 }
 void shutdown() {
+    brightness(0);
     setExit();
     plExit();
     sslExit();
@@ -73,6 +76,28 @@ static Key fromButton(int button) {
         default: return Key::None;
     }
 }
+// Ustawienia nie zapisujemy w konsoli, więc poza Kinorą wszystko zostaje po staremu.
+void brightness(int percent) {
+    if (percent <= 0 && !dimmed) return;
+    if (R_FAILED(lblInitialize())) return;
+    if (percent > 0) {
+        if (!dimmed) {
+            dimmed = R_SUCCEEDED(lblGetCurrentBrightnessSetting(&wasBrightness));
+            if (R_FAILED(lblIsAutoBrightnessControlEnabled(&wasAuto))) wasAuto = false;
+        }
+        if (dimmed) {
+            if (wasAuto) lblDisableAutoBrightnessControl();
+            lblSetCurrentBrightnessSetting(percent / 100.0f);
+            lblApplyCurrentBrightnessSettingToBacklight();
+        }
+    } else {
+        lblSetCurrentBrightnessSetting(wasBrightness);
+        if (wasAuto) lblEnableAutoBrightnessControl();
+        lblApplyCurrentBrightnessSettingToBacklight();
+        dimmed = false;
+    }
+    lblExit();
+}
 std::string self(int argc, char** argv) {
     struct stat info;
     std::string file = argc > 0 && argv && argv[0] ? argv[0] : "";
@@ -109,6 +134,7 @@ bool keyboard(const std::string&, std::string& value, bool) {
     queue = at == std::string::npos ? "" : queue.substr(at + 1);
     return true;
 }
+void brightness(int) {}
 std::string self(int, char**) { return getenv("KINORA_SELF") ? getenv("KINORA_SELF") : ""; }
 bool startNext(const std::string&) { return true; }
 Key keyFor(const SDL_Event& event) {

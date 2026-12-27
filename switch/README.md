@@ -20,9 +20,11 @@ Pierwsza, prosta wersja: logowanie, „Kontynuuj oglądanie”, biblioteki, seri
 | Y / X | ścieżka dźwięku / napisy |
 | + | wyjście |
 
-Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybiera, przesunięcie palcem przewija listy, a w filmie stuknięcie pokazuje przyciski i pasek, po którym można przeciągać. Przyciski ekranowe znikają po użyciu pada.
+Gdy konsola nie stoi w stacji dokującej, działa też dotyk: stuknięcie wybiera, przesunięcie palcem przewija listy, a w filmie stuknięcie pokazuje przyciski i pasek, po którym można przeciągać. Przesunięcie palcem w bok po obrazie przewija film (cała szerokość ekranu to 5 minut). Przyciski ekranowe znikają po użyciu pada.
 
 Wzmocnienie działa ponad głośność ustawioną przyciskami konsoli, więc najpierw daj ją na maksimum. Kinora pamięta je na następne filmy.
+
+Jasność ekranu zmienia kafelek „Jasność” w wierszu „Biblioteki”. Działa tylko w Kinorze: po wyjściu wraca ta z ustawień konsoli.
 
 ## Aktualizacje
 
