@@ -5,6 +5,11 @@ on:
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      ios:
+        description: 'iPhone i iPad: zbuduj i sprawdź nową wersję (trwa długo)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -54,6 +59,7 @@ jobs:
       - name: Wydanie
         env:
           GH_TOKEN: ${{ github.token }}
+          IOS: ${{ inputs.ios }}
         run: |
           mkdir out
           for f in $(find built/kinora-apk -name '*.apk'); do
@@ -62,9 +68,14 @@ jobs:
           for t in 4 5; do tizen/package.sh "0.1.${GITHUB_RUN_NUMBER}" "out/Kinora-Samsung-Tizen$t.wgt" "$t.0"; done
           (cd webos && npm ci --no-audit --no-fund && ./package.sh "0.1.${GITHUB_RUN_NUMBER}" "$GITHUB_WORKSPACE/out/Kinora-LG-webOS.ipk")
           cp built/kinora-windows/* out/
-          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.exe out/*.json --latest \
+          # iOS budujemy tylko na życzenie; link do najnowszego wydania ma działać, więc przechodzi ostatni gotowy plik.
+          for t in $(gh release list --limit 50 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do
+            gh release download "$t" --pattern Kinora-iOS.ipa --dir out 2>/dev/null && { echo "Kinora-iOS.ipa z $t"; break; }
+          done
+          [ -f out/Kinora-iOS.ipa ] || { echo "::error::Żadne wydanie nie ma Kinora-iOS.ipa. Uruchom build z opcją ios."; [ "$IOS" = true ]; }
+          gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.exe out/*.json $(ls out/*.ipa 2>/dev/null) --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro. iPhone i iPad: Kinora-iOS.ipa przez AltStore lub Sideloadly." \
+            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro. iPhone i iPad: Kinora-iOS.ipa przez AltStore lub Sideloadly (aktualizowana rzadziej niż pozostałe)." \
             --target "$GITHUB_SHA"
       - name: Kopia libmpv
         # Źródło kasuje stare kompilacje, a bez tego pliku nie powstanie instalator dla Windows.
@@ -77,7 +88,9 @@ jobs:
             --notes "Niezmieniona kopia z https://github.com/shinchiro/mpv-winbuild-cmake, używana przy budowaniu Kinory dla Windows. Nie instaluj." \
             --target "$GITHUB_SHA"
 
+  # Tylko na życzenie: maszyn z macOS często brakuje, a testy trwają długo.
   ios:
+    if: inputs.ios
     uses: ./.github/workflows/ios.yml
 
   switch:
@@ -115,4 +128,4 @@ jobs:
       - name: Dodaj do wydania
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v0.1.${GITHUB_RUN_NUMBER}" Kinora-iOS.ipa --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "v0.1.${GITHUB_RUN_NUMBER}" Kinora-iOS.ipa --clobber --repo "$GITHUB_REPOSITORY"
