@@ -189,6 +189,8 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await key(OK);
   await see('.player .osd:not(.hidden)').catch(async (e) => { await shot('blad'); console.log(await page.evaluate(() => { const v = document.querySelector('video'); return [document.querySelector('#app').innerHTML.slice(0, 600), v && [v.readyState, v.error && v.error.message, v.canPlayType('video/mp4; codecs="avc1.42E01E"'), v.src]]; })); throw e; });
   await page.waitForFunction(() => { const v = document.querySelector('video'); return v && v.currentTime > 1; }, null, { timeout: 30000 });
+  // Serwer pamięta pozycję z poprzedniego przebiegu; od niej przewijanie doszłoby do końca filmu.
+  await page.evaluate(() => { document.querySelector('video').currentTime = 2; });
   await see('.osd-top h1, .osd-top img');
   await shot('odtwarzacz');
   // Wygaszacz: w czasie filmu nigdy, po dłuższej pauzie tak; pierwszy przycisk tylko go zamyka.

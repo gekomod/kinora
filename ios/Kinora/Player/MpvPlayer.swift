@@ -64,6 +64,10 @@ final class MpvPlayer: ObservableObject {
         #if targetEnvironment(simulator)
         o.append(("hwdec", "no"))
         #endif
+        #if DEBUG
+        // Tylko testy w symulatorze: szczegóły, gdy film się nie wczyta.
+        if let log = UserDefaults.standard.string(forKey: "mpvLog") { o.append(("log-file", log)) }
+        #endif
         if let ca = Bundle.main.path(forResource: "cacert", ofType: "pem") { o += [("tls-verify", "yes"), ("tls-ca-file", ca)] }
         options = o + preferences.map { ($0.key, $0.value) }
         layer.framebufferOnly = true

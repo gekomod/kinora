@@ -6,7 +6,8 @@ final class FlowTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-reset", "-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL", "-hideAfter", "20"]
+        app.launchArguments = ["-reset", "-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL", "-hideAfter", "20",
+                               "-mpvLog", "/tmp/kinora-mpv-\(Int(Date().timeIntervalSince1970)).log"]
         app.launch()
     }
 
@@ -51,7 +52,14 @@ final class FlowTests: XCTestCase {
         see(bottom.exists ? bottom : app.buttons[name].firstMatch).tap()
     }
     /// Pasek odtwarzacza sam się chowa, więc przed dotknięciem trzeba go przywołać.
-    private func panel() { if !element("playpause").exists { element("video").tap() }; see(element("playpause")) }
+    /// Może się też schować tuż po sprawdzeniu, stąd kolejne próby.
+    private func panel() {
+        for _ in 0..<3 where !element("playpause").waitForExistence(timeout: 1) {
+            element("video").tap()
+            if element("playpause").waitForExistence(timeout: 5) { return }
+        }
+        see(element("playpause"))
+    }
 
     func testLogowanieHaslem() {
         see(app.textFields["server"])
