@@ -258,6 +258,9 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await page.waitForFunction(() => document.querySelector('video').currentTime > 50, null, { timeout: 15000 });
   await shot('przewiniete');
   // Pasek postępu samym pilotem: strzałka w górę z przycisków, w bok przewija, OK zatwierdza, „Wstecz” rezygnuje.
+  // Serwer pamięta miejsce z poprzedniego przebiegu; blisko końca nie byłoby dokąd przewijać.
+  await page.evaluate(() => { document.querySelector('video').currentTime = 60; });
+  await page.waitForTimeout(500);
   await key(BACK);
   await key(DOWN); // napisy i przyciski
   await key(UP);
