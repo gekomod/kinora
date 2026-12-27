@@ -42,14 +42,18 @@ module.exports = async function flow(page, { server, shots, mock }) {
 
   await see('input');
   await shot('serwer');
-  // LG: „Wstecz” na ekranie głównym zamyka aplikację do końca, także gdy stoimy w polu tekstowym.
-  const closes = async () => {
-    await page.evaluate(() => { window.closed_ = 0; window.close_ = window.close; window.close = () => { window.closed_++; }; window.palm_ = window.PalmSystem; window.PalmSystem = {}; });
+  // LG: „Wstecz” na pierwszym ekranie oddajemy systemowi (pytanie o wyjście albo ekran główny telewizora),
+  // także gdy stoimy w polu tekstowym. Bez tej funkcji aplikacja zamyka się sama.
+  const leaves = async (system) => {
+    await page.evaluate((s) => {
+      window.left_ = []; window.close_ = window.close; window.close = () => { window.left_.push('close'); };
+      window.palm_ = window.PalmSystem; window.PalmSystem = s ? { platformBack: () => { window.left_.push('system'); } } : {};
+    }, system);
     await key(461);
-    const count = await page.evaluate(() => { window.close = window.close_; window.PalmSystem = window.palm_; return window.closed_; });
-    return count === 1;
+    return page.evaluate(() => { window.close = window.close_; window.PalmSystem = window.palm_; return window.left_.join(); });
   };
-  assert.ok(await closes(), '„Wstecz” na logowaniu zamyka aplikację');
+  assert.strictEqual(await leaves(true), 'system', '„Wstecz” na logowaniu oddajemy telewizorowi LG');
+  assert.strictEqual(await leaves(false), 'close', 'bez funkcji systemu „Wstecz” zamyka aplikację');
   await page.evaluate(() => document.querySelector('.f.focus').focus());
   await page.keyboard.type(server);
   await key(OK);
@@ -90,7 +94,7 @@ module.exports = async function flow(page, { server, shots, mock }) {
   await see('.row .card');
   assert.strictEqual(await focused(), 'hero', 'fokus zaczyna na „Oglądaj teraz”');
   await shot('start');
-  assert.ok(await closes(), '„Wstecz” na starcie zamyka aplikację');
+  assert.strictEqual(await leaves(true), 'system', '„Wstecz” na starcie oddajemy telewizorowi LG');
   await page.evaluate(() => { window.SAVER_DELAY = 1000; Saver.poke(); });
   await page.waitForSelector('.saver', { timeout: 10000 });
   await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 700 })));
@@ -146,6 +150,20 @@ module.exports = async function flow(page, { server, shots, mock }) {
     await key(UP);
     await goTo('hero', LEFT, 3);
     await page.evaluate(() => { window.TRAILER_DELAY = 600000; });
+    // Film bez zwiastuna: LG nie szuka go w YouTube, bo nie ma do tego oficjalnego API. Samsung szuka.
+    const searches = (lg) => page.evaluate((isLg) => {
+      const fetch_ = window.fetch, palm = window.PalmSystem, asked = [];
+      window.PalmSystem = isLg ? {} : undefined;
+      window.fetch = (url) => { asked.push(String(url)); return Promise.reject(new Error('test')); };
+      return findTrailer({ items0: () => Promise.resolve([]) }, { Id: 'bez' + isLg, Name: 'Bez zwiastuna' }).then((found) => {
+        window.fetch = fetch_; window.PalmSystem = palm;
+        return JSON.stringify([found, asked.some((u) => u.includes('youtube.com'))]);
+      });
+    }, lg);
+    if (!process.env.ATOM) { // ten test w Chromium 38 nie czeka na obietnice
+      assert.strictEqual(await searches(true), '[null,false]', 'LG nie szuka zwiastunów w YouTube');
+      assert.strictEqual(await searches(false), '[null,true]', 'Samsung szuka zwiastunów w YouTube');
+    }
   }
   await key(DOWN);
   assert.ok((await focused()).startsWith('view-'), 'w dół: kafle bibliotek, jest ' + (await focused()));
@@ -220,6 +238,18 @@ module.exports = async function flow(page, { server, shots, mock }) {
     await key(DOWN);
     await key(OK); // „Polski” z pliku
     await says('.subs', 'To są napisy testowe');
+    // Przyciski nie zasłaniają napisów; po ich schowaniu napisy wracają na dół.
+    const subtitles = () => page.evaluate(() => {
+      const subs = document.querySelector('.subs').getBoundingClientRect(), title = document.querySelector('.osd h2').getBoundingClientRect();
+      return { hidden: document.querySelector('.osd').classList.contains('hidden'), bottom: subs.bottom, title: title.top };
+    });
+    const above = await subtitles();
+    assert.ok(!above.hidden && above.bottom <= above.title, 'napisy nad sterowaniem: ' + JSON.stringify(above));
+    await key(BACK);
+    const low = await subtitles();
+    assert.ok(low.hidden && low.bottom > above.bottom + 100, 'napisy na dole bez sterowania: ' + JSON.stringify(low));
+    await key(DOWN);
+    await goTo('Napisy: ', RIGHT);
     await goTo('Napisy: Polski', RIGHT, 0);
     await key(OK);
     await shot('napisy-menu');
