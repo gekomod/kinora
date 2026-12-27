@@ -108,6 +108,7 @@
     <string name="audio_language">Bevorzugte Tonspur</string>
     <string name="subtitle_language">Bevorzugte Untertitel</string>
     <string name="lang_default">Wie in der Datei</string>
+    <string name="lang_app">Wie die App-Sprache</string>
     <string name="lang_pl">Polnisch</string>
     <string name="lang_en">Englisch</string>
     <string name="lang_de">Deutsch</string>

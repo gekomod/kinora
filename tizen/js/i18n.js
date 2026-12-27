@@ -116,6 +116,7 @@ var TEXTS = {
   'Transkodowanie': ['Transcoding', 'Transkodierung'],
   'Tylko gdy trzeba': ['Only when needed', 'Nur wenn nötig'],
   'Nigdy': ['Never', 'Nie'],
+  'Jak język aplikacji': ['Same as the app language', 'Wie die App-Sprache'],
   'Wstecz': ['Back', 'Zurück']
 };
 var LANGUAGES = ['pl', 'en', 'de'];

@@ -129,9 +129,9 @@ fun SettingsScreen(nav: Navigator, profile: Profile, store: ProfileStore, onProf
                 Icons.Outlined.PlayCircle, stringResource(R.string.set_playback), stringResource(R.string.set_playback_hint),
                 open = open == "playback", onClick = { flip("playback") },
             ) {
-                val languages = listOf("" to R.string.lang_default, "pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de)
-                Cycle(stringResource(R.string.audio_language), languages, audio) { audio = it; settings.audio = it }
-                Cycle(stringResource(R.string.subtitle_language), languages + ("no" to R.string.subs_off), subtitles) {
+                val spoken = listOf("pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de)
+                Cycle(stringResource(R.string.audio_language), listOf("" to R.string.lang_app) + spoken + ("file" to R.string.lang_default), audio) { audio = it; settings.audio = it }
+                Cycle(stringResource(R.string.subtitle_language), listOf("" to R.string.lang_default) + spoken + ("no" to R.string.subs_off), subtitles) {
                     subtitles = it
                     settings.subtitles = it
                 }

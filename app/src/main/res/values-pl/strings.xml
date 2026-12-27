@@ -108,6 +108,7 @@
     <string name="audio_language">Preferowany dźwięk</string>
     <string name="subtitle_language">Preferowane napisy</string>
     <string name="lang_default">Jak w pliku</string>
+    <string name="lang_app">Jak język aplikacji</string>
     <string name="lang_pl">Polski</string>
     <string name="lang_en">Angielski</string>
     <string name="lang_de">Niemiecki</string>

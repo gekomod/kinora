@@ -66,3 +66,16 @@ test('audio that an LG TV cannot play depends on the file', () => {
   for (const [codec, container] of [['opus', 'mkv'], ['Opus', undefined], ['vorbis', 'mkv'], ['aac', 'avi'], ['eac3', 'avi'], ['dts', 'mkv'], ['truehd', 'mkv']]) assert.ok(Lib.needsAudioTranscode(codec, true, container), codec + ' ' + container);
   for (const [codec, container] of [['opus', 'webm'], ['aac', 'mkv'], ['aac', 'mp4'], ['eac3', 'mkv'], ['ac3', 'avi'], ['mp3', 'avi'], [undefined, undefined]]) assert.ok(!Lib.needsAudioTranscode(codec, true, container), codec + ' ' + container);
 });
+
+test('audio track in the wanted language', () => {
+  const at = (language, ...streams) => Lib.pickAudio(streams, language);
+  assert.strictEqual(at('pl', { Language: 'eng' }, { Language: 'jpn', IsDefault: true }, { Language: 'pol' }), 2);
+  assert.strictEqual(at('pl', { Language: 'pl-PL' }, { Language: 'eng' }), 0);
+  // Bez oznaczenia języka: po nazwie. Oznaczona ścieżka wygrywa z nazwą.
+  assert.strictEqual(at('pl', { DisplayTitle: 'English' }, { Language: 'und', Title: 'Lektor PL' }), 1);
+  assert.strictEqual(at('pl', { Title: 'Lektor' }, { Language: 'pol' }), 1);
+  assert.strictEqual(at('pl', { Language: 'eng', Title: 'Polish release' }), -1);
+  assert.strictEqual(at('pl', { Language: 'pol', Title: 'Audiodeskrypcja' }, { Language: 'pol' }), 1);
+  assert.strictEqual(at('pl', { Title: 'Plan B' }, {}), -1);
+  assert.strictEqual(at('file', { Language: 'pol' }), -1);
+});

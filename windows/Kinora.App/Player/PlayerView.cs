@@ -110,7 +110,7 @@ class PlayerView : ContentControl, ILayer, IDisposable
         if (disposed || Mpv != null) return;
         try
         {
-            var options = Shell.Settings.PlayerOptions();
+            var options = Shell.Settings.PlayerOptions(S.Language);
             options["gpu-shader-cache-dir"] = Path.Combine(App.DataDir, "shaders");
             options["volume"] = Shell.Settings.Volume.ToString("0", System.Globalization.CultureInfo.InvariantCulture);
 #if DEBUG
