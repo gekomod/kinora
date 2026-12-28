@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
@@ -73,10 +74,7 @@ class TvTest {
 
     private fun waitTag(tag: String) = await { app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
 
-    @Test fun remoteControl() {
-        shot("serwer")
-        key(KeyEvent.KEYCODE_DPAD_DOWN)
-        shot("serwer-w-dol")
+    private fun login() {
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
         app.onNodeWithTag("server").performImeAction()
         waitTag("user")
@@ -86,6 +84,13 @@ class TvTest {
         val who = app.activity.getString(R.string.who_watches)
         await { app.onAllNodesWithText(who).fetchSemanticsNodes().isNotEmpty() }
         instrumentation.setInTouchMode(false)
+    }
+
+    @Test fun remoteControl() {
+        shot("serwer")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        shot("serwer-w-dol")
+        login()
         shot("profile")
         app.mainClock.autoAdvance = false
         key(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -145,12 +150,27 @@ class TvTest {
         shot("pin")
         key(KeyEvent.KEYCODE_DPAD_CENTER, 8)
         shot("pin-ustawiony")
+        changeLanguage()
+    }
 
+    /** Sama zmiana języka, bez filmu: na Androidzie 11 po filmie klawiatura ekranowa zabiera klawisze (osobny błąd). */
+    @Test fun language() {
+        login()
+        app.mainClock.autoAdvance = false
+        app.onNodeWithContentDescription("test").performSemanticsAction(SemanticsActions.OnClick)
+        waitTag("home")
+        app.onNodeWithText(app.activity.getString(R.string.settings)).performSemanticsAction(SemanticsActions.OnClick)
+        await { app.onAllNodesWithText(app.activity.getString(R.string.set_playback)).fetchSemanticsNodes().isNotEmpty() }
+        changeLanguage()
+    }
+
+    private fun changeLanguage() {
         // Język zmieniany raz za razem: fokus zostaje na przycisku, więc OK nie trafia w „Konto i profile”.
         app.onNodeWithText(app.activity.getString(R.string.set_language)).performSemanticsAction(SemanticsActions.RequestFocus)
         tick()
         key(KeyEvent.KEYCODE_DPAD_CENTER)
         key(KeyEvent.KEYCODE_DPAD_DOWN)
+        val before = app.activity
         for (language in listOf("Polski", "English", "Deutsch")) {
             key(KeyEvent.KEYCODE_DPAD_CENTER)
             await { app.onAllNodesWithText(language).fetchSemanticsNodes().isNotEmpty() }
@@ -158,5 +178,16 @@ class TvTest {
             shot("jezyk-$language")
             check(focused() == language) { "po zmianie języka na „$language” fokus jest na „${focused()}”" }
         }
+        check(app.activity === before) { "zmiana języka utworzyła aktywność od nowa" }
+        // Zmiana konfiguracji z zewnątrz nie może przywrócić języka systemu (Android przed 13).
+        shell("cmd uimode night yes")
+        tick(3_000)
+        check(focused() == "Deutsch") { "po zmianie konfiguracji fokus jest na „${focused()}”" }
+        check(app.activity.getString(R.string.settings) == "Einstellungen") { "po zmianie konfiguracji wrócił język systemu" }
+
+        // Aktywność utworzona od nowa z innego powodu: zostajemy w ustawieniach, z tym samym językiem.
+        app.activityRule.scenario.recreate()
+        await { app.onAllNodesWithText("Sprache der App").fetchSemanticsNodes().isNotEmpty() }
+        shot("po-odtworzeniu")
     }
 }
