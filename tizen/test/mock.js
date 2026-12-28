@@ -100,6 +100,7 @@ function start(port, video) {
         if (p.endsWith('/Search')) return send({ Items: [{ ...wanted, Status: asks.length ? 'new' : null }] });
         return send({ Enabled: true, Left: 10, Items: asks });
       }
+      if (p === 'MediaSegments/e1' && trouble.intro) return send(list([{ Id: 'i', ItemId: 'e1', Type: 'Intro', StartTicks: 10000000, EndTicks: 200000000 }]));
       if (p === 'Shows/s1/Seasons') return send(list([{ Id: 'z1', Name: 'Sezon 1' }]));
       if (p === 'Shows/s1/Episodes') return send(list(episodes));
       if ((m = /^Items\/(\w+)\/Similar$/.exec(p))) return send(list(movies.slice(1, 6)));

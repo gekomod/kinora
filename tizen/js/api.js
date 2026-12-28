@@ -95,6 +95,13 @@ Jellyfin.prototype.browse = function (parentId, collectionType, sort, filter, st
     includeItemTypes: type, filters: filter, startIndex: start || 0, limit: 60, fields: DATES
   });
 };
+// Czołówka odcinka { start, end } w sekundach albo null; błąd i brak tej funkcji na serwerze to też null.
+Jellyfin.prototype.intro = function (id) {
+  return this.get('MediaSegments/' + id, { includeSegmentTypes: 'Intro' }).then(function (r) {
+    var s = r && Array.isArray(r.Items) && r.Items.filter(function (x) { return x.Type === 'Intro' && x.EndTicks > x.StartTicks; })[0];
+    return s ? { start: s.StartTicks / Lib.TICKS, end: s.EndTicks / Lib.TICKS } : null;
+  }).catch(function () { return null; });
+};
 // Prośby o tytuły, których nie ma w bibliotece. Serwer bez tej funkcji daje pustą odpowiedź.
 function asksOf(r) { return r && Array.isArray(r.Items) ? r : { Enabled: false, Items: [] }; }
 function noAsks(e) { if (e.status === 401) throw e; return asksOf(null); }
