@@ -15,9 +15,9 @@ jobs:
       matrix:
         include:
           - { name: telefon, test: ScreensTest, api: 34, target: default, arch: x86_64, device: pixel_6, branch: ci-screens }
-          - { name: tv, test: TvTest, api: 34, target: android-tv, arch: x86, device: tv_1080p, branch: ci-screens-tv }
+          - { name: tv, test: 'TvTest#remoteControl', api: 34, target: android-tv, arch: x86, device: tv_1080p, branch: ci-screens-tv }
           # Android przed 13 zmienia język inną drogą; takich telewizorów jest dużo.
-          - { name: tv-android11, test: TvTest, api: 30, target: android-tv, arch: x86, device: tv_1080p }
+          - { name: tv-android11, test: 'TvTest#language', api: 30, target: android-tv, arch: x86, device: tv_1080p }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30

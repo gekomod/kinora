@@ -79,6 +79,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
@@ -104,7 +105,6 @@ import pl.kinora.ui.FocusButton
 import pl.kinora.ui.Load
 import pl.kinora.ui.NoScreensaver
 import pl.kinora.ui.initialFocus
-import pl.kinora.ui.systemBars
 
 /** Raporty nie mogą zostać anulowane razem z ekranem odtwarzacza. */
 private val reportScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -133,14 +133,14 @@ private fun ImmersiveLandscape() {
     val activity = LocalContext.current as Activity
     DisposableEffect(Unit) {
         val window = activity.window
-        val bars = systemBars(activity)
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        bars?.hide(WindowInsetsCompat.Type.systemBars())
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars.hide(WindowInsetsCompat.Type.systemBars())
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            bars?.show(WindowInsetsCompat.Type.systemBars())
+            bars.show(WindowInsetsCompat.Type.systemBars())
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             window.attributes = window.attributes.apply {
                 screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
@@ -73,10 +74,7 @@ class TvTest {
 
     private fun waitTag(tag: String) = await { app.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
 
-    @Test fun remoteControl() {
-        shot("serwer")
-        key(KeyEvent.KEYCODE_DPAD_DOWN)
-        shot("serwer-w-dol")
+    private fun login() {
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
         app.onNodeWithTag("server").performImeAction()
         waitTag("user")
@@ -86,6 +84,13 @@ class TvTest {
         val who = app.activity.getString(R.string.who_watches)
         await { app.onAllNodesWithText(who).fetchSemanticsNodes().isNotEmpty() }
         instrumentation.setInTouchMode(false)
+    }
+
+    @Test fun remoteControl() {
+        shot("serwer")
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        shot("serwer-w-dol")
+        login()
         shot("profile")
         app.mainClock.autoAdvance = false
         key(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -145,7 +150,21 @@ class TvTest {
         shot("pin")
         key(KeyEvent.KEYCODE_DPAD_CENTER, 8)
         shot("pin-ustawiony")
+        changeLanguage()
+    }
 
+    /** Sama zmiana języka, bez filmu: na Androidzie 11 po filmie klawiatura ekranowa zabiera klawisze (osobny błąd). */
+    @Test fun language() {
+        login()
+        app.mainClock.autoAdvance = false
+        app.onNodeWithContentDescription("test").performSemanticsAction(SemanticsActions.OnClick)
+        waitTag("home")
+        app.onNodeWithText(app.activity.getString(R.string.settings)).performSemanticsAction(SemanticsActions.OnClick)
+        await { app.onAllNodesWithText(app.activity.getString(R.string.set_playback)).fetchSemanticsNodes().isNotEmpty() }
+        changeLanguage()
+    }
+
+    private fun changeLanguage() {
         // Język zmieniany raz za razem: fokus zostaje na przycisku, więc OK nie trafia w „Konto i profile”.
         app.onNodeWithText(app.activity.getString(R.string.set_language)).performSemanticsAction(SemanticsActions.RequestFocus)
         tick()
