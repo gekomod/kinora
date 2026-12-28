@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -197,7 +198,8 @@ class ScreensTest {
         pin("1234")
         waitTag("home")
 
-        // Zmiana języka tworzy aktywność od nowa, ale zostajemy w ustawieniach, także z PIN-em.
+        // Zmiana języka podmienia teksty na miejscu, bez tworzenia aktywności od nowa.
+        val before = app.activity
         app.onNodeWithText(text(R.string.settings)).performClick()
         waitText(text(R.string.set_playback))
         app.mainClock.autoAdvance = true
@@ -208,6 +210,7 @@ class ScreensTest {
         waitText("English")
         app.onNodeWithText("English").performScrollTo().performClick()
         waitText("Deutsch")
+        assertSame("Aktywność powstała od nowa", before, app.activity)
         shot("18-zmiana-jezyka")
     }
 }

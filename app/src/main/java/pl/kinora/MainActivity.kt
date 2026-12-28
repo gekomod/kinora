@@ -1,6 +1,7 @@
 package pl.kinora
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -11,6 +12,7 @@ import androidx.activity.viewModels
 import pl.kinora.ui.AppState
 import pl.kinora.ui.KinoraApp
 import pl.kinora.ui.Saver
+import pl.kinora.ui.applyLanguage
 import pl.kinora.ui.localized
 
 class MainActivity : ComponentActivity() {
@@ -22,6 +24,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { KinoraApp(state) }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyLanguage(this, newConfig)
     }
 
     override fun onResume() {

@@ -99,17 +99,15 @@ private val MinimalScroll = object : BringIntoViewSpec {}
 
 private const val LOCK_AFTER_MS = 5 * 60_000L
 
-/** Zmiana języka tworzy aktywność od nowa; profil i otwarty ekran muszą to przetrwać (tylko w pamięci). */
+/** System może utworzyć aktywność od nowa; profil i otwarty ekran muszą to przetrwać (tylko w pamięci). */
 class AppState(app: Application) : AndroidViewModel(app) {
     val store = ProfileStore(app)
     val nav = Navigator(mutableStateListOf(if (store.all().isEmpty()) Screen.Login() else Screen.Profiles))
     var profile by mutableStateOf<Profile?>(null)
     // Konto z odznaczonym „zapamiętaj mnie” żyje tylko do zamknięcia aplikacji.
     var session by mutableStateOf<Profile?>(null)
-    // Bez tego profil z PIN-em blokowałby się zaraz po zmianie języka.
+    // Bez tego profil z PIN-em blokowałby się zaraz po odtworzeniu aktywności.
     var leftAt = 0L
-    // Ustawienia mają wrócić z otwartą sekcją języka i fokusem na jego przycisku.
-    var languageChanged = false
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,11 +74,11 @@ private fun Section(
 
 /** Jeden przycisk, który po wybraniu przechodzi do kolejnej wartości (działa też pilotem). */
 @Composable
-private fun Cycle(label: String, options: List<Pair<String, Int>>, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+private fun Cycle(label: String, options: List<Pair<String, Int>>, value: String, onChange: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontSize = 14.sp)
         val index = options.indexOfFirst { it.first == value }.coerceAtLeast(0)
-        FocusButton(stringResource(options[index].second), modifier, primary = false) { onChange(options[(index + 1) % options.size].first) }
+        FocusButton(stringResource(options[index].second), primary = false) { onChange(options[(index + 1) % options.size].first) }
     }
 }
 
@@ -97,9 +96,7 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
     val store = state.store
     val context = LocalContext.current
     val settings = remember { Settings(context) }
-    val languageChanged = remember { state.languageChanged }
-    LaunchedEffect(Unit) { state.languageChanged = false }
-    var open by rememberSaveable { mutableStateOf(if (languageChanged) "language" else null) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
     var audio by remember { mutableStateOf(settings.audio) }
     var subtitles by remember { mutableStateOf(settings.subtitles) }
     var autoplay by remember { mutableStateOf(settings.autoplay) }
@@ -153,11 +150,7 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
                     stringResource(R.string.set_language),
                     listOf("" to R.string.lang_system, "pl" to R.string.lang_pl, "en" to R.string.lang_en, "de" to R.string.lang_de),
                     currentLanguage(context),
-                    Modifier.initialFocus(languageChanged),
-                ) {
-                    state.languageChanged = true
-                    setLanguage(context, it)
-                }
+                ) { setLanguage(context, it) }
             }
             Box(Modifier.fillMaxWidth().clip(Card).background(Color(0x9917242D)).border(1.dp, Line, Card).padding(16.dp)) {
                 Toggle(stringResource(R.string.set_saver), Saver.enabled) { Saver.enable(context, it) }

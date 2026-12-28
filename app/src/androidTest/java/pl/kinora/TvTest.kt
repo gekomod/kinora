@@ -151,6 +151,7 @@ class TvTest {
         tick()
         key(KeyEvent.KEYCODE_DPAD_CENTER)
         key(KeyEvent.KEYCODE_DPAD_DOWN)
+        val before = app.activity
         for (language in listOf("Polski", "English", "Deutsch")) {
             key(KeyEvent.KEYCODE_DPAD_CENTER)
             await { app.onAllNodesWithText(language).fetchSemanticsNodes().isNotEmpty() }
@@ -158,5 +159,16 @@ class TvTest {
             shot("jezyk-$language")
             check(focused() == language) { "po zmianie języka na „$language” fokus jest na „${focused()}”" }
         }
+        check(app.activity === before) { "zmiana języka utworzyła aktywność od nowa" }
+        // Zmiana konfiguracji z zewnątrz nie może przywrócić języka systemu (Android przed 13).
+        shell("cmd uimode night yes")
+        tick(3_000)
+        check(focused() == "Deutsch") { "po zmianie konfiguracji fokus jest na „${focused()}”" }
+        check(app.activity.getString(R.string.settings) == "Einstellungen") { "po zmianie konfiguracji wrócił język systemu" }
+
+        // Aktywność utworzona od nowa z innego powodu: zostajemy w ustawieniach, z tym samym językiem.
+        app.activityRule.scenario.recreate()
+        await { app.onAllNodesWithText("Sprache der App").fetchSemanticsNodes().isNotEmpty() }
+        shot("po-odtworzeniu")
     }
 }
