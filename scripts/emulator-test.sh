@@ -10,4 +10,6 @@ adb pull /sdcard/Download/kinora/. screens/ || true
 adb logcat -d | grep -E "AndroidRuntime|System.err|pl\.kinora|FATAL|KinoraTrailer" | tail -60 || true
 adb logcat -d -s TVFOCUS || true
 adb logcat -d -b crash | tail -60 || true
+# Dlaczego system zakończył proces.
+adb logcat -d -b events | grep -E "am_(kill|crash|proc_died|anr).*pl\.kinora" | tail -20 || true
 exit $status

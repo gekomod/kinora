@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,7 +90,8 @@ class Navigator(private val stack: MutableList<Screen>) {
     val depth get() = stack.size
     fun open(s: Screen) { stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun reset(vararg s: Screen) { stack.clear(); stack.addAll(s) }
+    /** Jednym krokiem, żeby rysowanie nie trafiło na pusty stos. */
+    fun reset(vararg s: Screen) = Snapshot.withMutableSnapshot { stack.clear(); stack.addAll(s); Unit }
     fun tab(s: Screen) { if (s == Screen.Home) reset(Screen.Home) else reset(Screen.Home, s) }
 }
 
