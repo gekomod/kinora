@@ -160,7 +160,7 @@ Screens.login = function (el, params) {
     error.textContent = T('Łączenie…');
     promise.then(function () { busy = false; }, function (e) {
       busy = false;
-      error.textContent = e.status === 401 ? T('Błędna nazwa użytkownika lub hasło') : T('Nie można połączyć z serwerem');
+      error.textContent = e.status === 401 ? T('Błędna nazwa użytkownika lub hasło') : e.status === 429 ? T('Za dużo błędnych prób. Spróbuj ponownie za 15 minut') : T('Nie można połączyć z serwerem');
     });
   }
   if (!server) {
@@ -467,13 +467,48 @@ Screens.favorites = function (el, params, state) {
   });
 };
 
+function askCard(item, changed) {
+  var about = item.Overview || '', name = item.Title + (item.Year ? ' (' + item.Year + ')' : ''), img = App.api.askPoster(item);
+  var status = { 'new': T('Czeka na zgodę'), accepted: T('Będzie dodany'), rejected: T('Odrzucona'), done: T('Już jest') }[item.Status];
+  var node = h('<button class="f card" data-key="ask-' + (item.Series ? 's' : 'm') + item.TmdbId + '"><div class="art"><i>' + esc(item.Title) + '</i>' + (img ? '<img class="pic" src="' + esc(img) + '" alt="">' : '') +
+    '<em>' + (status || T('Poproś')) + '</em></div><span>' + esc(name) + '</span></button>');
+  var pic = node.querySelector('.pic');
+  if (pic) pic.onerror = function () { pic.remove(); };
+  // Po zmianie lista rysuje się od nowa, a fokus wraca na ten sam kafel.
+  function send(promise) {
+    promise.catch(function (e) { return e; }).then(function (e) {
+      if (!document.body.contains(node)) return;
+      if (e instanceof Error) return confirmDialog(name, e.status === 409 ? T('Nie można o to poprosić. Tytuł mógł już zostać dodany albo masz 10 próśb, które jeszcze czekają.') : T('Nie można połączyć z serwerem'), T('Rozumiem'), changed);
+      App.stack[App.stack.length - 1].focusKey = node.getAttribute('data-key');
+      changed();
+    });
+  }
+  return on(node, function () {
+    if (item.Status === 'done' && item.ItemId) open('detail', { id: item.ItemId });
+    else if (item.Status === 'new' || item.Status === 'accepted') { if (item.Id) confirmDialog(name, T('Wycofać tę prośbę?'), T('Wycofaj'), function () { send(App.api.unask(item.Id)); }); }
+    else if (!item.Status) confirmDialog(name, about.length > 300 ? about.slice(0, 300) + '…' : about, T('Poproś'), function () { send(App.api.ask(item)); });
+  });
+}
 Screens.search = function (el, params, state) {
   var main = shell(el, 'search');
   main.innerHTML = '<header data-top><h1>' + T('Szukaj') + '</h1><input class="f search" data-first placeholder="' + T('Tytuł filmu, bajki lub serialu') + '"></header><div class="grid"></div>';
-  var input = main.querySelector('input'), grid = main.querySelector('.grid');
+  var input = main.querySelector('input'), grid = main.querySelector('.grid'), asks = add(main, h('<div class="asks"></div>'));
+  // Pod wynikami: tytuły spoza biblioteki, o które można poprosić. Bez wpisanego tekstu: własne prośby.
+  function showAsks(term) {
+    (term ? App.api.askable(term) : App.api.asks()).then(function (r) {
+      if (state.term !== term || !document.body.contains(asks)) return;
+      asks.innerHTML = '';
+      if (!r.Items.length) { if (!Nav.current || !document.body.contains(Nav.current)) Nav.first(); return; }
+      var section = add(asks, h('<section><h2>' + (term ? T('Nie ma w bibliotece') : T('Twoje prośby')) + '</h2><div class="grid"></div></section>'));
+      r.Items.forEach(function (i) { add(section.lastChild, askCard(i, function () { showAsks(term); })); });
+      if (state.focusKey && state.focusKey.indexOf('ask-') === 0) { restoreFocus(state); state.focusKey = null; }
+    }).catch(function (e) { if (e.status === 401) failed(grid, e); });
+  }
   function run() {
     var term = input.value.trim();
     state.term = term;
+    asks.innerHTML = '';
+    showAsks(term);
     if (!term) { grid.innerHTML = ''; return; }
     App.api.search(term).then(function (items) {
       if (state.term !== term || !document.body.contains(grid)) return;
@@ -483,7 +518,8 @@ Screens.search = function (el, params, state) {
     }).catch(function (e) { failed(grid, e); });
   }
   input.submit = run;
-  if (state.term) { input.value = state.term; run(); }
+  if (state.term) input.value = state.term;
+  run();
 };
 
 // ---------- karta filmu i serialu ----------

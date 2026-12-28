@@ -95,6 +95,14 @@ Jellyfin.prototype.browse = function (parentId, collectionType, sort, filter, st
     includeItemTypes: type, filters: filter, startIndex: start || 0, limit: 60, fields: DATES
   });
 };
+// Prośby o tytuły, których nie ma w bibliotece. Serwer bez tej funkcji daje pustą odpowiedź.
+function asksOf(r) { return r && Array.isArray(r.Items) ? r : { Enabled: false, Items: [] }; }
+function noAsks(e) { if (e.status === 401) throw e; return asksOf(null); }
+Jellyfin.prototype.asks = function () { return this.get('Kinora/Requests').then(asksOf).catch(noAsks); };
+Jellyfin.prototype.askable = function (term) { return this.get('Kinora/Requests/Search', { searchTerm: term }).then(asksOf).catch(noAsks); };
+Jellyfin.prototype.ask = function (item) { return this.request('POST', 'Kinora/Requests', null, { TmdbId: item.TmdbId, Series: item.Series }); };
+Jellyfin.prototype.unask = function (id) { return this.request('DELETE', 'Kinora/Requests/' + id); };
+Jellyfin.prototype.askPoster = function (item) { return item.Poster ? this.url('Kinora/Posters/' + item.Poster, { ApiKey: this.token }) : null; };
 Jellyfin.prototype.search = function (term) {
   return this.items('Items', { searchTerm: term, recursive: true, includeItemTypes: 'Movie,Series,Episode', limit: 40, fields: DATES });
 };
