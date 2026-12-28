@@ -2,20 +2,23 @@ package pl.kinora
 
 import android.util.Log
 import android.view.KeyEvent
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
@@ -150,21 +153,7 @@ class TvTest {
         shot("pin")
         key(KeyEvent.KEYCODE_DPAD_CENTER, 8)
         shot("pin-ustawiony")
-        changeLanguage()
-    }
 
-    /** Sama zmiana języka, bez filmu: na Androidzie 11 po filmie klawiatura ekranowa zabiera klawisze (osobny błąd). */
-    @Test fun language() {
-        login()
-        app.mainClock.autoAdvance = false
-        app.onNodeWithContentDescription("test").performSemanticsAction(SemanticsActions.OnClick)
-        waitTag("home")
-        app.onNodeWithText(app.activity.getString(R.string.settings)).performSemanticsAction(SemanticsActions.OnClick)
-        await { app.onAllNodesWithText(app.activity.getString(R.string.set_playback)).fetchSemanticsNodes().isNotEmpty() }
-        changeLanguage()
-    }
-
-    private fun changeLanguage() {
         // Język zmieniany raz za razem: fokus zostaje na przycisku, więc OK nie trafia w „Konto i profile”.
         app.onNodeWithText(app.activity.getString(R.string.set_language)).performSemanticsAction(SemanticsActions.RequestFocus)
         tick()
@@ -189,5 +178,29 @@ class TvTest {
         app.activityRule.scenario.recreate()
         await { app.onAllNodesWithText("Sprache der App").fetchSemanticsNodes().isNotEmpty() }
         shot("po-odtworzeniu")
+
+        // Klawiatura otwiera się w polu tekstowym, a po wyjściu z niego nie wraca przy zmianie atrybutów okna (Android 11).
+        app.onNodeWithText(app.activity.getString(R.string.discover)).performSemanticsAction(SemanticsActions.OnClick)
+        await { app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        // Wczytana lista zabiera fokus na pierwszy plakat, więc wchodzimy w pole dopiero po niej.
+        await { focused().contains("NEU") }
+        app.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.RequestFocus)
+        await { keyboardVisible() }
+        shot("szukanie")
+        key(KeyEvent.KEYCODE_BACK)
+        await { !keyboardVisible() }
+        app.onNodeWithText(app.activity.getString(R.string.settings)).performSemanticsAction(SemanticsActions.OnClick)
+        tick(1_000)
+        for (on in listOf(true, false)) {
+            app.runOnUiThread { app.activity.window.run { if (on) addFlags(FLAG_SECURE) else clearFlags(FLAG_SECURE) } }
+            tick(2_500)
+            check(!keyboardVisible()) { "klawiatura wróciła bez pola tekstowego" }
+        }
+    }
+
+    private fun keyboardVisible(): Boolean {
+        var visible = false
+        app.runOnUiThread { visible = ViewCompat.getRootWindowInsets(app.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        return visible
     }
 }

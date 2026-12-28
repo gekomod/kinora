@@ -76,7 +76,7 @@ fun DiscoverScreen(api: Jellyfin, nav: Navigator, onExpired: () -> Unit) {
     LaunchedEffect(query) { delay(500); term = query }
     Page(stringResource(R.string.discover)) {
         OutlinedTextField(
-            query, { query = it }, Modifier.fillMaxWidth().padding(16.dp, 8.dp),
+            query, { query = it }, Modifier.keyboardOnlyHere().fillMaxWidth().padding(16.dp, 8.dp),
             placeholder = { Text(stringResource(R.string.search), color = Muted) },
             leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Muted) },
             singleLine = true, shape = Pill,

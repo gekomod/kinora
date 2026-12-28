@@ -119,7 +119,7 @@ private fun <T> Choice(options: Map<T, Int>, selected: T, onSelect: (T) -> Unit,
     var open by remember { mutableStateOf(false) }
     Box {
         anchor { open = true }
-        DropdownMenu(open, { open = false }) {
+        DropdownMenu(open, { open = false }, Modifier.noKeyboard()) {
             options.forEach { (value, name) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(name)) },
@@ -275,7 +275,7 @@ fun LibraryScreen(api: Jellyfin, nav: Navigator, profile: Profile, cache: Librar
             item(span = full) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
-                        query, { query = it }, Modifier.weight(1f).height(54.dp),
+                        query, { query = it }, Modifier.keyboardOnlyHere().weight(1f).height(54.dp),
                         placeholder = { Text(stringResource(R.string.search_library), color = Muted, maxLines = 1) },
                         leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Muted) },
                         singleLine = true, shape = Card,

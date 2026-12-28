@@ -105,7 +105,7 @@ private fun Field(
     onDone: (() -> Unit)? = null,
 ) {
     OutlinedTextField(
-        value, onChange, modifier.fillMaxWidth().height(58.dp),
+        value, onChange, modifier.keyboardOnlyHere().fillMaxWidth().height(58.dp),
         placeholder = { Text(hint, color = Muted, maxLines = 1) },
         leadingIcon = { Icon(icon, null, tint = Muted) },
         trailingIcon = trailing,
@@ -335,6 +335,7 @@ fun ProfilesScreen(store: ProfileStore, current: Profile?, onPick: (Profile) -> 
     forgot?.let { p ->
         AlertDialog(
             onDismissRequest = { forgot = null },
+            modifier = Modifier.noKeyboard(),
             title = { Text(stringResource(R.string.pin_forgot)) },
             text = { Text(stringResource(R.string.pin_forgot_hint, p.userName)) },
             confirmButton = { FocusButton(stringResource(R.string.pin_remove_profile)) { remove(p); forgot = null } },

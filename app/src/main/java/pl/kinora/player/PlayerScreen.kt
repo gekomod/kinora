@@ -105,6 +105,7 @@ import pl.kinora.ui.FocusButton
 import pl.kinora.ui.Load
 import pl.kinora.ui.NoScreensaver
 import pl.kinora.ui.initialFocus
+import pl.kinora.ui.noKeyboard
 
 /** Raporty nie mogą zostać anulowane razem z ekranem odtwarzacza. */
 private val reportScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -483,6 +484,7 @@ private fun Controls(
 private fun TrackMenu(player: MpvPlayer, type: String, onSearch: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
+        modifier = Modifier.noKeyboard(),
         confirmButton = { FocusButton(stringResource(R.string.done), onClick = onClose) },
         title = { Text(stringResource(if (type == "audio") R.string.audio else R.string.subtitles)) },
         text = {

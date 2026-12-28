@@ -61,7 +61,7 @@ fun PinDialog(title: String, onDismiss: () -> Unit, onForgot: (() -> Unit)? = nu
     }
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.clip(Card).background(Panel).border(1.dp, Line, Card).verticalScroll(rememberScrollState()).padding(20.dp)
+            Modifier.noKeyboard().clip(Card).background(Panel).border(1.dp, Line, Card).verticalScroll(rememberScrollState()).padding(20.dp)
                 .testTag("pin")
                 // Cyfry z pilota lub klawiatury.
                 .onPreviewKeyEvent {
