@@ -108,6 +108,8 @@ class AppState(app: Application) : AndroidViewModel(app) {
     var session by mutableStateOf<Profile?>(null)
     // Bez tego profil z PIN-em blokowałby się zaraz po zmianie języka.
     var leftAt = 0L
+    // Ustawienia mają wrócić z otwartą sekcją języka i fokusem na jego przycisku.
+    var languageChanged = false
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -177,7 +179,7 @@ fun KinoraApp(state: AppState) {
                             Screen.Discover -> DiscoverScreen(api, nav, expired)
                             Screen.Libraries -> LibraryScreen(api, nav, profile!!, cache, null, expired)
                             Screen.Favorites -> FavoritesScreen(api, nav, expired)
-                            Screen.Settings -> SettingsScreen(nav, profile!!, store) { profile = it }
+                            Screen.Settings -> SettingsScreen(state, profile!!) { profile = it }
                             is Screen.Library -> LibraryScreen(api, nav, profile!!, cache, screen, expired)
                             else -> Unit
                         }
