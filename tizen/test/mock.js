@@ -26,7 +26,7 @@ const series = { Id: 's1', Name: 'Testowi Odkrywcy', Type: 'Series', ProductionY
 const episodes = ['Niespodziewane moce', 'Pierwsza misja', 'Rośnie zagrożenie'].map((name, i) => ({ ...movies[0], Id: 'e' + i, Name: name, Type: 'Episode', SeriesId: 's1', ParentLogoItemId: 's1', SeasonId: 'z1', SeriesName: series.Name, ParentIndexNumber: 1, IndexNumber: i + 1, UserData: {} }));
 const all = [...movies, series, ...episodes];
 const list = (Items) => ({ Items, TotalRecordCount: Items.length });
-const reports = [];
+const reports = [], asks = [], wanted = { TmdbId: 77, Series: false, Title: 'Film Marzeń', Year: 2024, Overview: 'O spełnianiu próśb.', Poster: 'abc.jpg' };
 // Udawane kłopoty: telewizor nie czyta oryginału albo film ma dźwięk w danym formacie (audio). asked: o co poproszono serwer.
 // denied: brak uprawnienia do napisów; subtitles: odczyty pozycji od pobrania napisów (widać je od drugiego).
 const trouble = { broken: false, audio: null, video: null, uneven: false, refuse: false, asked: [], stopped: 0, denied: false, subtitles: -1, quick: 0, expired: false };
@@ -91,6 +91,14 @@ function start(port, video) {
         let items = all.filter((i) => types.includes(i.Type) && i.Name.toLowerCase().includes(term));
         if (q.get('filters') === 'IsFavorite') items = [];
         return send(list(items));
+      }
+      // Prośby o filmy są tylko w Kinora Server; bez „asking” serwer zachowuje się jak zwykły Jellyfin.
+      if (p.startsWith('Kinora/') && trouble.asking) {
+        if (p.startsWith('Kinora/Posters/')) { res.setHeader('Content-Type', 'image/png'); return res.end(png(90, 60, 120)); }
+        if (req.method === 'POST') { req.resume(); if (trouble.asking === 'full') { res.statusCode = 409; return send({}); } asks.push({ ...wanted, Id: 5, Status: 'new' }); return send({ Status: 'new' }); }
+        if (req.method === 'DELETE') { asks.length = 0; res.statusCode = 204; return res.end(); }
+        if (p.endsWith('/Search')) return send({ Items: [{ ...wanted, Status: asks.length ? 'new' : null }] });
+        return send({ Enabled: true, Left: 10, Items: asks });
       }
       if (p === 'Shows/s1/Seasons') return send(list([{ Id: 'z1', Name: 'Sezon 1' }]));
       if (p === 'Shows/s1/Episodes') return send(list(episodes));

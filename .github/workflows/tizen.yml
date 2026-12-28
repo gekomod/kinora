@@ -30,6 +30,11 @@ jobs:
         run: |
           (cd webos && npm ci --no-audit --no-fund && node build.js)
           NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome JELLYFIN=localhost:8096 SHOTS=$PWD/screens-lg APP_INDEX=webos/dist/index.html node tizen/test/e2e.js
+      - name: Prośby o filmy na Samsungu i LG
+        run: |
+          for index in tizen/index.html webos/dist/index.html; do
+            NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome APP_INDEX=$index node tizen/test/asks.js
+          done
       - name: Zrzuty do gałęzi ci-screens-tizen
         if: always()
         run: |
