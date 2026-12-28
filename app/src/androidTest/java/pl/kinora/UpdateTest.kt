@@ -57,8 +57,7 @@ class UpdateTest {
         app.waitForIdle()
         shot("90-nowa-wersja")
         val now = app.activity.getString(R.string.update_now)
-        // Zawsze, bo przed Androidem 13 pierwszy klawisz tylko wyprowadza okno z trybu dotyku. Przycisk jest skrajny, więc fokus nie ucieknie.
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
+        if (app.onAllNodes(isFocused() and hasText(now)).fetchSemanticsNodes().isEmpty()) instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
         app.waitUntil(10_000) { app.onAllNodes(isFocused() and hasText(now)).fetchSemanticsNodes().isNotEmpty() }
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
         val end = System.currentTimeMillis() + 60_000

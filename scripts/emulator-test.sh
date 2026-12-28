@@ -9,4 +9,5 @@ mkdir -p screens
 adb pull /sdcard/Download/kinora/. screens/ || true
 adb logcat -d | grep -E "AndroidRuntime|System.err|pl\.kinora|FATAL|KinoraTrailer" | tail -60 || true
 adb logcat -d -s TVFOCUS || true
+adb logcat -d -b crash | tail -60 || true
 exit $status
