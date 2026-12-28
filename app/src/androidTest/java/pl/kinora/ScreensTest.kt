@@ -204,6 +204,8 @@ class ScreensTest {
         app.onNodeWithText(text(R.string.set_language)).performScrollTo().performClick()
         app.onNodeWithText("Polski").performScrollTo().performClick()
         waitText("App language")
+        // Sekcja języka zostaje otwarta.
+        waitText("English")
         app.onNodeWithText("English").performScrollTo().performClick()
         waitText("Deutsch")
         shot("18-zmiana-jezyka")
