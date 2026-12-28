@@ -86,6 +86,10 @@ class TvTest {
         val who = app.activity.getString(R.string.who_watches)
         await { app.onAllNodesWithText(who).fetchSemanticsNodes().isNotEmpty() }
         instrumentation.setInTouchMode(false)
+        // Przed Androidem 13 to nie zmienia otwartego okna: wychodzi z trybu dotyku dopiero po klawiszu, który przy tym przepada.
+        val touch = app.activity.window.decorView.isInTouchMode
+        Log.i("TVFOCUS", "tryb dotyku przed OK: $touch")
+        if (touch) key(KeyEvent.KEYCODE_DPAD_UP)
         shot("profile")
         app.mainClock.autoAdvance = false
         key(KeyEvent.KEYCODE_DPAD_CENTER)
