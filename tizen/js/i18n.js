@@ -3,6 +3,7 @@ var TEXTS = {
   'Nie można połączyć z serwerem': ['Cannot connect to the server', 'Keine Verbindung zum Server'],
   'Spróbuj ponownie': ['Try again', 'Erneut versuchen'],
   'Start': ['Home', 'Start'],
+  'Pomiń czołówkę': ['Skip intro', 'Intro überspringen'],
   'Nie ma w bibliotece': ['Not in the library', 'Nicht in der Bibliothek'],
   'Twoje prośby': ['Your requests', 'Deine Wünsche'],
   'Poproś': ['Request', 'Wünschen'],
