@@ -105,7 +105,7 @@ private fun Field(
     onDone: (() -> Unit)? = null,
 ) {
     OutlinedTextField(
-        value, onChange, modifier.fillMaxWidth().height(58.dp),
+        value, onChange, modifier.keyboardOnlyHere().fillMaxWidth().height(58.dp),
         placeholder = { Text(hint, color = Muted, maxLines = 1) },
         leadingIcon = { Icon(icon, null, tint = Muted) },
         trailingIcon = trailing,

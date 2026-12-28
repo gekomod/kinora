@@ -57,5 +57,5 @@ fun localized(base: Context): Context {
     return base.createConfigurationContext(configuration)
 }
 
-private tailrec fun Context.activity(): Activity? =
+internal tailrec fun Context.activity(): Activity? =
     this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
