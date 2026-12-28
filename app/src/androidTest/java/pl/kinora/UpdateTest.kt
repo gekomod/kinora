@@ -1,5 +1,6 @@
 package pl.kinora
 
+import android.os.Build
 import android.view.KeyEvent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
@@ -13,6 +14,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -52,6 +54,8 @@ class UpdateTest {
     }
 
     @Test fun offerAndInstaller() {
+        // Android 11 sam zamyka aplikację (a z nią test), gdy pierwszy raz prosi o instalację; okno instalatora zostaje.
+        assumeTrue(Build.VERSION.SDK_INT != 30)
         app.waitUntil(30_000) { app.onAllNodes(hasTestTag("update")).fetchSemanticsNodes().isNotEmpty() }
         instrumentation.setInTouchMode(false)
         app.waitForIdle()

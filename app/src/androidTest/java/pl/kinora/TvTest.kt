@@ -78,12 +78,10 @@ class TvTest {
         key(KeyEvent.KEYCODE_DPAD_DOWN)
         shot("serwer-w-dol")
         app.onNodeWithTag("server").performTextInput("10.0.2.2")
-        tick(2_000)  // jak człowiek: klawiatura zdąży się otworzyć, zanim zatwierdzimy
         app.onNodeWithTag("server").performImeAction()
         waitTag("user")
         app.onNodeWithTag("user").performTextInput("test")
         app.onNodeWithTag("password").performTextInput("test1234")
-        tick(2_000)
         app.onNodeWithTag("password").performImeAction()
         val who = app.activity.getString(R.string.who_watches)
         await { app.onAllNodesWithText(who).fetchSemanticsNodes().isNotEmpty() }

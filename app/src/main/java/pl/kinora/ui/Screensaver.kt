@@ -2,6 +2,7 @@ package pl.kinora.ui
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -159,6 +161,14 @@ fun NoScreensaver() {
     }
 }
 
+/**
+ * Sterowanie paskami systemowymi. Telewizor ich nie ma, a na Androidzie 11 każde ich ukrycie
+ * i pokazanie wyciąga na ekran klawiaturę z logowania, która zabiera klawisze pilota.
+ */
+fun systemBars(activity: Activity): WindowInsetsControllerCompat? =
+    if (activity.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) null
+    else WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+
 /** Tła z filmów i seriali z tytułem i zegarem. Bez profilu: samo logo i zegar. */
 @Composable
 fun Screensaver(api: Jellyfin?) {
@@ -172,8 +182,7 @@ fun Screensaver(api: Jellyfin?) {
     BackHandler { Saver.activity() }
     // Na telefonie paski systemowe zasłaniały zdjęcie i zegar. Przywracamy tylko te, które były widoczne.
     DisposableEffect(Unit) {
-        val window = (view.context as? Activity)?.window
-        val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val bars = (view.context as? Activity)?.let(::systemBars)
         val shown = ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.systemBars()) != false
         bars?.hide(WindowInsetsCompat.Type.systemBars())
         onDispose { if (shown) bars?.show(WindowInsetsCompat.Type.systemBars()) }

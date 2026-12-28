@@ -57,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -141,12 +140,9 @@ fun LoginScreen(store: ProfileStore, initialServer: String, initialUser: String,
     var code by remember { mutableStateOf<String?>(null) }
     var secret by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val keyboard = LocalSoftwareKeyboardController.current
 
     fun attempt(block: suspend () -> Unit) {
         if (busy) return
-        // Inaczej Android 11 uważa ją za otwartą: zabiera pilotowi OK i Wstecz, a po filmie wyskakuje na ekran.
-        keyboard?.hide()
         busy = true
         error = null
         scope.launch {
