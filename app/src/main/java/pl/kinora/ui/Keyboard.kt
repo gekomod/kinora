@@ -1,5 +1,6 @@
 package pl.kinora.ui
 
+import android.content.Context
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.runtime.DisposableEffect
@@ -13,6 +14,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.delay
 
 /**
@@ -37,4 +39,17 @@ fun Modifier.keyboardOnlyHere(): Modifier = if (Build.VERSION.SDK_INT != Build.V
         }
     }
     onFocusChanged { focused = it.isFocused }
+}
+
+/** Do okien dialogowych i menu: to osobne okna, a na Androidzie 11 zamknięta klawiatura zabiera klawisze także im. */
+fun Modifier.noKeyboard(): Modifier = if (Build.VERSION.SDK_INT != Build.VERSION_CODES.R) this else composed {
+    val root = LocalView.current.rootView
+    DisposableEffect(root) {
+        (root.layoutParams as? WindowManager.LayoutParams)?.let {
+            it.flags = it.flags or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            (root.context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(root, it)
+        }
+        onDispose {}
+    }
+    this
 }

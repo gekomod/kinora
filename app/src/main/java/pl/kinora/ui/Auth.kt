@@ -335,6 +335,7 @@ fun ProfilesScreen(store: ProfileStore, current: Profile?, onPick: (Profile) -> 
     forgot?.let { p ->
         AlertDialog(
             onDismissRequest = { forgot = null },
+            modifier = Modifier.noKeyboard(),
             title = { Text(stringResource(R.string.pin_forgot)) },
             text = { Text(stringResource(R.string.pin_forgot_hint, p.userName)) },
             confirmButton = { FocusButton(stringResource(R.string.pin_remove_profile)) { remove(p); forgot = null } },

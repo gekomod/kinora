@@ -182,6 +182,8 @@ class TvTest {
         // Klawiatura otwiera się w polu tekstowym, a po wyjściu z niego nie wraca przy zmianie atrybutów okna (Android 11).
         app.onNodeWithText(app.activity.getString(R.string.discover)).performSemanticsAction(SemanticsActions.OnClick)
         await { app.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        // Wczytana lista zabiera fokus na pierwszy plakat, więc wchodzimy w pole dopiero po niej.
+        await { focused().contains("NEU") }
         app.onNode(hasSetTextAction()).performSemanticsAction(SemanticsActions.RequestFocus)
         await { keyboardVisible() }
         shot("szukanie")

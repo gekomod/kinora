@@ -95,7 +95,7 @@ fun UpdateDialog(update: Update) {
     if (job != null) NoScreensaver()
     AlertDialog(
         onDismissRequest = later,
-        modifier = Modifier.testTag("update"),
+        modifier = Modifier.testTag("update").noKeyboard(),
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(stringResource(R.string.update_title, update.version)) },
         text = {

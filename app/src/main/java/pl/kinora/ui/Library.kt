@@ -119,7 +119,7 @@ private fun <T> Choice(options: Map<T, Int>, selected: T, onSelect: (T) -> Unit,
     var open by remember { mutableStateOf(false) }
     Box {
         anchor { open = true }
-        DropdownMenu(open, { open = false }) {
+        DropdownMenu(open, { open = false }, Modifier.noKeyboard()) {
             options.forEach { (value, name) ->
                 DropdownMenuItem(
                     text = { Text(stringResource(name)) },

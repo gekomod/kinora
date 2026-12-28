@@ -42,6 +42,7 @@ import pl.kinora.ui.Card
 import pl.kinora.ui.FocusButton
 import pl.kinora.ui.Muted
 import pl.kinora.ui.initialFocus
+import pl.kinora.ui.noKeyboard
 import pl.kinora.ui.tvFocus
 
 private val LANGUAGES = listOf("pl" to R.string.subs_pl, "en" to R.string.subs_en, "de" to R.string.subs_de)
@@ -95,6 +96,7 @@ internal fun SubtitleSearch(
 
     AlertDialog(
         onDismissRequest = onClose,
+        modifier = Modifier.noKeyboard(),
         confirmButton = { FocusButton(stringResource(R.string.done), onClick = onClose) },
         title = { Text(stringResource(R.string.subs_search)) },
         text = {

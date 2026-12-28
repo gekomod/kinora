@@ -298,7 +298,7 @@ private fun SeasonPicker(seasons: List<Item>, selected: String?, count: Int?, on
                 seasons.firstOrNull { it.id == selected }?.name ?: stringResource(R.string.season),
                 icon = Icons.Rounded.KeyboardArrowDown,
             ) { open = true }
-            DropdownMenu(open, { open = false }) {
+            DropdownMenu(open, { open = false }, Modifier.noKeyboard()) {
                 seasons.forEach { s -> DropdownMenuItem({ Text(s.name) }, onClick = { open = false; onSelect(s.id) }) }
             }
         }
@@ -344,7 +344,7 @@ private fun Episode(api: Jellyfin, nav: Navigator, episode: Item, highlighted: B
         }
         Box {
             RoundButton(Icons.Rounded.MoreVert, stringResource(R.string.options), size = 36.dp) { menu = true }
-            DropdownMenu(menu, { menu = false }) {
+            DropdownMenu(menu, { menu = false }, Modifier.noKeyboard()) {
                 DropdownMenuItem({ Text(stringResource(R.string.details)) }, onClick = { menu = false; nav.open(Screen.Detail(episode.id)) })
                 DropdownMenuItem({ Text(stringResource(R.string.from_start)) }, onClick = { menu = false; nav.open(Screen.Player(episode.id, true)) })
                 DropdownMenuItem(
