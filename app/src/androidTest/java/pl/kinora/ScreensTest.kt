@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -195,5 +196,18 @@ class ScreensTest {
         app.mainClock.autoAdvance = false
         pin("1234")
         waitTag("home")
+
+        // Zmiana języka tworzy aktywność od nowa, ale zostajemy w ustawieniach, także z PIN-em.
+        app.onNodeWithText(text(R.string.settings)).performClick()
+        waitText(text(R.string.set_playback))
+        app.mainClock.autoAdvance = true
+        app.onNodeWithText(text(R.string.set_language)).performScrollTo().performClick()
+        app.onNodeWithText("Polski").performScrollTo().performClick()
+        waitText("App language")
+        // Sekcja języka zostaje otwarta.
+        waitText("English")
+        app.onNodeWithText("English").performScrollTo().performClick()
+        waitText("Deutsch")
+        shot("18-zmiana-jezyka")
     }
 }

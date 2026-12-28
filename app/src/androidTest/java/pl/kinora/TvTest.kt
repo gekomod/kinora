@@ -2,6 +2,7 @@ package pl.kinora
 
 import android.util.Log
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -10,7 +11,9 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -142,5 +145,18 @@ class TvTest {
         shot("pin")
         key(KeyEvent.KEYCODE_DPAD_CENTER, 8)
         shot("pin-ustawiony")
+
+        // Język zmieniany raz za razem: fokus zostaje na przycisku, więc OK nie trafia w „Konto i profile”.
+        app.onNodeWithText(app.activity.getString(R.string.set_language)).performSemanticsAction(SemanticsActions.RequestFocus)
+        tick()
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        key(KeyEvent.KEYCODE_DPAD_DOWN)
+        for (language in listOf("Polski", "English", "Deutsch")) {
+            key(KeyEvent.KEYCODE_DPAD_CENTER)
+            await { app.onAllNodesWithText(language).fetchSemanticsNodes().isNotEmpty() }
+            tick(2_000)
+            shot("jezyk-$language")
+            check(focused() == language) { "po zmianie języka na „$language” fokus jest na „${focused()}”" }
+        }
     }
 }

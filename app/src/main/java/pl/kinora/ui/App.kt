@@ -1,8 +1,10 @@
 package pl.kinora.ui
 
+import android.app.Application
 import android.os.SystemClock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -97,17 +99,27 @@ private val MinimalScroll = object : BringIntoViewSpec {}
 
 private const val LOCK_AFTER_MS = 5 * 60_000L
 
+/** Zmiana języka tworzy aktywność od nowa; profil i otwarty ekran muszą to przetrwać (tylko w pamięci). */
+class AppState(app: Application) : AndroidViewModel(app) {
+    val store = ProfileStore(app)
+    val nav = Navigator(mutableStateListOf(if (store.all().isEmpty()) Screen.Login() else Screen.Profiles))
+    var profile by mutableStateOf<Profile?>(null)
+    // Konto z odznaczonym „zapamiętaj mnie” żyje tylko do zamknięcia aplikacji.
+    var session by mutableStateOf<Profile?>(null)
+    // Bez tego profil z PIN-em blokowałby się zaraz po zmianie języka.
+    var leftAt = 0L
+    // Ustawienia mają wrócić z otwartą sekcją języka i fokusem na jego przycisku.
+    var languageChanged = false
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun KinoraApp() {
+fun KinoraApp(state: AppState) {
     val context = LocalContext.current
-    val store = remember { ProfileStore(context.applicationContext) }
-    val nav = remember {
-        Navigator(mutableStateListOf(if (store.all().isEmpty()) Screen.Login() else Screen.Profiles))
-    }
-    var profile by remember { mutableStateOf<Profile?>(null) }
-    // Konto z odznaczonym „zapamiętaj mnie” żyje tylko do zamknięcia aplikacji.
-    var session by remember { mutableStateOf<Profile?>(null) }
+    val store = state.store
+    val nav = state.nav
+    var profile by state::profile
+    var session by state::session
     val api: Jellyfin? = remember(profile?.server, profile?.token) { profile?.let(store::client) }
     val saved = rememberSaveableStateHolder()
     // Wczytane listy biblioteki, żeby po powrocie nie zaczynać od góry.
@@ -127,10 +139,9 @@ fun KinoraApp() {
     // Profil z PIN-em po dłuższej przerwie wraca do ekranu wyboru, żeby dziecko go nie zastało otwartego.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
-        var leftAt = 0L
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) leftAt = SystemClock.elapsedRealtime()
-            if (event == Lifecycle.Event.ON_START && profile?.pin != null && SystemClock.elapsedRealtime() - leftAt > LOCK_AFTER_MS) {
+            if (event == Lifecycle.Event.ON_STOP) state.leftAt = SystemClock.elapsedRealtime()
+            if (event == Lifecycle.Event.ON_START && profile?.pin != null && SystemClock.elapsedRealtime() - state.leftAt > LOCK_AFTER_MS) {
                 profile = null
                 nav.reset(Screen.Profiles)
             }
@@ -168,7 +179,7 @@ fun KinoraApp() {
                             Screen.Discover -> DiscoverScreen(api, nav, expired)
                             Screen.Libraries -> LibraryScreen(api, nav, profile!!, cache, null, expired)
                             Screen.Favorites -> FavoritesScreen(api, nav, expired)
-                            Screen.Settings -> SettingsScreen(nav, profile!!, store) { profile = it }
+                            Screen.Settings -> SettingsScreen(state, profile!!) { profile = it }
                             is Screen.Library -> LibraryScreen(api, nav, profile!!, cache, screen, expired)
                             else -> Unit
                         }
