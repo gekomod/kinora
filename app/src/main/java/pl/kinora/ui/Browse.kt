@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -130,7 +131,8 @@ private fun Found(api: Jellyfin, nav: Navigator, found: List<Item>, term: String
             refresh()
             // Wycofany kafel znika razem z fokusem.
             if (asks.none { it.key == ask.key }) {
-                grid.scrollToItem(0)
+                grid.requestScrollToItem(0)
+                repeat(2) { withFrameNanos {} }
                 runCatching { first.requestFocus() }
             }
         }

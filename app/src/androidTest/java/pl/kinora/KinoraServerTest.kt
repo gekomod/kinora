@@ -121,6 +121,8 @@ class KinoraServerTest {
     private lateinit var profile: Profile
 
     private fun connect(): Jellyfin {
+        // Jednorazowa podpowiedź o pełnym ekranie przejęłaby klawisze.
+        instrumentation.uiAutomation.executeShellCommand("settings put secure immersive_mode_confirmations confirmed").close()
         server.start()
         val address = server.url("/").toString().trimEnd('/')
         val device = Device("test", "kinora-server-test", "1")
