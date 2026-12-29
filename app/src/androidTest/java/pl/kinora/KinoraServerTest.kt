@@ -15,7 +15,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
@@ -244,9 +243,10 @@ class KinoraServerTest {
         // Własne prośby przy pustym polu, pod propozycjami.
         search("")
         val mine = hasText(text(R.string.asks_mine))
+        // Bez performScrollToNode: przy zatrzymanym zegarze nigdy się nie kończy.
         await("własne prośby") {
-            if (seen(hasTestTag("found"))) runCatching { app.onNode(hasTestTag("found")).performScrollToNode(hasTestTag("ask-m77")) }
-            seen(mine) && seen(hasTestTag("ask-m77"))
+            if (!focusOn("ask-m77")) key(KeyEvent.KEYCODE_DPAD_DOWN)
+            seen(mine) && focusOn("ask-m77")
         }
         shot("85-wlasne-prosby")
         openDialog()
