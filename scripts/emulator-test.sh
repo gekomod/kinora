@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # connectedDebugAndroidTest odinstalowuje aplikację, ale zrzuty w /sdcard/Download zostają.
 status=0
-gradle --no-daemon connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class="pl.kinora.${TEST_CLASS:-ScreensTest},pl.kinora.UpdateTest" || status=$?
+classes="pl.kinora.${TEST_CLASS:-ScreensTest},pl.kinora.UpdateTest,pl.kinora.KinoraServerTest"
+[ -z "${ONLY:-}" ] || classes="pl.kinora.$ONLY"
+# Limit krótszy niż limit zadania, żeby zdążyć zebrać zrzuty i logi.
+timeout -k 20 1200 gradle --no-daemon connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class="$classes" || status=$?
 # Treść błędu testu do logu.
 grep -rhA25 "<failure" app/build/outputs/androidTest-results | head -60 || true
 mkdir -p screens

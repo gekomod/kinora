@@ -144,4 +144,16 @@
     <string name="update_failed">Das Update konnte nicht geladen werden</string>
     <string name="update_none">Du hast die neueste Version</string>
     <string name="update_check_failed">Die Update-Suche ist fehlgeschlagen</string>
+    <string name="skip_intro">Intro überspringen</string>
+    <string name="asks_missing">Nicht in der Bibliothek</string>
+    <string name="asks_mine">Deine Wünsche</string>
+    <string name="ask_send">Wünschen</string>
+    <string name="ask_waiting">Wartet</string>
+    <string name="ask_accepted">Kommt bald</string>
+    <string name="ask_rejected">Abgelehnt</string>
+    <string name="ask_done">Verfügbar</string>
+    <string name="ask_withdraw">Zurückziehen</string>
+    <string name="ask_withdraw_hint">Diesen Wunsch zurückziehen?</string>
+    <string name="ask_refused">Das geht nicht. Der Titel wurde vielleicht schon hinzugefügt oder du hast bereits 10 offene Wünsche.</string>
+    <string name="ok">OK</string>
 </resources>

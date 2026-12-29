@@ -144,4 +144,16 @@
     <string name="update_failed">Could not download the update</string>
     <string name="update_none">You have the latest version</string>
     <string name="update_check_failed">Could not check for updates</string>
+    <string name="skip_intro">Skip intro</string>
+    <string name="asks_missing">Not in the library</string>
+    <string name="asks_mine">Your requests</string>
+    <string name="ask_send">Request</string>
+    <string name="ask_waiting">Waiting</string>
+    <string name="ask_accepted">Coming soon</string>
+    <string name="ask_rejected">Declined</string>
+    <string name="ask_done">Available</string>
+    <string name="ask_withdraw">Withdraw</string>
+    <string name="ask_withdraw_hint">Withdraw this request?</string>
+    <string name="ask_refused">This cannot be requested. It may already have been added, or you have 10 requests still waiting.</string>
+    <string name="ok">OK</string>
 </resources>

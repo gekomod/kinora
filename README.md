@@ -78,6 +78,8 @@ Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jelly
   Telewizory Samsung i LG oraz Switch proszą serwer o transkodowanie tylko wtedy, gdy same nie dają rady.
 - **Szukanie napisów** w menu napisów odtwarzacza (Android, iPhone i iPad, telewizory, Windows).
   Działa z serwerem Jellyfin, patrz [Współpraca z Jellyfin](#współpraca-z-jellyfin).
+- **Prośby o filmy** pod wynikami szukania i przycisk **„Pomiń czołówkę”** (Android, Samsung, LG i przeglądarka).
+  Działają z serwerem Kinora-Server; czołówki wymagają włączonego pluginu „Pomiń czołówkę”.
 - **Języki:** polski, angielski i niemiecki (Android, iPhone i iPad, Samsung, LG, Switch).
 - **Pilot Magic** na LG: kursor, kółko i przewijanie po pasku filmu.
 - **Wygaszacz ekranu** na wszystkich platformach poza iPhone'em i iPadem: po 2 minutach bezczynności tła filmów i seriali z tytułem i zegarem. Nie włącza się w czasie odtwarzania; można go wyłączyć w ustawieniach.
