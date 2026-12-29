@@ -1,10 +1,9 @@
 package pl.kinora
 
+import android.os.Looper
+import android.os.Process
+import android.util.Log
 import android.view.KeyEvent
-import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
@@ -19,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.Collections
 import kotlinx.coroutines.runBlocking
@@ -30,20 +30,23 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import pl.kinora.data.Device
 import pl.kinora.data.Jellyfin
-import pl.kinora.player.PlayerScreen
-import pl.kinora.ui.DiscoverScreen
-import pl.kinora.ui.Navigator
+import pl.kinora.data.Profile
+import pl.kinora.data.Updates
+import pl.kinora.ui.AppState
 import pl.kinora.ui.Screen
 
 private const val REAL = "http://10.0.2.2:8096"
 
 /** To, co ma tylko Kinora-Server: prośby i czołówki. Udaje je pośrednik, a resztę podaje testowy Jellyfin. */
 class KinoraServerTest {
-    @get:Rule val app = createAndroidComposeRule<ComponentActivity>()
+    init { Updates.source = "" }  // okno z nową wersją zasłoniłoby ekrany
+
+    @get:Rule val app = createAndroidComposeRule<MainActivity>()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val http = OkHttpClient()
@@ -90,14 +93,52 @@ class KinoraServerTest {
         }
     }
 
-    @After fun stop() = server.shutdown()
+    /** Zawieszony test zająłby emulator aż do limitu zadania, bez śladu dlaczego. */
+    private val watchdog = Thread {
+        try {
+            Thread.sleep(240_000)
+        } catch (e: InterruptedException) {
+            return@Thread
+        }
+        for (thread in listOf(Looper.getMainLooper().thread, testThread)) {
+            Log.i("TVFOCUS", "zawieszony ${thread.name}:")
+            thread.stackTrace.take(45).forEach { Log.i("TVFOCUS", "    $it") }
+        }
+        Thread.sleep(1_000)
+        Process.killProcess(Process.myPid())
+    }
+    private lateinit var testThread: Thread
+
+    @Before fun watch() {
+        testThread = Thread.currentThread()
+        watchdog.start()
+    }
+
+    @After fun stop() {
+        server.shutdown()
+        watchdog.interrupt()
+    }
+
+    private lateinit var profile: Profile
 
     private fun connect(): Jellyfin {
         server.start()
         val address = server.url("/").toString().trimEnd('/')
         val device = Device("test", "kinora-server-test", "1")
-        val profile = runBlocking { Jellyfin(address, device).login("test", "test1234") }
+        profile = runBlocking { Jellyfin(address, device).login("test", "test1234") }
         return Jellyfin(address, device, profile.token, profile.userId)
+    }
+
+    /** Od razu wybrany ekran prawdziwej aplikacji; profilu nie zapisujemy. */
+    private fun show(vararg screens: Screen) {
+        app.mainClock.autoAdvance = false
+        app.runOnUiThread {
+            val state = ViewModelProvider(app.activity)[AppState::class.java]
+            state.profile = profile
+            state.nav.reset(*screens)
+        }
+        instrumentation.setInTouchMode(false)
+        tick()
     }
 
     private fun shot(name: String) {
@@ -121,6 +162,7 @@ class KinoraServerTest {
     private fun seen(what: SemanticsMatcher) = app.onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
 
     private fun await(name: String, found: () -> Boolean) {
+        Log.i("TVFOCUS", "czekam: $name")
         val end = System.currentTimeMillis() + 45_000
         while (!found()) {
             if (System.currentTimeMillis() >= end) {
@@ -139,9 +181,7 @@ class KinoraServerTest {
             val series = api.browse(null, "tvshows").items.first().id
             api.episodes(series, api.seasons(series).first().id).first().id
         }
-        app.mainClock.autoAdvance = false
-        app.setContent { MaterialTheme { PlayerScreen(api, episode, true, onExit = {}, onNext = {}) } }
-        instrumentation.setInTouchMode(false)
+        show(Screen.Home, Screen.Player(episode, true))
         await("przycisk czołówki") { seen(hasTestTag("skip")) }
         // Pasek jest widoczny: fokus przechodzi z „Play” na „Pomiń czołówkę”.
         await("fokus na przycisku") { focusOn("skip") }
@@ -169,11 +209,8 @@ class KinoraServerTest {
     }
 
     @Test fun titleIsRequestedAndWithdrawn() {
-        val api = connect()
-        val nav = Navigator(mutableStateListOf(Screen.Home, Screen.Discover))
-        app.mainClock.autoAdvance = false
-        app.setContent { MaterialTheme { Surface { DiscoverScreen(api, nav) {} } } }
-        instrumentation.setInTouchMode(false)
+        connect()
+        show(Screen.Home, Screen.Discover)
         val dialog = hasTestTag("ask-dialog")
         val inDialog = hasAnyAncestor(dialog)
         fun text(id: Int) = app.activity.getString(id)

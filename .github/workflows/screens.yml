@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Tylko ta klasa testów, np. KinoraServerTest (puste: wszystkie, z odświeżeniem zrzutów)'
+        default: ''
 
 permissions:
   contents: write
@@ -37,6 +41,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           TEST_CLASS: ${{ matrix.test }}
+          ONLY: ${{ inputs.only }}
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
@@ -49,7 +54,7 @@ jobs:
           name: screens-${{ matrix.name }}
           path: screens/
       - name: Zrzuty do gałęzi ci-screens
-        if: always() && matrix.branch
+        if: always() && matrix.branch && !inputs.only
         run: |
           ls screens/*.png >/dev/null 2>&1 || exit 0
           d=$(mktemp -d); cp screens/*.png "$d"; cd "$d"
