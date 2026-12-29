@@ -144,4 +144,16 @@
     <string name="update_failed">Nie udało się pobrać aktualizacji</string>
     <string name="update_none">Masz najnowszą wersję</string>
     <string name="update_check_failed">Nie udało się sprawdzić aktualizacji</string>
+    <string name="skip_intro">Pomiń czołówkę</string>
+    <string name="asks_missing">Nie ma w bibliotece</string>
+    <string name="asks_mine">Twoje prośby</string>
+    <string name="ask_send">Poproś</string>
+    <string name="ask_waiting">Czeka na zgodę</string>
+    <string name="ask_accepted">Będzie dodany</string>
+    <string name="ask_rejected">Odrzucona</string>
+    <string name="ask_done">Już jest</string>
+    <string name="ask_withdraw">Wycofaj</string>
+    <string name="ask_withdraw_hint">Wycofać tę prośbę?</string>
+    <string name="ask_refused">Nie można o to poprosić. Tytuł mógł już zostać dodany albo masz 10 próśb, które jeszcze czekają.</string>
+    <string name="ok">Rozumiem</string>
 </resources>

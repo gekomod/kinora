@@ -189,6 +189,44 @@ class JellyfinTest {
         assertTrue(!Item(id = "x").isNew(now))
     }
 
+    @Test fun introIsReadInSeconds() = runTest {
+        server.enqueue(MockResponse().setBody("""{"Items":[{"Type":"Outro","StartTicks":1,"EndTicks":2},{"Type":"Intro","StartTicks":120000000,"EndTicks":367500000}],"TotalRecordCount":2}"""))
+        val intro = Jellyfin(base(), device, "t", "u").intro("i")!!
+        assertEquals("/jellyfin/MediaSegments/i?includeSegmentTypes=Intro", server.takeRequest().path)
+        assertEquals(Intro(12.0, 36.75), intro)
+        assertEquals(listOf(false, true, true, false), listOf(11.9, 12.0, 34.0, 35.0).map(intro::shownAt))
+    }
+
+    @Test fun serverWithoutIntrosOrRequestsIsFine() = runTest {
+        val api = Jellyfin(base(), device, "t", "u")
+        for (answer in listOf(MockResponse().setResponseCode(404), MockResponse().setBody("<html>"), MockResponse().setResponseCode(500))) {
+            server.enqueue(answer)
+            assertNull(api.intro("i"))
+            server.enqueue(answer)
+            assertEquals(emptyList<Ask>(), api.asks("film"))
+        }
+        server.enqueue(MockResponse().setResponseCode(401))
+        assertEquals(401, (runCatching { api.asks("") }.exceptionOrNull() as HttpError).code)
+    }
+
+    @Test fun titleIsRequestedAndWithdrawn() = runTest {
+        val api = Jellyfin(base(), device, "t", "u")
+        server.enqueue(MockResponse().setBody("""{"Items":[{"TmdbId":2,"Series":true,"Title":"Serial","Year":null,"Overview":null,"Poster":null,"Status":null},{"TmdbId":2,"Series":false,"Title":"Film","Year":2023,"Poster":"abc.jpg","Status":"new"}]}"""))
+        val found = api.asks(" żółć ")
+        assertEquals("/jellyfin/Kinora/Requests/Search?searchTerm=%C5%BC%C3%B3%C5%82%C4%87", server.takeRequest().path)
+        assertEquals(listOf("s2", "m2"), found.map { it.key })
+        assertEquals(listOf("Serial", "Film (2023)"), found.map { it.name })
+        assertNull(api.askPoster(found[0]))
+        assertTrue(api.askPoster(found[1])!!.endsWith("/jellyfin/Kinora/Posters/abc.jpg"))
+        server.enqueue(MockResponse().setBody("{}"))
+        api.ask(found[0])
+        assertEquals("""{"TmdbId":2,"Series":true}""", server.takeRequest().body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(204))
+        api.withdraw(5)
+        val request = server.takeRequest()
+        assertEquals("DELETE /jellyfin/Kinora/Requests/5", request.method + " " + request.path)
+    }
+
     @Test fun nextEpisodeInSeason() {
         val season = listOf(Item(id = "1"), Item(id = "2"))
         assertEquals("2", season.after("1")?.id)

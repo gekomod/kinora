@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,6 +69,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -95,6 +98,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import pl.kinora.R
+import pl.kinora.data.Intro
 import pl.kinora.data.Item
 import pl.kinora.data.Jellyfin
 import pl.kinora.data.Settings
@@ -239,8 +243,22 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
 
     val root = remember { FocusRequester() }
     val playButton = remember { FocusRequester() }
+    val skipButton = remember { FocusRequester() }
+    var playFocused by remember { mutableStateOf(false) }
+    var anyFocus by remember { mutableStateOf(false) }
+    var intro by remember { mutableStateOf<Intro?>(null) }
+    LaunchedEffect(item.id) { if (item.type == "Episode") intro = api.intro(item.id) }
+    val inIntro by remember { derivedStateOf { player.loaded && intro?.shownAt(player.position) == true } }
+    val skip = inIntro && !locked && !failed
+    fun skipIntro() { intro?.let { player.seekTo(it.end) } }
     LaunchedEffect(controls, menu) {
-        if (menu == null) runCatching { if (controls) playButton.requestFocus() else root.requestFocus() }
+        if (menu == null) runCatching { if (!controls) root.requestFocus() else if (skip) skipButton.requestFocus() else playButton.requestFocus() }
+    }
+    // Pojawiający się przycisk bierze fokus tylko z „Play”, a znikający go oddaje.
+    LaunchedEffect(skip) {
+        if (!controls || menu != null) return@LaunchedEffect
+        withFrameNanos {}
+        runCatching { if (skip && playFocused) skipButton.requestFocus() else if (!skip && !anyFocus) playButton.requestFocus() }
     }
     BackHandler(enabled = locked) { controls = true }
 
@@ -258,7 +276,12 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
                 when (key.keyCode) {
                     KeyEvent.KEYCODE_DPAD_LEFT -> { player.seekBy(-10); seeks++ }
                     KeyEvent.KEYCODE_DPAD_RIGHT -> { player.seekBy(10); seeks++ }
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { player.togglePause(); controls = true }
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> when {
+                        // Przytrzymane OK po pominięciu czołówki nie może zatrzymać filmu.
+                        key.repeatCount > 0 -> Unit
+                        skip -> skipIntro()
+                        else -> { player.togglePause(); controls = true }
+                    }
                     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> controls = true
                     else -> return false
                 }
@@ -267,7 +290,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
         return true
     }
 
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }.focusRequester(root).focusable()) {
+    Box(Modifier.fillMaxSize().onFocusChanged { anyFocus = it.hasFocus }.onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }.focusRequester(root).focusable()) {
         AndroidView({ SurfaceView(it).apply { holder.addCallback(player) } }, Modifier.fillMaxSize())
         Box(
             Modifier.fillMaxSize().testTag("video")
@@ -288,7 +311,14 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
             )
         }
         if (controls && !locked) {
-            Controls(api, item, player, playButton, onMenu = { menu = it }, onLock = { locked = true }, onExit = onExit, onUse = { activity++ })
+            Controls(api, item, player, Modifier.onFocusChanged { playFocused = it.hasFocus }.focusRequester(playButton), onMenu = { menu = it }, onLock = { locked = true }, onExit = onExit, onUse = { activity++ })
+        }
+        if (skip) {
+            FocusButton(
+                stringResource(R.string.skip_intro),
+                Modifier.align(Alignment.BottomEnd).padding(end = 32.dp, bottom = 124.dp).focusRequester(skipButton).testTag("skip"),
+                icon = Icons.Rounded.SkipNext,
+            ) { skipIntro() }
         }
         if (controls && locked) {
             RoundButton(Icons.Outlined.LockOpen, stringResource(R.string.lock), Modifier.align(Alignment.BottomStart).padding(24.dp).initialFocus(), size = 56.dp) {
@@ -417,7 +447,7 @@ private fun Controls(
     api: Jellyfin,
     item: Item,
     player: MpvPlayer,
-    playButton: FocusRequester,
+    playButton: Modifier,
     onMenu: (String) -> Unit,
     onLock: () -> Unit,
     onExit: () -> Unit,
@@ -444,7 +474,7 @@ private fun Controls(
             RoundButton(Icons.Rounded.Replay10, "-10 s", size = 56.dp) { player.seekBy(-10); onUse() }
             RoundButton(
                 if (player.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, "Play",
-                Modifier.focusRequester(playButton).testTag("playpause"), size = 76.dp,
+                playButton.testTag("playpause"), size = 76.dp,
             ) { player.togglePause(); onUse() }
             RoundButton(Icons.Rounded.Forward10, "+10 s", size = 56.dp) { player.seekBy(10); onUse() }
         }

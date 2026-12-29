@@ -215,6 +215,39 @@ class Jellyfin(
         ),
     ).items
 
+    /** Czołówka odcinka; null także wtedy, gdy serwer nie ma tej funkcji. */
+    suspend fun intro(itemId: String): Intro? = try {
+        get<SegmentList>(url("MediaSegments/$itemId", "includeSegmentTypes" to "Intro"))
+            .items.firstOrNull { it.type == "Intro" && it.endTicks > it.startTicks }
+            ?.let { Intro(it.startTicks.toDouble() / TICKS_PER_SECOND, it.endTicks.toDouble() / TICKS_PER_SECOND) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Prośby o tytuły są tylko w Kinora-Server; inny serwer daje pustą listę. Bez [term]: własne prośby. */
+    suspend fun asks(term: String): List<Ask> = try {
+        get<AskList>(if (term.isBlank()) url("Kinora/Requests") else url("Kinora/Requests/Search", "searchTerm" to term.trim()))
+            .items.distinctBy { it.key }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (e is HttpError && e.code == 401) throw e
+        emptyList()
+    }
+
+    suspend fun ask(ask: Ask) {
+        call(url("Kinora/Requests"), buildJsonObject { put("TmdbId", ask.tmdbId); put("Series", ask.series) })
+    }
+
+    suspend fun withdraw(id: Long) {
+        call(url("Kinora/Requests/$id"), delete = true)
+    }
+
+    /** Wymaga nagłówka Authorization. */
+    fun askPoster(ask: Ask): String? = ask.poster?.let { url("Kinora/Posters/$it").toString() }
+
     suspend fun item(id: String): Item = get(url("Items/$id", "userId" to userId))
 
     suspend fun seasons(seriesId: String): List<Item> =

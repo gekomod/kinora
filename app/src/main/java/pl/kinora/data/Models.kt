@@ -99,6 +99,43 @@ data class MediaStream(
     @SerialName("VideoRangeType") val range: String? = null,
 )
 
+/** Tytuł spoza biblioteki. [status]: null (można poprosić), "new", "accepted", "rejected" albo "done". */
+@Serializable
+data class Ask(
+    @SerialName("Id") val id: Long? = null,
+    @SerialName("TmdbId") val tmdbId: Int,
+    @SerialName("Series") val series: Boolean = false,
+    @SerialName("Title") val title: String = "",
+    @SerialName("Year") val year: Int? = null,
+    @SerialName("Overview") val overview: String? = null,
+    @SerialName("Poster") val poster: String? = null,
+    @SerialName("Status") val status: String? = null,
+    @SerialName("ItemId") val itemId: String? = null,
+) {
+    /** Film i serial mogą mieć w TMDB ten sam numer. */
+    val key: String get() = (if (series) "s" else "m") + tmdbId
+    val name: String get() = if (year == null) title else "$title ($year)"
+}
+
+@Serializable
+data class AskList(@SerialName("Items") val items: List<Ask> = emptyList())
+
+@Serializable
+data class Segment(
+    @SerialName("Type") val type: String = "",
+    @SerialName("StartTicks") val startTicks: Long = 0,
+    @SerialName("EndTicks") val endTicks: Long = 0,
+)
+
+@Serializable
+data class SegmentList(@SerialName("Items") val items: List<Segment> = emptyList())
+
+/** Czołówka odcinka, w sekundach. */
+data class Intro(val start: Double, val end: Double) {
+    /** W ostatnich dwóch sekundach nie ma już czego pomijać. */
+    fun shownAt(position: Double) = position >= start && position < end - 2
+}
+
 @Serializable
 data class RemoteTrailer(@SerialName("Url") val url: String = "")
 
