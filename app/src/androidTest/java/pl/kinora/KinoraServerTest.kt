@@ -37,6 +37,7 @@ import pl.kinora.data.Jellyfin
 import pl.kinora.data.Profile
 import pl.kinora.data.Updates
 import pl.kinora.ui.AppState
+import pl.kinora.ui.AppUpdate
 import pl.kinora.ui.Screen
 
 private const val REAL = "http://10.0.2.2:8096"
@@ -135,6 +136,8 @@ class KinoraServerTest {
         app.mainClock.autoAdvance = false
         app.runOnUiThread {
             val state = ViewModelProvider(app.activity)[AppState::class.java]
+            // Okno z testu aktualizacji żyje w tym samym procesie i przejęłoby klawisze.
+            AppUpdate.later(app.activity)
             state.profile = profile
             state.nav.reset(*screens)
         }
