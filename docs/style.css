@@ -82,6 +82,10 @@ h2 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); }
 .server .note { margin: 1.4rem 0 0 2.8rem; }
 .server dl { grid-column: 1 / -1; }
 
+.perf { padding-top: clamp(4rem, 8vw, 6rem); }
+.perf .lead { max-width: 44em; }
+.perf strong { color: var(--mint); }
+.perf code { overflow-wrap: anywhere; font: .9em ui-monospace, Consolas, monospace; }
 .can { padding-block: clamp(5rem, 10vw, 8rem) 0; }
 .can dl { margin: 2.6rem 0 2rem; }
 .can dl, .server dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 5vw, 5rem); }
