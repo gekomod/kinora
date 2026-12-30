@@ -68,6 +68,14 @@ jobs:
           for t in 4 5; do tizen/package.sh "0.1.${GITHUB_RUN_NUMBER}" "out/Kinora-Samsung-Tizen$t.wgt" "$t.0"; done
           node tizen/bundle.js "0.1.${GITHUB_RUN_NUMBER}" out/Kinora-Samsung.json
           (cd webos && npm ci --no-audit --no-fund && ./package.sh "0.1.${GITHUB_RUN_NUMBER}" "$GITHUB_WORKSPACE/out/Kinora-LG-webOS.ipk")
+          # Telewizor LG nie może pobrać pliku z wydania (brak CORS), więc kod leży też w gałęzi lg-kod. Musi tam być przed wydaniem.
+          (
+            d=$(mktemp -d); cp out/Kinora-LG.json "$d/${GITHUB_RUN_NUMBER}.json"; cd "$d"
+            git init -q -b lg-kod
+            git -c core.autocrlf=false add ./*.json
+            git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Kinora 0.1.${GITHUB_RUN_NUMBER} dla LG"
+            git push -qf "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" lg-kod
+          )
           cp built/kinora-windows/* out/
           # iOS budujemy tylko na życzenie; link do najnowszego wydania ma działać, więc przechodzi ostatni gotowy plik.
           for t in $(gh release list --limit 50 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName'); do

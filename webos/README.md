@@ -9,6 +9,10 @@ Ten sam kod co w `tizen/`, przerobiony dla starego Chromium (38) przez `build.js
 
 Tryb developera wygasa: trzeba go co jakiś czas przedłużać w aplikacji Developer Mode, inaczej telewizor usunie aplikację.
 
+## Aktualizacje
+Kinora z wydania na GitHubie aktualizuje się sama: przy starcie sprawdza najnowsze wydanie, pobiera sam kod, porównuje jego sumę SHA-256 z podaną przez GitHub i używa go od następnego uruchomienia. Gdy nowy kod nie ruszy, wraca poprzedni. Stan widać w Ustawieniach → Aktualizacje.
+Wersję bez tej pozycji w Ustawieniach trzeba raz zastąpić nową paczką w webOS Dev Manager. Telewizory z webOS 3 i 4 muszą mieć aktualne oprogramowanie, inaczej mogą nie uznać certyfikatu GitHuba.
+
 ## Budowanie i test
     npm install
     ./package.sh 0.1.0 Kinora-LG-webOS.ipk
