@@ -146,6 +146,7 @@ const part = process.env.PART || '', port = (part === 'app' ? 8094 : 8095) - (lg
     await status('package');
     assert.strictEqual(release.downloads, 1);
     assert.deepStrictEqual(await codes(), []);
+    url = pack('0.1.100');
   }
   }
   if (part !== 'start') {
