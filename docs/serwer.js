@@ -18,6 +18,9 @@
       insNote: 'Obraz działa na procesorach amd64 i arm64. <a href="' + README + '">Instalacja bez Dockera</a> jest opisana na GitHubie.',
       canH: 'Co potrafi',
       can: [['Panel w przeglądarce', 'Biblioteki, użytkownicy, urządzenia i kopie zapasowe w jednym miejscu.'], ['Nowe filmy pojawiają się same', 'Serwer zauważa nowe pliki i pobiera do nich opisy i okładki z TMDB.'], ['Osobny postęp dla każdego', 'Każdy użytkownik ma własne „Oglądaj dalej”, obejrzane i ulubione.'], ['Oglądanie bez aplikacji', 'Pod adresem IP_SERWERA:8787/app obejrzysz filmy w przeglądarce telefonu lub komputera.'], ['Filmy, których ekran nie odtworzy', 'Serwer przerabia je w trakcie oglądania dla telewizorów Samsung i LG, Switcha i przeglądarki.'], ['Prośby o filmy', 'Domownik prosi w aplikacji o brakujący tytuł, a Ty w panelu wybierasz „Dodam” albo „Odrzuć”.'], ['Logowanie kodem', 'Aplikacja pokazuje 6 cyfr, a Ty wpisujesz je w panelu. Bez wpisywania hasła pilotem.'], ['Kopia na drugim komputerze', 'Każda kopia bazy może trafiać też do folderu na innym komputerze.']],
+      shotsH: 'Zobacz go w środku', capMedia: 'Biblioteka w panelu', capReq: 'Prośby domowników', capPhone: 'Oglądanie w przeglądarce telefonu',
+      altPanel: 'Pulpit panelu: kto teraz ogląda i co doszło do biblioteki', altMedia: 'Panel z okładkami filmów i seriali', altReq: 'Panel z listą próśb i przyciskami „Dodam” i „Odrzuć”', altPhone: 'Kinora w przeglądarce telefonu',
+      demo: 'Filmy na zrzutach są wymyślone, a obrazki narysowane na potrzeby tej strony.',
       plugH: 'Pluginy, które włączasz sam',
       plug: [['Przenosiny z Jellyfin', 'Przenosi konta, obejrzane filmy i miejsca przerwania. Domownicy logują się starym hasłem.'], ['Pomiń czołówkę', 'Znajduje w nocy czołówki seriali, a w odtwarzaczu pojawia się przycisk do ich pominięcia.'], ['Radarr i Sonarr', 'Gdy zgodzisz się na prośbę, film lub serial od razu trafia do programu, który go szuka.'], ['Discord i Telegram', 'Powiadomienia o nowych filmach, oglądaniu i błędach serwera.']],
       faqH: 'Pytania',
@@ -36,6 +39,9 @@
       insNote: 'The image runs on amd64 and arm64 processors. <a href="' + README + '">Installing without Docker</a> is described on GitHub, in Polish.',
       canH: 'What it can do',
       can: [['A panel in your browser', 'Libraries, users, devices and backups in one place. The panel is in Polish.'], ['New films show up by themselves', 'The server notices new files and gets their descriptions and posters from TMDB.'], ['Separate progress for everyone', 'Each user has their own Continue watching, watched and favourites.'], ['Watching without the app', 'Open SERVER_IP:8787/app to watch in a browser on your phone or computer.'], ['Films your screen can’t play', 'The server converts them as you watch, for Samsung and LG TVs, the Switch and browsers.'], ['Film requests', 'People at home ask for a missing title in the app, and you accept or reject it in the panel.'], ['Sign in with a code', 'The app shows 6 digits and you type them into the panel. No password to enter with a remote.'], ['Backup on another computer', 'Every database backup can also go to a folder on a different computer.']],
+      shotsH: 'See it from the inside', capMedia: 'The library in the panel', capReq: 'Requests from people at home', capPhone: 'Watching in a phone browser',
+      altPanel: 'Panel dashboard: who is watching now and what is new in the library', altMedia: 'Panel with film and series posters', altReq: 'Panel with a list of requests and buttons to accept or reject them', altPhone: 'Kinora in a phone browser',
+      demo: 'The films in the screenshots are made up and the pictures were drawn for this page. The screens are shown in Polish.',
       plugH: 'Plugins you can turn on',
       plug: [['Moving from Jellyfin', 'Brings over accounts, watched films and where you stopped. Everyone signs in with their old password.'], ['Skip intro', 'Finds series intros at night, and the player then shows a button to skip them.'], ['Radarr and Sonarr', 'When you accept a request, the film or series goes straight to the program that looks for it.'], ['Discord and Telegram', 'Notifications about new films, viewing and server errors.']],
       faqH: 'Questions',
@@ -54,6 +60,9 @@
       insNote: 'Das Image läuft auf amd64- und arm64-Prozessoren. Die <a href="' + README + '">Installation ohne Docker</a> ist auf GitHub beschrieben, auf Polnisch.',
       canH: 'Was er kann',
       can: [['Ein Panel im Browser', 'Bibliotheken, Benutzer, Geräte und Sicherungen an einem Ort. Das Panel ist auf Polnisch.'], ['Neue Filme erscheinen von selbst', 'Der Server bemerkt neue Dateien und holt Beschreibungen und Poster von TMDB.'], ['Eigener Stand für alle', 'Jeder Benutzer hat sein eigenes „Weiterschauen“, Gesehenes und Favoriten.'], ['Schauen ohne App', 'Unter SERVER_IP:8787/app schaust du im Browser auf Handy oder Computer.'], ['Filme, die dein Bildschirm nicht abspielt', 'Der Server wandelt sie beim Schauen um, für Samsung- und LG-Fernseher, die Switch und Browser.'], ['Filmwünsche', 'Wer zu Hause einen Titel vermisst, wünscht ihn sich in der App. Du nimmst ihn im Panel an oder lehnst ab.'], ['Anmelden mit Code', 'Die App zeigt 6 Ziffern, die du im Panel eingibst. Kein Passwort mit der Fernbedienung tippen.'], ['Sicherung auf einem anderen Computer', 'Jede Sicherung der Datenbank kann auch in einen Ordner auf einem anderen Computer gehen.']],
+      shotsH: 'So sieht er aus', capMedia: 'Die Bibliothek im Panel', capReq: 'Wünsche aus dem Haushalt', capPhone: 'Schauen im Browser auf dem Handy',
+      altPanel: 'Startseite des Panels: wer gerade schaut und was neu ist', altMedia: 'Panel mit Postern von Filmen und Serien', altReq: 'Panel mit einer Liste der Wünsche und Tasten zum Annehmen und Ablehnen', altPhone: 'Kinora im Browser auf dem Handy',
+      demo: 'Die Filme auf den Bildern sind erfunden und die Motive wurden für diese Seite gezeichnet. Die Bilder zeigen die polnische Version.',
       plugH: 'Plugins, die du selbst einschaltest',
       plug: [['Umzug von Jellyfin', 'Übernimmt Konten, gesehene Filme und angefangene Stellen. Alle melden sich mit ihrem alten Passwort an.'], ['Intro überspringen', 'Findet nachts die Intros von Serien. Im Player erscheint dann eine Taste zum Überspringen.'], ['Radarr und Sonarr', 'Nimmst du einen Wunsch an, geht der Film oder die Serie direkt an das Programm, das danach sucht.'], ['Discord und Telegram', 'Benachrichtigungen über neue Filme, Wiedergaben und Serverfehler.']],
       faqH: 'Fragen',
@@ -72,6 +81,7 @@
     document.title = t.title;
     each('[data-t]', function (e) { e.textContent = t[e.dataset.t]; });
     each('[data-html]', function (e) { e.innerHTML = t[e.dataset.html]; });
+    each('[data-alt]', function (e) { e.alt = t[e.dataset.alt]; });
     each('[data-lang]', function (b) { b.setAttribute('aria-pressed', b.dataset.lang === l); });
     $('steps-srv').innerHTML = t.steps.map(function (s) { return '<li><span>' + s + '</span></li>'; }).join('');
     $('can').innerHTML = pairs(t.can);
