@@ -36,6 +36,7 @@
       srvGo: 'Kinora-Server na GitHubie', srvNote: 'Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jellyfin.',
       srvSteps: ['Na komputerze z Dockerem pobierz plik ustawień:' + GET + '', 'Wpisz w nim foldery ze swoimi filmami i serialami, a potem uruchom serwer:' + RUN + '', 'Otwórz w przeglądarce http://IP_SERWERA:8787 i załóż konto administratora. Dodaj tam też swój darmowy klucz TMDB, żeby filmy miały opisy i okładki.', 'W Kinorze wpisz adres IP_SERWERA:8787 oraz login i hasło z panelu.'],
       srvCan: [['Panel w przeglądarce', 'Biblioteki, użytkownicy, urządzenia i kopie zapasowe w jednym miejscu.'], ['Nowe filmy pojawiają się same', 'Serwer zauważa nowe pliki i pobiera do nich opisy i okładki z TMDB.'], ['Osobny postęp dla każdego', 'Każdy użytkownik ma własne „Oglądaj dalej”, obejrzane i ulubione.'], ['Filmy, których ekran nie odtworzy', 'Serwer przerabia je w trakcie oglądania dla telewizorów Samsung i LG oraz Switcha.']],
+      perfH: 'Lekki serwer na .NET 10 i SQLite', perfP: 'Gdy nikt nie ogląda, Kinora-Server zajmuje <strong>180 MB RAM</strong> i <strong>0,1% CPU</strong>. Działa w kontenerze Dockera (<code>ghcr.io/gekomod/kinora-server:latest</code>) na porcie <code>8787</code> i obsługuje aplikacje Kinora oraz protokół Jellyfin.',
       canH: 'Co znajdziesz w środku', demo: 'Filmy na zrzutach są wymyślone, a obrazki narysowane na potrzeby tej strony.', faqH: 'Pytania',
       legal: 'Kinora jest darmowa i ma otwarty kod na licencji GPL-3.0. Kinora i Kinora-Server nie są częścią projektu Jellyfin.', all: 'Wszystkie wydania', bug: 'Zgłoś błąd',
       devices: {
@@ -62,6 +63,7 @@
       srvGo: 'Kinora-Server on GitHub', srvNote: 'Online subtitle search and live TV only work with Jellyfin for now.',
       srvSteps: ['On a computer with Docker, download the settings file:' + GET + '', 'Enter the folders with your films and series in it, then start the server:' + RUN + '', 'Open http://SERVER_IP:8787 in a browser and create the administrator account. Add your free TMDB key there too, so films get descriptions and posters.', 'In Kinora, enter the address SERVER_IP:8787 and the user name and password from the panel.'],
       srvCan: [['A panel in your browser', 'Libraries, users, devices and backups in one place. The panel is in Polish.'], ['New films show up by themselves', 'The server notices new files and gets their descriptions and posters from TMDB.'], ['Separate progress for everyone', 'Each user has their own Continue watching, watched and favourites.'], ['Films your screen can’t play', 'The server converts them as you watch, for Samsung and LG TVs and the Switch.']],
+      perfH: 'A light server on .NET 10 and SQLite', perfP: 'When nobody is watching, Kinora-Server uses <strong>180 MB of RAM</strong> and <strong>0.1% CPU</strong>. It runs in a Docker container (<code>ghcr.io/gekomod/kinora-server:latest</code>) on port <code>8787</code> and works with the Kinora apps and the Jellyfin protocol.',
       canH: 'What’s inside', demo: 'The films in the screenshots are made up and the pictures were drawn for this page. The app is shown in Polish.', faqH: 'Questions',
       legal: 'Kinora is free and open source under GPL-3.0. Kinora and Kinora-Server are not part of the Jellyfin project.', all: 'All releases', bug: 'Report a problem',
       devices: {
@@ -88,6 +90,7 @@
       srvGo: 'Kinora-Server auf GitHub', srvNote: 'Die Untertitelsuche im Internet und Live-TV funktionieren vorerst nur mit Jellyfin.',
       srvSteps: ['Lade auf einem Computer mit Docker die Einstellungsdatei herunter:' + GET + '', 'Trage darin die Ordner mit deinen Filmen und Serien ein und starte den Server:' + RUN + '', 'Öffne http://SERVER_IP:8787 im Browser und lege das Administratorkonto an. Trage dort auch deinen kostenlosen TMDB-Schlüssel ein, damit Filme Beschreibungen und Poster bekommen.', 'Gib in Kinora die Adresse SERVER_IP:8787 sowie Benutzername und Passwort aus dem Panel ein.'],
       srvCan: [['Ein Panel im Browser', 'Bibliotheken, Benutzer, Geräte und Sicherungen an einem Ort. Das Panel ist auf Polnisch.'], ['Neue Filme erscheinen von selbst', 'Der Server bemerkt neue Dateien und holt Beschreibungen und Poster von TMDB.'], ['Eigener Stand für alle', 'Jeder Benutzer hat sein eigenes „Weiterschauen“, Gesehenes und Favoriten.'], ['Filme, die dein Bildschirm nicht abspielt', 'Der Server wandelt sie beim Schauen um, für Samsung- und LG-Fernseher und die Switch.']],
+      perfH: 'Ein schlanker Server mit .NET 10 und SQLite', perfP: 'Wenn niemand schaut, belegt Kinora-Server <strong>180 MB RAM</strong> und <strong>0,1 % CPU</strong>. Er läuft in einem Docker-Container (<code>ghcr.io/gekomod/kinora-server:latest</code>) auf Port <code>8787</code> und unterstützt die Kinora-Apps sowie das Jellyfin-Protokoll.',
       canH: 'Was drin ist', demo: 'Die Filme auf den Bildern sind erfunden und die Motive wurden für diese Seite gezeichnet. Die App ist auf Polnisch zu sehen.', faqH: 'Fragen',
       legal: 'Kinora ist kostenlos und quelloffen (GPL-3.0). Kinora und Kinora-Server gehören nicht zum Jellyfin-Projekt.', all: 'Alle Versionen', bug: 'Fehler melden',
       devices: {
@@ -152,6 +155,7 @@
     document.documentElement.lang = l;
     document.title = t.title;
     each('[data-t]', function (e) { e.textContent = t[e.dataset.t]; });
+    each('[data-html]', function (e) { e.innerHTML = t[e.dataset.html]; });
     each('[data-alt]', function (e) { e.alt = t[e.dataset.alt]; });
     each('[data-lang]', function (b) { b.setAttribute('aria-pressed', b.dataset.lang === l); });
     $('pick').setAttribute('aria-label', t.device);
