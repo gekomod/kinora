@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://github.com/gekomod/kinora" version="0.1.0" viewmodes="maximized">
     <access origin="*" subdomains="true"/>
+    <!-- allow-navigation włącza ochronę CSP, która domyślnie blokuje kod pobrany przy aktualizacji (boot.js). -->
+    <tizen:content-security-policy>default-src * data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'</tizen:content-security-policy>
     <tizen:allow-navigation>gekomod.github.io *.youtube.com *.youtube-nocookie.com</tizen:allow-navigation>
     <tizen:application id="KinoraTV01.Kinora" package="KinoraTV01" required_version="4.0"/>
     <content src="index.html"/>

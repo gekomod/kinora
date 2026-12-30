@@ -11,7 +11,8 @@ const missing = fs.readdirSync(path.join(app, 'js')).filter((f) => !files.includ
 if (missing.length) throw new Error('index.html nie wczytuje: ' + missing);
 fs.writeFileSync(out, JSON.stringify({
   version: +build[1],
-  shell: +/var SHELL = (\d+);/.exec(fs.readFileSync(path.join(__dirname, 'boot.js'), 'utf8'))[1],
+  // Paczki Samsunga sprzed SHELL 2 blokują pobrany kod, więc mają poprosić o ponowną instalację. LG tego nie dotyczy.
+  shell: app !== __dirname ? 1 : +/var SHELL = (\d+);/.exec(fs.readFileSync(path.join(__dirname, 'boot.js'), 'utf8'))[1],
   css: read('css/style.css'),
   js: files.map((name) => ({ name, text: read('js/' + name) })),
 }));

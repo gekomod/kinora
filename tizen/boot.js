@@ -2,7 +2,7 @@
 // Telewizor nie pozwala aplikacji podmienić paczki .wgt ani .ipk, ale cała Kinora to skrypty i styl, a te można trzymać w pamięci aplikacji.
 // Ten plik jest tylko w paczce i sam się nie aktualizuje. Do index.html wstawia go package.sh, a dla LG webos/build.js.
 (function () {
-  var SHELL = 1; // zwiększ, gdy nowy kod wymaga nowej paczki (inny index.html, uprawnienia, ten plik)
+  var SHELL = 2; // 2: config.xml pozwala uruchomić pobrany kod; zwiększ, gdy nowy kod wymaga nowej paczki (inny index.html, uprawnienia, ten plik)
   var CONFIG = window.BOOT; // {version, files, asset, url, prefix, mirror} z package.sh albo webos/build.js
   var HEALTHY_AFTER = CONFIG.healthyAfter || 8000;
 
@@ -18,6 +18,12 @@
   function save() { try { write('state', state); } catch (e) { /* brak miejsca */ } }
   function drop(name) { if (state[name]) { try { write('code.' + state[name], null); } catch (e) { /* nic */ } } delete state[name]; }
   function reject() { state.bad = state.next; drop('next'); delete state.tries; save(); }
+
+  // Gdy telewizor blokuje kod wstawiony wprost (CSP), pobrany nie ruszy i nie zgłosi błędu: zostaje ten z paczki.
+  var probe = document.createElement('script');
+  probe.text = 'window.BOOT.inline = true;';
+  document.body.appendChild(probe);
+  if (!CONFIG.inline) { drop('good'); drop('next'); delete state.tries; }
 
   if (state.good && state.good <= packaged) drop('good');
   if (state.next && state.next <= packaged) drop('next');
@@ -39,7 +45,7 @@
   function fallBack() {
     if (failed) return;
     failed = true;
-    reject();
+    if (trial) reject(); else { state.bad = running; drop('good'); save(); }
     location.reload();
   }
 
@@ -93,6 +99,7 @@
         if (!latest) return set('failed');
         if (latest <= Math.max(running, packaged) || !asset) return set('current');
         Boot.latest = latest;
+        if (!CONFIG.inline) return set('package');
         if (latest === state.bad && again !== true) return set('rejected');
         var digest = /^sha256:([0-9a-f]{64})$/.exec(asset.digest || '');
         // LG pobiera ten sam plik z adresu, który pozwala na to aplikacji (CORS); pliki wydań na to nie pozwalają.
@@ -167,4 +174,6 @@
     Boot.healthy = true;
     Boot.check();
   }, HEALTHY_AFTER);
+  // Sprawdzony kod też może przestać ruszać; bez tego zostałby czarny ekran na zawsze.
+  else if (running) setTimeout(function () { if (!document.getElementById('app').firstChild) fallBack(); }, HEALTHY_AFTER);
 })();

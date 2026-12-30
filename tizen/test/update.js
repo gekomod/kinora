@@ -129,6 +129,24 @@ const part = process.env.PART || '', port = (part === 'app' ? 8094 : 8095) - (lg
   await start();
   await status('package');
   assert.deepStrictEqual(await codes(), [101]);
+  // Sprawdzony kod, który przestał rysować ekran, ustępuje temu z paczki.
+  await page.evaluate(() => { const key = 'kinora.boot.code.101', code = JSON.parse(localStorage.getItem(key)); code.js = [{ name: 'pusty.js', text: '' }]; localStorage.setItem(key, JSON.stringify(code)); });
+  await start();
+  await page.waitForFunction(() => window.APP_VERSION === '0.1.100' && document.querySelector('#app .screen'), null, { timeout: 15000 });
+  assert.deepStrictEqual(await codes(), []);
+  if (!lg) {
+    // Telewizor blokuje kod wstawiony wprost: działa kod z paczki, nic się nie pobiera, a Ustawienia proszą o instalację.
+    publish(109);
+    await start();
+    await status('ready');
+    url = pack('0.1.100', DEFAULT_CSP);
+    await start();
+    await page.waitForSelector('#app .screen');
+    assert.strictEqual(await version(), '0.1.100');
+    await status('package');
+    assert.strictEqual(release.downloads, 1);
+    assert.deepStrictEqual(await codes(), []);
+  }
   }
   if (part !== 'start') {
   // Cała aplikacja działa z pobranego kodu, a aktualizację widać w Ustawieniach.
