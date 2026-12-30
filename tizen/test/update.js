@@ -1,4 +1,4 @@
-// Samodzielna aktualizacja na Samsungu: paczka z package.sh, udawane wydania i prawdziwa przeglądarka.
+// Samodzielna aktualizacja na Samsungu, a z TV=lg na LG: paczka z package.sh (LG: z webos/build.js), udawane wydania i prawdziwa przeglądarka.
 const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -10,35 +10,42 @@ const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 
 // PART=start albo PART=app uruchamia połowę testu, więc obie mogą iść równocześnie.
-const part = process.env.PART || '', port = part === 'app' ? 8094 : 8095, home = 'http://127.0.0.1:' + port;
+const lg = process.env.TV === 'lg';
+const part = process.env.PART || '', port = (part === 'app' ? 8094 : 8095) - (lg ? 2 : 0), mockPort = lg ? 8098 : 8097, home = 'http://127.0.0.1:' + port;
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kinora-'));
   const tizen = path.join(__dirname, '..');
   const unix = (p) => p.replace(/\\/g, '/');
+  const webos = path.join(tizen, '..', 'webos'), code = path.join(dir, 'code'), asset = lg ? 'Kinora-LG.json' : 'Kinora-Samsung.json';
+  if (lg) execFileSync(process.execPath, [path.join(webos, 'build.js'), code]);
   const pack = (version) => {
     const wgt = path.join(dir, 'k.wgt'), app = path.join(dir, 'app');
+    if (lg) execFileSync(process.execPath, [path.join(webos, 'build.js'), app, version, 'updates'], { env: { ...process.env, UPDATE_URL: home + '/latest', UPDATE_MIRROR: home + '/lg/' } });
+    else {
     execFileSync('bash', [unix(path.join(tizen, 'package.sh')), version, unix(wgt)], { env: { ...process.env, UPDATE_URL: home + '/latest', UPDATE_PREFIX: home + '/' } });
     fs.rmSync(app, { recursive: true, force: true });
     execFileSync('python3', ['-c', 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', wgt, app]);
+    }
     const index = path.join(app, 'index.html'), config = path.join(app, 'config.js');
-    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('window.BOOT = {', '$& healthyAfter: 2500,'));
+    fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('window.BOOT = {', '$& "healthyAfter": 2500,'));
     return pathToFileURL(index).href;
   };
 
   let release = null;
-  const publish = (version, change = () => {}, asset = {}) => {
+  const publish = (version, change = () => {}, more = {}) => {
     const file = path.join(dir, 'b.json');
-    execFileSync(process.execPath, [path.join(tizen, 'bundle.js'), '0.1.' + version, file]);
+    execFileSync(process.execPath, [path.join(tizen, 'bundle.js'), '0.1.' + version, file, ...(lg ? [code] : [])]);
     const bundle = JSON.parse(fs.readFileSync(file, 'utf8'));
     change(bundle);
     const body = Buffer.from(JSON.stringify(bundle));
-    release = { body, downloads: 0, info: { tag_name: 'v0.1.' + version, assets: [{ name: 'inny.wgt' }, { name: 'Kinora-Samsung.json', browser_download_url: home + '/code', digest: 'sha256:' + crypto.createHash('sha256').update(body).digest('hex'), ...asset }] } };
+    release = { body, version, downloads: 0, info: { tag_name: 'v0.1.' + version, assets: [{ name: 'inny.wgt' }, { name: asset, browser_download_url: home + '/code', digest: 'sha256:' + crypto.createHash('sha256').update(body).digest('hex'), ...more }] } };
   };
   const server = http.createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+    // Jak na GitHubie: plik wydania nie ma CORS, więc LG bierze kod z gałęzi lg-kod.
+    if (!lg || req.url !== '/code') res.setHeader('Access-Control-Allow-Origin', '*');
     if (!release) { res.statusCode = 500; return res.end(); }
-    if (req.url === '/code') { release.downloads++; return res.end(release.body); }
+    if (req.url === (lg ? '/lg/' + release.version + '.json' : '/code')) { release.downloads++; return res.end(release.body); }
     res.end(JSON.stringify(release.info));
   }).listen(port);
 
@@ -102,9 +109,11 @@ const part = process.env.PART || '', port = part === 'app' ? 8094 : 8095, home =
   await start();
   await status('failed');
   publish(106, undefined, { browser_download_url: 'http://localhost:' + port + '/code' });
+  if (!lg) {
   await start();
   await status('failed');
   assert.strictEqual(release.downloads, 0, 'z obcego adresu nic nie pobiera');
+  }
   publish(107, (b) => { b.shell = 99; });
   await start();
   await status('package');
@@ -123,8 +132,8 @@ const part = process.env.PART || '', port = part === 'app' ? 8094 : 8095, home =
   if (!fs.existsSync(video)) execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=24', '-t', '600', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-g', '48', '-movflags', '+faststart', video]);
   const shots = path.resolve(process.env.SHOTS || 'screens-update');
   fs.mkdirSync(shots, { recursive: true });
-  const mock = await require('./mock').start(8097, video);
-  await require('./flow')(page, { server: '127.0.0.1:8097', shots, mock });
+  const mock = await require('./mock').start(mockPort, video);
+  await require('./flow')(page, { server: '127.0.0.1:' + mockPort, shots, mock });
   // Ręczna instalacja nowszej paczki wygrywa z pobranym kodem.
   url = pack('0.1.200');
   await start();

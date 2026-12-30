@@ -16,7 +16,7 @@ prefix="${UPDATE_PREFIX:-https://github.com/gekomod/kinora/releases/download/}"
 files="$(grep -oE 'src="js/[a-z0-9]+\.js"' index.html | sed -E "s#src=\"js/(.*)\"#'\1'#" | paste -sd, -)"
 sed -i '/<script src="js\//d' "$tmp/index.html"
 sed -i "s#</body>#  <script src=\"config.js\"></script>\n  <script src=\"boot.js\"></script>\n&#" "$tmp/index.html"
-echo "window.BOOT = { version: '$version', files: [$files], url: '$url', prefix: '$prefix' };" > "$tmp/config.js"
+echo "window.BOOT = { version: '$version', files: [$files], asset: 'Kinora-Samsung.json', url: '$url', prefix: '$prefix' };" > "$tmp/config.js"
 sed -i "s/required_version=\"4\.0\"/required_version=\"$required\"/" "$tmp/config.xml"
 rm -f "$out"
 (cd "$tmp" && zip -qr "$out" .)

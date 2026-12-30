@@ -30,6 +30,8 @@ jobs:
         run: |
           (cd webos && npm ci --no-audit --no-fund && node build.js)
           NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome JELLYFIN=localhost:8096 SHOTS=$PWD/screens-lg APP_INDEX=webos/dist/index.html node tizen/test/e2e.js
+      - name: Samodzielna aktualizacja na LG
+        run: TV=lg NODE_PATH=/tmp/pw/node_modules CHANNEL=chrome SHOTS=$PWD/screens-update-lg node tizen/test/update.js
       - name: Prośby o filmy na Samsungu i LG
         run: |
           for index in tizen/index.html webos/dist/index.html; do

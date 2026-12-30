@@ -1,9 +1,9 @@
-// Start na Samsungu: uruchamia kod z paczki albo nowszy, pobrany wcześniej z wydania na GitHubie.
-// Telewizor nie pozwala aplikacji podmienić paczki .wgt, ale cała Kinora to skrypty i styl, a te można trzymać w pamięci aplikacji.
-// Ten plik jest tylko w paczce i sam się nie aktualizuje. Do index.html wstawia go package.sh; wersja dla LG go nie ma.
+// Start na Samsungu i LG: uruchamia kod z paczki albo nowszy, pobrany wcześniej z wydania na GitHubie.
+// Telewizor nie pozwala aplikacji podmienić paczki .wgt ani .ipk, ale cała Kinora to skrypty i styl, a te można trzymać w pamięci aplikacji.
+// Ten plik jest tylko w paczce i sam się nie aktualizuje. Do index.html wstawia go package.sh, a dla LG webos/build.js.
 (function () {
   var SHELL = 1; // zwiększ, gdy nowy kod wymaga nowej paczki (inny index.html, uprawnienia, ten plik)
-  var CONFIG = window.BOOT; // {version, files, url, prefix} z package.sh
+  var CONFIG = window.BOOT; // {version, files, asset, url, prefix, mirror} z package.sh albo webos/build.js
   var HEALTHY_AFTER = CONFIG.healthyAfter || 8000;
 
   function build(version) { var m = /^v?0\.1\.(\d+)$/.exec(version || ''); return m ? +m[1] : 0; }
@@ -86,7 +86,7 @@
         var release, asset;
         try {
           release = JSON.parse(text);
-          asset = release.assets.filter(function (a) { return a.name === 'Kinora-Samsung.json'; })[0];
+          asset = release.assets.filter(function (a) { return a.name === CONFIG.asset; })[0];
         } catch (e) { return set('failed'); }
         var latest = build(release && release.tag_name);
         if (!latest) return set('failed');
@@ -94,9 +94,11 @@
         Boot.latest = latest;
         if (latest === state.bad && again !== true) return set('rejected');
         var digest = /^sha256:([0-9a-f]{64})$/.exec(asset.digest || '');
-        if (!digest || String(asset.browser_download_url).indexOf(CONFIG.prefix) !== 0) return set('failed');
+        // LG pobiera ten sam plik z adresu, który pozwala na to aplikacji (CORS); pliki wydań na to nie pozwalają.
+        var source = CONFIG.mirror ? CONFIG.mirror + latest + '.json' : String(asset.browser_download_url);
+        if (!digest || source.indexOf(CONFIG.mirror || CONFIG.prefix) !== 0) return set('failed');
         set('loading');
-        get(asset.browser_download_url, 'arraybuffer', function (buffer) {
+        get(source, 'arraybuffer', function (buffer) {
           try {
             if (!buffer || sha256(new Uint8Array(buffer)) !== digest[1]) return set('failed');
             var fresh = JSON.parse(new TextDecoder('utf-8').decode(buffer));
