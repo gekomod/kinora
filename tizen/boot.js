@@ -52,7 +52,8 @@
       document.body.appendChild(script);
     });
   } else {
-    if (trial) window.addEventListener('error', function (e) { if (e.message && !Boot.healthy) fallBack(); });
+    // Błąd przy samym wczytywaniu przychodzi, zanim powstanie Boot.
+    if (trial) window.addEventListener('error', function (e) { if (e.message && !(Boot && Boot.healthy)) fallBack(); });
     var link = document.querySelector('link[rel=stylesheet]'), style = document.createElement('style');
     style.textContent = code.css;
     link.parentNode.replaceChild(style, link);

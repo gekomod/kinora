@@ -80,7 +80,7 @@ const part = process.env.PART || '', port = (part === 'app' ? 8094 : 8095) - (lg
   await start();
   assert.strictEqual(await version(), '0.1.101', 'zostaje także bez internetu');
   // Wydanie z błędem przy starcie: od razu wraca poprzednie i nie jest pobierane w kółko.
-  publish(102, (b) => { b.js[3].text = 'throw new Error("zepsute");'; });
+  publish(102, (b) => { b.js.find((f) => f.name === 'i18n.js').text = 'throw new Error("zepsute");'; });
   await start();
   await status('ready');
   await start();
