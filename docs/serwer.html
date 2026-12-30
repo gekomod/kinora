@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinora-Server: domowy serwer filmów i seriali</title>
+<meta name="description" content="Darmowy serwer filmów i seriali do domu, z panelem w przeglądarce. Działa w Dockerze, na .NET 10 i SQLite, bez Jellyfin.">
+<meta name="theme-color" content="#08141b">
+<link rel="canonical" href="https://gekomod.github.io/kinora/serwer.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kinora-Server: domowy serwer filmów i seriali">
+<meta property="og:description" content="Darmowy serwer filmów i seriali do domu, z panelem w przeglądarce. Działa w Dockerze, na .NET 10 i SQLite, bez Jellyfin.">
+<meta property="og:url" content="https://gekomod.github.io/kinora/serwer.html">
+<meta property="og:image" content="https://gekomod.github.io/kinora/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -8 100 100'%3E%3Cpath fill='%2323867f' d='M18 0H42L22 84H0z'/%3E%3Cpath fill='%237fd6c9' d='M68 0H100L55 42 30 46z'/%3E%3Cpath fill='%232f9c93' d='M30 46L55 40 90 84H58z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/big-shoulders-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#instalacja" data-t="skip">Przejdź do instalacji</a>
+<header class="top wrap">
+  <a class="brand" href="./" aria-label="Kinora">
+    <svg viewBox="0 0 100 84" aria-hidden="true"><path fill="#23867f" d="M18 0H42L22 84H0z"/><path fill="#7fd6c9" d="M68 0H100L55 42 30 46z"/><path fill="#2f9c93" d="M30 46L55 40 90 84H58z"/></svg>
+    <span>Kinora</span>
+  </a>
+  <nav>
+    <div class="langs" role="group" aria-label="Język / Language / Sprache">
+      <button type="button" data-lang="pl" lang="pl" aria-label="Polski">PL</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button><button type="button" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+    </div>
+    <a href="./" data-t="app">Aplikacja</a>
+    <a href="https://github.com/gekomod/kinora-server">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="srv-hero wrap">
+    <h1 data-t="h1">Twój własny serwer filmów w domu</h1>
+    <p class="lead" data-t="lead"></p>
+    <div class="files"><a href="#instalacja" data-t="go">Zainstaluj w Dockerze</a></div>
+    <noscript><p class="need">Opis i instalacja: <a href="https://github.com/gekomod/kinora-server#readme">README na GitHubie</a>.</p></noscript>
+  </section>
+
+  <section class="perf wrap" id="kinora-server-performance">
+    <h2 data-t="perfH">Lekki serwer na .NET 10 i SQLite</h2>
+    <p data-html="perfP"></p>
+  </section>
+
+  <section class="install wrap" id="instalacja">
+    <h2 data-t="insH">Instalacja w Dockerze</h2>
+    <div>
+      <ol class="steps" id="steps-srv"></ol>
+      <p class="note" data-html="insNote"></p>
+    </div>
+  </section>
+
+  <section class="can wrap">
+    <h2 data-t="canH">Co potrafi</h2>
+    <dl id="can"></dl>
+  </section>
+
+  <section class="can wrap">
+    <h2 data-t="plugH">Pluginy, które włączasz sam</h2>
+    <dl id="plug"></dl>
+  </section>
+
+  <section class="faq wrap">
+    <h2 data-t="faqH">Pytania</h2>
+    <div id="faq"></div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p data-t="legal">Kinora-Server jest darmowy i ma otwarty kod na licencji GPL-3.0. Nie jest częścią projektu Jellyfin.</p>
+  <p><a href="https://github.com/gekomod/kinora-server/releases" data-t="all">Wszystkie wydania</a> <a href="https://github.com/gekomod/kinora-server/issues" data-t="bug">Zgłoś błąd</a> <a href="https://github.com/gekomod/kinora-server">GitHub</a></p>
+</footer>
+<script src="serwer.js"></script>
+</body>
+</html>
