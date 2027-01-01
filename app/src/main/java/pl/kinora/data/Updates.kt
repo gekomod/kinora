@@ -29,8 +29,13 @@ object Updates {
             if (!it.isSuccessful) { it.close(); throw HttpError(it.code) }
         }
 
+    /** Pliki pasujące do urządzenia, od najlepszego. Zwykłe wymagają Androida 8. */
+    fun files(sdk: Int, abis: List<String>): List<String> =
+        if (sdk < 26) abis.filter { it == "armeabi-v7a" }.map { "kinora-$it-android7.apk" }
+        else abis.map { "kinora-$it.apk" } + "kinora-universal.apk"
+
     /** Nowsze wydanie z plikiem dla tego urządzenia albo null. */
-    suspend fun check(current: Int, abis: List<String>, http: OkHttpClient = Jellyfin.defaultClient): Update? = withContext(Dispatchers.IO) {
+    suspend fun check(current: Int, names: List<String>, http: OkHttpClient = Jellyfin.defaultClient): Update? = withContext(Dispatchers.IO) {
         // Wersja zbudowana lokalnie ma numer 1 i inny podpis.
         if (source.isEmpty() || current <= 1) return@withContext null
         try {
@@ -39,7 +44,7 @@ object Updates {
             val build = Regex("""v0\.1\.(\d+)""").matchEntire(tag)?.groupValues?.get(1)?.toInt() ?: throw IOException("Nieznana wersja $tag")
             if (build <= current) return@withContext null
             val files = release.getValue("assets").jsonArray.map { it.jsonObject }.associateBy { it.getValue("name").jsonPrimitive.content }
-            val file = (abis.map { "kinora-$it.apk" } + "kinora-universal.apk").firstNotNullOfOrNull(files::get) ?: return@withContext null
+            val file = names.firstNotNullOfOrNull(files::get) ?: return@withContext null
             val url = file.getValue("browser_download_url").jsonPrimitive.content
             val digest = file["digest"]?.jsonPrimitive?.content.orEmpty()
             if (!digest.startsWith("sha256:") || (source == LATEST && !url.startsWith(TRUSTED))) return@withContext null

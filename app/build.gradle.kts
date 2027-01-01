@@ -4,13 +4,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// -Pandroid7: osobny plik dla telewizorów z Androidem 7 (np. Sony Bravia z 2015 roku), budowany obok zwykłych.
+val android7 = providers.gradleProperty("android7").isPresent
+if (android7) layout.buildDirectory = file("build/android7")
+
 android {
     namespace = "pl.kinora"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "pl.kinora"
-        minSdk = 26
+        minSdk = if (android7) 24 else 26
         targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1.$versionCode"
@@ -35,13 +39,16 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // java.time jest w systemie dopiero od Androida 8.
+        isCoreLibraryDesugaringEnabled = android7
     }
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
-            isUniversalApk = true
+            // x86 tylko do testu na emulatorze.
+            if (android7) include("armeabi-v7a", "x86") else include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            isUniversalApk = !android7
         }
     }
 }
@@ -59,6 +66,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("dev.jdtech.mpv:libmpv:1.1.0")
+
+    if (android7) add("coreLibraryDesugaring", "com.android.tools:desugar_jdk_libs:2.1.5")
 
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation(composeBom)

@@ -4,10 +4,10 @@ status=0
 classes="pl.kinora.${TEST_CLASS:-ScreensTest},pl.kinora.UpdateTest,pl.kinora.KinoraServerTest"
 [ -z "${ONLY:-}" ] || classes="pl.kinora.$ONLY"
 # Limit krótszy niż limit zadania, żeby zdążyć zebrać zrzuty i logi.
-timeout -k 20 1200 gradle --no-daemon connectedDebugAndroidTest \
+timeout -k 20 1200 gradle --no-daemon connectedDebugAndroidTest ${GRADLE_ARGS:-} \
   -Pandroid.testInstrumentationRunnerArguments.class="$classes" || status=$?
 # Treść błędu testu do logu.
-grep -rhA25 "<failure" app/build/outputs/androidTest-results | head -60 || true
+grep -rhA25 "<failure" app/build/outputs/androidTest-results app/build/android7/outputs/androidTest-results 2>/dev/null | head -60 || true
 mkdir -p screens
 adb pull /sdcard/Download/kinora/. screens/ || true
 adb logcat -d | grep -E "AndroidRuntime|System.err|pl\.kinora|FATAL|KinoraTrailer" | tail -60 || true

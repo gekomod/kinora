@@ -41,21 +41,29 @@ class UpdatesTest {
 
     @Test fun picksFileForDevice() = runTest {
         release("kinora-universal.apk", "kinora-x86.apk", "kinora-armeabi-v7a.apk")
-        val found = Updates.check(84, listOf("arm64-v8a", "armeabi-v7a"))!!
+        val found = Updates.check(84, Updates.files(34, listOf("arm64-v8a", "armeabi-v7a")))!!
         assertEquals(90, found.build)
         assertEquals("0.1.90", found.version)
         assertTrue(found.url.endsWith("/kinora-armeabi-v7a.apk"))
         assertNull(server.takeRequest().getHeader("Authorization"))
         release("kinora-universal.apk")
-        assertTrue(Updates.check(84, listOf("riscv64"))!!.url.endsWith("/kinora-universal.apk"))
+        assertTrue(Updates.check(84, Updates.files(34, listOf("riscv64")))!!.url.endsWith("/kinora-universal.apk"))
+    }
+
+    @Test fun android7GetsOnlyItsOwnFile() = runTest {
+        val names = Updates.files(24, listOf("armeabi-v7a", "armeabi"))
+        release("kinora-universal.apk", "kinora-armeabi-v7a.apk", "kinora-armeabi-v7a-android7.apk")
+        assertTrue(Updates.check(84, names)!!.url.endsWith("/kinora-armeabi-v7a-android7.apk"))
+        release("kinora-universal.apk", "kinora-armeabi-v7a.apk")
+        assertNull("zwykły plik się nie zainstaluje", Updates.check(84, names))
     }
 
     @Test fun nothingNewer() = runTest {
         release("kinora-universal.apk")
-        assertNull(Updates.check(90, emptyList()))
+        assertNull(Updates.check(90, Updates.files(34, emptyList())))
         assertNull("wersja lokalna nie pyta", Updates.check(1, emptyList()))
         release("Kinora.nro")
-        assertNull("brak pliku dla Androida", Updates.check(84, emptyList()))
+        assertNull("brak pliku dla Androida", Updates.check(84, Updates.files(34, emptyList())))
         server.enqueue(MockResponse().setBody("<html>"))
         assertTrue(runCatching { Updates.check(84, emptyList()) }.exceptionOrNull() is java.io.IOException)
     }

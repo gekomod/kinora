@@ -14,6 +14,7 @@ Wszystkie pliki są w [najnowszym wydaniu](https://github.com/gekomod/kinora/rel
 |---|---|---|
 | Telefon i nowsze Android TV | Android 8.0+ | [kinora-arm64-v8a.apk](https://github.com/gekomod/kinora/releases/latest/download/kinora-arm64-v8a.apk) |
 | Starsze Android TV | Android 8.0+ | [kinora-armeabi-v7a.apk](https://github.com/gekomod/kinora/releases/latest/download/kinora-armeabi-v7a.apk) |
+| Android TV z Androidem 7 (np. Sony Bravia z 2015) | Android 7.0 | [kinora-armeabi-v7a-android7.apk](https://github.com/gekomod/kinora/releases/latest/download/kinora-armeabi-v7a-android7.apk) |
 | Android, gdy nie wiesz | Android 8.0+ | [kinora-universal.apk](https://github.com/gekomod/kinora/releases/latest/download/kinora-universal.apk) |
 | Samsung TV 2018 | Tizen 4.0 | [Kinora-Samsung-Tizen4.wgt](https://github.com/gekomod/kinora/releases/latest/download/Kinora-Samsung-Tizen4.wgt) |
 | Samsung TV od 2019 | Tizen 5.0+ | [Kinora-Samsung-Tizen5.wgt](https://github.com/gekomod/kinora/releases/latest/download/Kinora-Samsung-Tizen5.wgt) |
