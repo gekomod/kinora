@@ -153,8 +153,8 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
                     settings.subtitles = it
                 }
                 if (OldBravia.here) {
-                    val sizes = listOf("" to R.string.picture_auto, "original" to R.string.picture_original, "1080" to R.string.picture_1080, "720" to R.string.picture_720)
-                    Cycle(stringResource(R.string.picture), sizes, quality) { quality = it; settings.quality = it }
+                    val sizes = listOf("" to R.string.film_quality_auto, "original" to R.string.film_quality_original, "1080" to R.string.film_quality_1080, "720" to R.string.film_quality_720)
+                    Cycle(stringResource(R.string.film_quality), sizes, quality) { quality = it; settings.quality = it }
                 }
                 Toggle(stringResource(R.string.autoplay), autoplay) { autoplay = it; settings.autoplay = it }
                 Toggle(stringResource(R.string.fill_screen), fill) { fill = it; settings.fill = it }
