@@ -108,7 +108,7 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
     var answer by remember { mutableStateOf<Int?>(null) }
     fun checkUpdate() {
         scope.launch {
-            answer = null
+            answer = R.string.update_checking
             answer = try {
                 if (AppUpdate.ask()) null else R.string.update_none
             } catch (e: IOException) {
@@ -173,7 +173,8 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
                 Toggle(stringResource(R.string.set_saver), Saver.enabled) { Saver.enable(context, it) }
             }
             if (OldBravia.here) Section(
-                Icons.Outlined.SystemUpdate, stringResource(R.string.set_update), stringResource(answer ?: R.string.releases),
+                Icons.Outlined.SystemUpdate, stringResource(R.string.set_update),
+                "${stringResource(R.string.version, BuildConfig.VERSION_NAME)}  •  ${stringResource(answer ?: R.string.releases)}",
                 onClick = { checkUpdate() },
             )
             Section(

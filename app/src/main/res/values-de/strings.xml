@@ -164,4 +164,5 @@
     <string name="film_quality_1080">Bis 1080p</string>
     <string name="film_quality_720">Bis 720p</string>
     <string name="preparing">Der Server bereitet eine leichtere Version des Films vor…</string>
+    <string name="update_checking">Wird geprüft…</string>
 </resources>
