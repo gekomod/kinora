@@ -32,7 +32,7 @@ class UpdateTest {
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest) =
                     if (request.path == "/latest") {
-                        MockResponse().setBody("""{"tag_name":"v0.1.99999","assets":[{"name":"kinora-universal.apk","browser_download_url":"${server.url("/a.apk")}","digest":"sha256:$sha"}]}""")
+                        MockResponse().setBody("""{"tag_name":"v0.1.99999","assets":[{"name":"${Updates.files(Build.VERSION.SDK_INT, emptyList()).single()}","browser_download_url":"${server.url("/a.apk")}","digest":"sha256:$sha"}]}""")
                     } else MockResponse().setBody(Buffer().write(apk))
             }
             server.start()

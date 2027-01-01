@@ -31,7 +31,7 @@ object Updates {
 
     /** Pliki pasujące do urządzenia, od najlepszego. Zwykłe wymagają Androida 8. */
     fun files(sdk: Int, abis: List<String>): List<String> =
-        if (sdk < 26) abis.filter { it == "armeabi-v7a" }.map { "kinora-$it-android7.apk" }
+        if (sdk < 26) listOf("kinora-armeabi-v7a-android7.apk")
         else abis.map { "kinora-$it.apk" } + "kinora-universal.apk"
 
     /** Nowsze wydanie z plikiem dla tego urządzenia albo null. */
