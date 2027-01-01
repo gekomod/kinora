@@ -66,6 +66,17 @@ class JellyfinTest {
         assertTrue(body.contains("\"PositionTicks\":900000000"))
     }
 
+    @Test fun serverPreparesSmallerFilm() = runTest {
+        server.enqueue(MockResponse().setBody("""{"MediaSources":[{"Id":"m","TranscodingUrl":"/Videos/i/main.m3u8?ApiKey=t"}],"PlaySessionId":"s"}"""))
+        val film = Jellyfin(base(), device, "t", "u").transcode("i", "m", 1280, 2)!!
+        assertEquals(base() + "/Videos/i/main.m3u8?ApiKey=t", film.url)
+        assertEquals("s", film.session)
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, "\"Property\":\"Width\",\"Value\":\"1280\"" in body && "\"AudioStreamIndex\":2" in body && "\"EnableDirectPlay\":false" in body)
+        server.enqueue(MockResponse().setBody("""{"MediaSources":[{"Id":"m"}],"PlaySessionId":"s"}"""))
+        assertNull("serwer odmówił", Jellyfin(base(), device, "t", "u").transcode("i", "m", 1280, null))
+    }
+
     @Test fun movieLibraryIsSearchedRecursively() = runTest {
         server.enqueue(MockResponse().setBody("""{"Items":[]}"""))
         Jellyfin(base(), device, "t", "u").browse("lib", "movies")

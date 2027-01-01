@@ -39,6 +39,10 @@ class MpvPlayer(
     var tracks by mutableStateOf(emptyList<Track>())
         private set
 
+    /** Klatki zgubione od początku filmu. */
+    val drops: Long get() = lost.values.sum()
+    private val lost = mutableMapOf<String, Long>()
+
     var onFinished: () -> Unit = {}
     var onError: () -> Unit = {}
 
@@ -81,6 +85,7 @@ class MpvPlayer(
         mpv.observeProperty("pause", MPVLib.MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("paused-for-cache", MPVLib.MpvFormat.MPV_FORMAT_FLAG)
         mpv.observeProperty("track-list/count", MPVLib.MpvFormat.MPV_FORMAT_INT64)
+        DROPS.forEach { mpv.observeProperty(it, MPVLib.MpvFormat.MPV_FORMAT_INT64) }
         mpv.observeProperty("aid", MPVLib.MpvFormat.MPV_FORMAT_STRING)
         mpv.observeProperty("sid", MPVLib.MpvFormat.MPV_FORMAT_STRING)
     }
@@ -152,7 +157,9 @@ class MpvPlayer(
         }
     }
 
-    override fun eventProperty(property: String, value: Long) { refreshTracks() }
+    override fun eventProperty(property: String, value: Long) {
+        if (property in DROPS) main.post { lost[property] = value } else refreshTracks()
+    }
     override fun eventProperty(property: String, value: String) { refreshTracks() }
 
     override fun event(eventId: Int) {
@@ -206,5 +213,9 @@ class MpvPlayer(
         alive = false
         mpv.removeObserver(this)
         mpv.destroy()
+    }
+
+    private companion object {
+        val DROPS = listOf("frame-drop-count", "decoder-frame-drop-count")
     }
 }

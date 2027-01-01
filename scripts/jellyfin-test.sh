@@ -25,6 +25,13 @@ add Bajki "Śnieżna Wyprawa" 2014 6 0x4fb0a8
 add Bajki "Big Buck Bunny" 2008 6 0x5a9a4a
 sed -i 's#</movie>#<trailer>https://www.youtube.com/watch?v=aqz-KE-bpKQ</trailer></movie>#' "$PWD/testmedia/Bajki/Big Buck Bunny (2008)/movie.nfo"
 
+# Ten film jest w 1080p i ma napisy w środku: stara Sony Bravia prosi serwer o mniejszy obraz.
+B="$PWD/testmedia/Bajki/Dzielny Borsuk i Zaginiona Latarnia (2016)/Dzielny Borsuk i Zaginiona Latarnia (2016).mkv"
+rm "$B"
+printf '1\n00:00:00,500 --> 00:02:00,000\nNapisy z pliku\n' > "$PWD/testmedia/napisy.srt"
+ffmpeg -loglevel error -f lavfi -i testsrc2=size=1920x1080:rate=24 -f lavfi -i sine=frequency=300 -i "$PWD/testmedia/napisy.srt" -t 120 \
+  -map 0 -map 1 -map 2 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 48 -c:a aac -c:s srt -metadata:s:s:0 language=pol "$B"
+
 # Serial z jednym sezonem i trzema odcinkami.
 S="$PWD/testmedia/Seriale/Testowi Odkrywcy (2026)"
 mkdir -p "$S/Season 01"

@@ -157,4 +157,11 @@
     <string name="ask_withdraw_hint">Diesen Wunsch zurückziehen?</string>
     <string name="ask_refused">Das geht nicht. Der Titel wurde vielleicht schon hinzugefügt oder du hast bereits 10 offene Wünsche.</string>
     <string name="ok">OK</string>
+    <string name="set_update">Aktualisierung</string>
+    <string name="quality">Bildqualität</string>
+    <string name="quality_auto">Automatisch</string>
+    <string name="quality_original">Original</string>
+    <string name="quality_1080">Bis 1080p</string>
+    <string name="quality_720">Bis 720p</string>
+    <string name="preparing">Der Server bereitet eine leichtere Version des Films vor…</string>
 </resources>

@@ -76,6 +76,7 @@ Szukanie napisów w sieci i telewizja na żywo działają na razie tylko z Jelly
 
 - **Profile** w stylu „Kto ogląda?” (Android, iPhone i iPad, telewizory, Windows).
 - **Oryginalny plik bez transkodowania** na Androidzie, iPhonie, iPadzie i Windows.
+  Wyjątek: Sony Bravia z Androidem 7 prosi serwer o lżejszy obraz (do 1080p lub 720p), gdy film jest za duży albo klatkuje.
   Telewizory Samsung i LG oraz Switch proszą serwer o transkodowanie tylko wtedy, gdy same nie dają rady.
 - **Szukanie napisów** w menu napisów odtwarzacza (Android, iPhone i iPad, telewizory, Windows).
   Działa z serwerem Jellyfin, patrz [Współpraca z Jellyfin](#współpraca-z-jellyfin).

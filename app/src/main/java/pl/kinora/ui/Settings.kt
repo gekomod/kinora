@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -47,6 +48,7 @@ import java.io.IOException
 import kotlinx.coroutines.launch
 import pl.kinora.BuildConfig
 import pl.kinora.R
+import pl.kinora.data.OldBravia
 import pl.kinora.data.Profile
 import pl.kinora.data.Settings
 
@@ -101,8 +103,19 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
     var subtitles by remember { mutableStateOf(settings.subtitles) }
     var autoplay by remember { mutableStateOf(settings.autoplay) }
     var fill by remember { mutableStateOf(settings.fill) }
+    var quality by remember { mutableStateOf(settings.quality) }
     val scope = rememberCoroutineScope()
     var answer by remember { mutableStateOf<Int?>(null) }
+    fun checkUpdate() {
+        scope.launch {
+            answer = null
+            answer = try {
+                if (AppUpdate.ask()) null else R.string.update_none
+            } catch (e: IOException) {
+                R.string.update_check_failed
+            }
+        }
+    }
     fun flip(id: String) { open = if (open == id) null else id }
 
     Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
@@ -139,6 +152,10 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
                     subtitles = it
                     settings.subtitles = it
                 }
+                if (OldBravia.here) {
+                    val sizes = listOf("" to R.string.quality_auto, "original" to R.string.quality_original, "1080" to R.string.quality_1080, "720" to R.string.quality_720)
+                    Cycle(stringResource(R.string.quality), sizes, quality) { quality = it; settings.quality = it }
+                }
                 Toggle(stringResource(R.string.autoplay), autoplay) { autoplay = it; settings.autoplay = it }
                 Toggle(stringResource(R.string.fill_screen), fill) { fill = it; settings.fill = it }
             }
@@ -155,20 +172,15 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
             Box(Modifier.fillMaxWidth().clip(Card).background(Color(0x9917242D)).border(1.dp, Line, Card).padding(16.dp)) {
                 Toggle(stringResource(R.string.set_saver), Saver.enabled) { Saver.enable(context, it) }
             }
+            if (OldBravia.here) Section(
+                Icons.Outlined.SystemUpdate, stringResource(R.string.set_update), stringResource(answer ?: R.string.releases),
+                onClick = { checkUpdate() },
+            )
             Section(
                 Icons.Outlined.Info, stringResource(R.string.set_about), stringResource(R.string.version, BuildConfig.VERSION_NAME),
                 open = open == "about", onClick = { flip("about") },
             ) {
-                FocusButton(stringResource(R.string.releases), primary = false) {
-                    scope.launch {
-                        answer = null
-                        answer = try {
-                            if (AppUpdate.ask()) null else R.string.update_none
-                        } catch (e: IOException) {
-                            R.string.update_check_failed
-                        }
-                    }
-                }
+                FocusButton(stringResource(R.string.releases), primary = false) { checkUpdate() }
                 answer?.let { Text(stringResource(it), color = Muted, fontSize = 14.sp) }
                 Text("GPL-3.0 • mpv + FFmpeg", color = Muted, fontSize = 12.sp)
             }

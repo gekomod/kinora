@@ -21,6 +21,16 @@ class Settings(context: Context) {
         get() = prefs.getString("subtitles", "")!!
         set(value) = prefs.edit().putString("subtitles", value).apply()
 
+    /** Tylko [OldBravia]: "" (automatycznie), "original", "1080" albo "720". */
+    var quality: String
+        get() = prefs.getString("quality", "")!!
+        set(value) = prefs.edit().putString("quality", value).remove("autoWidth").apply()
+
+    /** Szerokość obrazu, do której trzeba było zejść, bo film klatkował; 0: nie trzeba było. */
+    var autoWidth: Int
+        get() = prefs.getInt("autoWidth", 0)
+        set(value) = prefs.edit().putInt("autoWidth", value).apply()
+
     /** Numer wydania, którego użytkownik nie chciał instalować. */
     var skippedUpdate: Int
         get() = prefs.getInt("skippedUpdate", 0)
@@ -43,8 +53,10 @@ class Settings(context: Context) {
     fun playerOptions(appLanguage: String): Map<String, String> = playerOptions(audio, subtitles, fill, appLanguage)
 }
 
+internal val LANGUAGES = mapOf("pl" to listOf("pol", "pl"), "en" to listOf("eng", "en"), "de" to listOf("ger", "deu", "de"))
+
 fun playerOptions(audio: String, subtitles: String, fill: Boolean, appLanguage: String): Map<String, String> = buildMap {
-    val codes = mapOf("pl" to "pol,pl", "en" to "eng,en", "de" to "ger,deu,de")
+    val codes = LANGUAGES.mapValues { it.value.joinToString(",") }
     codes[audio.ifEmpty { appLanguage }]?.let { put("alang", it) }
     codes[subtitles]?.let { put("slang", it) }
     if (subtitles == "no") put("sid", "no")
