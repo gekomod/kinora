@@ -1,4 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- libmpv deklaruje Androida 8, ale wersja 1.1.0 dla armeabi-v7a i x86 nie używa niczego nowszego niż Android 7.
+         Po zmianie wersji libmpv trzeba to sprawdzić od nowa. -->
+    <uses-sdk tools:overrideLibrary="dev.jdtech.mpv" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -11,6 +15,7 @@
         android:icon="@drawable/icon"
         android:label="Kinora"
         android:theme="@android:style/Theme.Material.NoActionBar"
+        android:networkSecurityConfig="@xml/network"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

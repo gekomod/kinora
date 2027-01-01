@@ -61,7 +61,8 @@
     <string name="volume">Głośność</string>
     <string name="error_auth">Błędna nazwa użytkownika lub hasło</string>
     <string name="error_network">Nie można połączyć z serwerem</string>
-    <string name="error_server">Pod tym adresem nie ma serwera Jellyfin</string>
+    <string name="error_server">Pod tym adresem nie odpowiada Kinora-Server ani Jellyfin. Sprawdź adres i port, np. 192.168.1.10:8787</string>
+    <string name="error_certificate">To urządzenie nie ufa certyfikatowi serwera. W domu wpisz adres lokalny, np. 192.168.1.10:8787</string>
     <string name="error_play">Nie można odtworzyć tego pliku na tym urządzeniu</string>
     <string name="all">Wszystko</string>
     <string name="titles">tytułów</string>

@@ -1,6 +1,7 @@
 package pl.kinora.player
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -12,6 +13,7 @@ import dev.jdtech.mpv.MPVLib
 import java.io.File
 import java.security.KeyStore
 import java.security.cert.X509Certificate
+import pl.kinora.R
 
 data class Track(val id: Int, val type: String, val label: String, val selected: Boolean)
 
@@ -47,13 +49,15 @@ class MpvPlayer(
     private var started = false
 
     init {
+        // Telewizory z Androidem 7 mają mało pamięci, a obraz prosto z dekodera wymaga Androida 8.
+        val old = Build.VERSION.SDK_INT < 26
         mapOf(
             "profile" to "fast",
             "vo" to "gpu",
             "gpu-context" to "android",
             "opengl-es" to "yes",
             // Najpierw sprzęt, w razie porażki dekodowanie programowe (FFmpeg w aplikacji).
-            "hwdec" to "mediacodec,mediacodec-copy",
+            "hwdec" to if (old) "mediacodec-copy" else "mediacodec,mediacodec-copy",
             "hwdec-codecs" to "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1",
             "ao" to "audiotrack",
             "tls-verify" to "yes",
@@ -61,8 +65,8 @@ class MpvPlayer(
             "sub-fonts-dir" to "/system/fonts",
             "sub-font" to "Roboto",
             "http-header-fields" to "Authorization: $authorization",
-            "demuxer-max-bytes" to "64MiB",
-            "demuxer-max-back-bytes" to "32MiB",
+            "demuxer-max-bytes" to if (old) "32MiB" else "64MiB",
+            "demuxer-max-back-bytes" to if (old) "8MiB" else "32MiB",
             "network-timeout" to "30",
             "idle" to "yes",
             "force-window" to "no",
@@ -86,6 +90,8 @@ class MpvPlayer(
         val file = File(context.cacheDir, "cacert.pem")
         val store = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
         file.bufferedWriter().use { out ->
+            // Te same dodatkowe certyfikaty co w res/xml/network.xml.
+            out.write(context.resources.openRawResource(R.raw.letsencrypt).bufferedReader().use { it.readText() })
             for (alias in store.aliases()) {
                 val cert = store.getCertificate(alias) as? X509Certificate ?: continue
                 out.write("-----BEGIN CERTIFICATE-----\n")

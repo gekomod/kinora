@@ -39,7 +39,7 @@ object AppUpdate {
         private set
     private var checked = false
 
-    private suspend fun find() = Updates.check(BuildConfig.VERSION_CODE, Build.SUPPORTED_ABIS.toList())
+    private suspend fun find() = Updates.check(BuildConfig.VERSION_CODE, Updates.files(Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS.toList()))
 
     /** Raz na uruchomienie, po cichu. Odłożona wersja nie wraca, dopiero następna. */
     suspend fun onStart(context: Context) {

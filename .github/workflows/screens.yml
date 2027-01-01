@@ -22,6 +22,8 @@ jobs:
           - { name: tv, test: TvTest, api: 34, target: android-tv, arch: x86, device: tv_1080p, branch: ci-screens-tv }
           # Android przed 13 zmienia język inną drogą, a 11 ma kłopot z klawiaturą; takich telewizorów jest dużo.
           - { name: tv-android11, test: TvTest, api: 30, target: android-tv, arch: x86, device: tv_1080p }
+          # Osobny plik dla Androida 7.
+          - { name: tv-android7, test: TvTest, api: 24, target: android-tv, arch: x86, device: tv_1080p, gradle: -Pandroid7 }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -41,6 +43,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           TEST_CLASS: ${{ matrix.test }}
+          GRADLE_ARGS: ${{ matrix.gradle }}
           ONLY: ${{ inputs.only }}
         with:
           api-level: ${{ matrix.api }}

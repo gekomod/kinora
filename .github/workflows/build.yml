@@ -35,7 +35,11 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: gradle --no-daemon testDebugUnitTest assembleDebug
+        # Drugi przebieg: osobny plik dla Androida 7; lint pilnuje, by nie wołał funkcji z nowszych systemów.
+        run: |
+          gradle --no-daemon testDebugUnitTest assembleDebug
+          gradle --no-daemon -Pandroid7 assembleDebug lintDebug
+          cp app/build/android7/outputs/apk/debug/app-armeabi-v7a-debug.apk app/build/outputs/apk/debug/app-armeabi-v7a-android7-debug.apk
       - name: Odcisk klucza
         run: |
           s=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -84,7 +88,7 @@ jobs:
           [ -f out/Kinora-iOS.ipa ] || { echo "::error::Żadne wydanie nie ma Kinora-iOS.ipa. Uruchom build z opcją ios."; [ "$IOS" = true ]; }
           gh release create "v0.1.${GITHUB_RUN_NUMBER}" out/*.apk out/*.wgt out/*.ipk out/*.exe out/*.json $(ls out/*.ipa 2>/dev/null) --latest \
             --title "Kinora 0.1.${GITHUB_RUN_NUMBER}" \
-            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro. iPhone i iPad: Kinora-iOS.ipa przez AltStore lub Sideloadly (aktualizowana rzadziej niż pozostałe)." \
+            --notes "Windows 10 i 11: Kinora-Windows-Setup.exe. Telefon i nowsze TV: arm64-v8a. Starsze TV: armeabi-v7a. TV z Androidem 7: armeabi-v7a-android7. Nie wiesz: universal. Samsung TV 2018: Kinora-Samsung-Tizen4.wgt, od 2019: Kinora-Samsung-Tizen5.wgt. LG TV od 2016: Kinora-LG-webOS.ipk. Nintendo Switch (z Atmosphère): Kinora.nro. iPhone i iPad: Kinora-iOS.ipa przez AltStore lub Sideloadly (aktualizowana rzadziej niż pozostałe)." \
             --target "$GITHUB_SHA"
       - name: Kopia libmpv
         # Źródło kasuje stare kompilacje, a bez tego pliku nie powstanie instalator dla Windows.
