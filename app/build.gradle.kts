@@ -42,6 +42,8 @@ android {
         // java.time jest w systemie dopiero od Androida 8.
         isCoreLibraryDesugaringEnabled = android7
     }
+    // Tylko wołanie funkcji, których nie ma w Androidzie 7.
+    if (android7) lint { checkOnly += "NewApi" }
     splits {
         abi {
             isEnable = true
