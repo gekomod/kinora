@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7.0 nie zna certyfikatów głównych Let's Encrypt (ISRG Root X1 i X2), a ma je wiele domowych serwerów.
+     Domowe serwery często działają też po zwykłym HTTP w sieci lokalnej. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/letsencrypt" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

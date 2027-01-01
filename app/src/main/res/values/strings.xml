@@ -61,7 +61,8 @@
     <string name="volume">Volume</string>
     <string name="error_auth">Wrong username or password</string>
     <string name="error_network">Cannot connect to the server</string>
-    <string name="error_server">No Jellyfin server found at this address</string>
+    <string name="error_server">No Kinora-Server or Jellyfin found at this address. Check the address and port, e.g. 192.168.1.10:8787</string>
+    <string name="error_certificate">This device does not trust the server\'s certificate. At home, enter the local address, e.g. 192.168.1.10:8787</string>
     <string name="error_play">This file cannot be played on this device</string>
     <string name="all">All</string>
     <string name="titles">titles</string>

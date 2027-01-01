@@ -13,6 +13,7 @@ import dev.jdtech.mpv.MPVLib
 import java.io.File
 import java.security.KeyStore
 import java.security.cert.X509Certificate
+import pl.kinora.R
 
 data class Track(val id: Int, val type: String, val label: String, val selected: Boolean)
 
@@ -89,6 +90,8 @@ class MpvPlayer(
         val file = File(context.cacheDir, "cacert.pem")
         val store = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
         file.bufferedWriter().use { out ->
+            // Te same dodatkowe certyfikaty co w res/xml/network.xml.
+            out.write(context.resources.openRawResource(R.raw.letsencrypt).bufferedReader().use { it.readText() })
             for (alias in store.aliases()) {
                 val cert = store.getCertificate(alias) as? X509Certificate ?: continue
                 out.write("-----BEGIN CERTIFICATE-----\n")

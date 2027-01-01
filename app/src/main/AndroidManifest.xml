@@ -15,6 +15,7 @@
         android:icon="@drawable/icon"
         android:label="Kinora"
         android:theme="@android:style/Theme.Material.NoActionBar"
+        android:networkSecurityConfig="@xml/network"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

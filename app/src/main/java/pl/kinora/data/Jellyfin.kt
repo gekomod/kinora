@@ -1,7 +1,9 @@
 package pl.kinora.data
 
 import java.io.IOException
+import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -42,13 +44,17 @@ fun serverCandidates(input: String): List<String> {
     val hasPort = Regex(""":\d+$""").containsMatchIn(text.substringBefore('/'))
     val order = if (isLocal(host)) listOf("http", "https") else listOf("https", "http")
     val plain = order.map { "$it://$text" }
-    // W sieci lokalnej bez portu próbujemy też domyślnych portów Jellyfin.
-    val ports = if (!hasPort && isLocal(host) && '/' !in text) listOf("http://$text:8096", "https://$text:8920") else emptyList()
+    // W sieci lokalnej bez portu próbujemy też domyślnych portów Jellyfin i Kinora-Server.
+    val ports = if (!hasPort && isLocal(host) && '/' !in text) listOf("http://$text:8096", "http://$text:8787", "https://$text:8920") else emptyList()
     return (ports + plain).mapNotNull(::normalizeServer).distinct()
 }
 
-/** Pierwszy adres, pod którym odpowiada Jellyfin, albo null. */
+/** Serwer odpowiada, ale urządzenie nie ufa jego certyfikatowi. */
+class BadCertificate(cause: Throwable) : IOException(cause)
+
+/** Pierwszy adres, pod którym odpowiada serwer, albo null. */
 suspend fun findServer(input: String, device: Device): String? {
+    var certificate: Exception? = null
     for (address in serverCandidates(input)) {
         try {
             Jellyfin(address, device).info()
@@ -57,8 +63,10 @@ suspend fun findServer(input: String, device: Device): String? {
             throw e
         } catch (e: Exception) {
             // Próbujemy następny.
+            if (e is SSLException && generateSequence<Throwable>(e) { it.cause }.any { it is CertificateException }) certificate = e
         }
     }
+    certificate?.let { throw BadCertificate(it) }
     return null
 }
 

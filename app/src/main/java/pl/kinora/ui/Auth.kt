@@ -73,6 +73,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import pl.kinora.R
+import pl.kinora.data.BadCertificate
 import pl.kinora.data.HttpError
 import pl.kinora.data.Jellyfin
 import pl.kinora.data.pinMatches
@@ -152,6 +153,8 @@ fun LoginScreen(store: ProfileStore, initialServer: String, initialUser: String,
                 throw e
             } catch (e: HttpError) {
                 error = if (e.code == 401) R.string.error_auth else R.string.error_network
+            } catch (e: BadCertificate) {
+                error = R.string.error_certificate
             } catch (e: Exception) {
                 error = R.string.error_network
             }

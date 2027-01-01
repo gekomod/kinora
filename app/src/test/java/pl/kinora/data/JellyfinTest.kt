@@ -119,6 +119,7 @@ class JellyfinTest {
         assertEquals("https://filmy.example.pl", serverCandidates("filmy.example.pl").first())
         assertEquals(listOf("http://192.168.1.5:8096", "https://192.168.1.5:8096"), serverCandidates("192.168.1.5:8096"))
         assertEquals("http://192.168.1.5:8096", serverCandidates("192.168.1.5").first())
+        assertTrue("port Kinora-Server", "http://192.168.1.5:8787" in serverCandidates("192.168.1.5"))
         assertEquals(listOf("https://x.pl"), serverCandidates("https://x.pl/"))
         assertTrue(serverCandidates("  ").isEmpty())
     }
