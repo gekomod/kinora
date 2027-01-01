@@ -158,10 +158,10 @@
     <string name="ask_refused">This cannot be requested. It may already have been added, or you have 10 requests still waiting.</string>
     <string name="ok">OK</string>
     <string name="set_update">Update</string>
-    <string name="quality">Picture quality</string>
-    <string name="quality_auto">Automatic</string>
-    <string name="quality_original">Original</string>
-    <string name="quality_1080">Up to 1080p</string>
-    <string name="quality_720">Up to 720p</string>
+    <string name="picture">Picture quality</string>
+    <string name="picture_auto">Automatic</string>
+    <string name="picture_original">Original</string>
+    <string name="picture_1080">Up to 1080p</string>
+    <string name="picture_720">Up to 720p</string>
     <string name="preparing">The server is preparing a lighter version of the film…</string>
 </resources>
