@@ -76,6 +76,15 @@ data class UserData(@SerialName("PlaybackPositionTicks") val positionTicks: Long
 @Serializable
 data class MediaSource(@SerialName("Id") val id: String, @SerialName("MediaStreams") val streams: List<MediaStream> = emptyList())
 
+@Serializable
+data class PlaybackInfo(
+    @SerialName("MediaSources") val sources: List<PreparedSource> = emptyList(),
+    @SerialName("PlaySessionId") val session: String? = null,
+)
+
+@Serializable
+data class PreparedSource(@SerialName("TranscodingUrl") val transcodingUrl: String? = null)
+
 /** Napisy znalezione przez serwer (wtyczkę, np. OpenSubtitles), jeszcze niepobrane. */
 @Serializable
 data class RemoteSubtitle(
@@ -97,6 +106,8 @@ data class MediaStream(
     @SerialName("DisplayTitle") val title: String? = null,
     @SerialName("Width") val width: Int? = null,
     @SerialName("VideoRangeType") val range: String? = null,
+    @SerialName("IsDefault") val isDefault: Boolean = false,
+    @SerialName("IsTextSubtitleStream") val isText: Boolean = false,
 )
 
 /** Tytuł spoza biblioteki. [status]: null (można poprosić), "new", "accepted", "rejected" albo "done". */

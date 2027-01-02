@@ -1,5 +1,6 @@
 package pl.kinora.data
 
+import java.io.File
 import java.io.IOException
 import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
@@ -10,8 +11,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -269,6 +273,63 @@ class Jellyfin(
     fun streamUrl(itemId: String, mediaSourceId: String): String =
         url("Videos/$itemId/stream", "static" to true, "mediaSourceId" to mediaSourceId).toString()
 
+    class Transcode(val url: String, val session: String)
+
+    /** Film przerobiony przez serwer: H.264 nie szerszy niż [width]. Null, gdy serwer odmówił. */
+    suspend fun transcode(itemId: String, mediaSourceId: String, width: Int, audioIndex: Int?): Transcode? {
+        val rate = if (width > 1280) 20_000_000 else 8_000_000
+        val body = buildJsonObject {
+            put("UserId", userId)
+            put("MediaSourceId", mediaSourceId)
+            if (audioIndex != null) put("AudioStreamIndex", audioIndex)
+            put("MaxStreamingBitrate", rate)
+            put("EnableDirectPlay", false)
+            put("EnableDirectStream", false)
+            put("EnableTranscoding", true)
+            put("AllowVideoStreamCopy", false)
+            put("AllowAudioStreamCopy", true)
+            putJsonObject("DeviceProfile") {
+                put("MaxStreamingBitrate", rate)
+                putJsonArray("TranscodingProfiles") {
+                    addJsonObject {
+                        put("Type", "Video")
+                        put("Container", "ts")
+                        put("Protocol", "hls")
+                        put("Context", "Streaming")
+                        put("VideoCodec", "h264")
+                        put("AudioCodec", "aac,ac3")
+                        put("MaxAudioChannels", "6")
+                        putJsonArray("Conditions") {
+                            addJsonObject {
+                                put("Condition", "LessThanEqual")
+                                put("Property", "Width")
+                                put("Value", "$width")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val answer: PlaybackInfo = json.decodeFromString(call(url("Items/$itemId/PlaybackInfo", "userId" to userId), body))
+        val path = answer.sources.firstOrNull()?.transcodingUrl ?: return null
+        return Transcode(server + path, answer.session.orEmpty())
+    }
+
+    suspend fun stopTranscode(session: String) {
+        call(url("Videos/ActiveEncodings", "deviceId" to device.id, "playSessionId" to session), delete = true)
+    }
+
+    /** Pobiera napisy do pliku. Wyjęcie ich z dużego filmu może serwerowi zająć dłuższą chwilę. */
+    suspend fun subtitleFile(itemId: String, mediaSourceId: String, stream: MediaStream, dir: File): File = withContext(Dispatchers.IO) {
+        val address = subtitleUrl(itemId, mediaSourceId, stream)
+        val request = Request.Builder().url(address).header("Authorization", authorization()).build()
+        http.newBuilder().readTimeout(3, TimeUnit.MINUTES).build().newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw HttpError(response.code)
+            dir.mkdirs()
+            File(dir, "napisy-${stream.index}.${address.substringAfterLast('.')}").apply { writeBytes(response.body!!.bytes()) }
+        }
+    }
+
     /** Napisy trzymane obok pliku trzeba dołączyć osobno. */
     fun subtitleUrl(itemId: String, mediaSourceId: String, stream: MediaStream): String {
         val ext = when (stream.codec?.lowercase()) {
@@ -329,13 +390,14 @@ class Jellyfin(
 
     enum class Report(val path: String) { START("Sessions/Playing"), PROGRESS("Sessions/Playing/Progress"), STOP("Sessions/Playing/Stopped") }
 
-    suspend fun report(kind: Report, itemId: String, mediaSourceId: String, positionTicks: Long, paused: Boolean) {
+    suspend fun report(kind: Report, itemId: String, mediaSourceId: String, positionTicks: Long, paused: Boolean, session: String? = null) {
         val body = buildJsonObject {
             put("ItemId", itemId)
             put("MediaSourceId", mediaSourceId)
             put("PositionTicks", positionTicks)
             put("IsPaused", paused)
-            put("PlayMethod", "DirectPlay")
+            put("PlayMethod", if (session == null) "DirectPlay" else "Transcode")
+            if (session != null) put("PlaySessionId", session)
             put("CanSeek", true)
         }
         call(url(kind.path), body)

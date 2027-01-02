@@ -157,4 +157,12 @@
     <string name="ask_withdraw_hint">Withdraw this request?</string>
     <string name="ask_refused">This cannot be requested. It may already have been added, or you have 10 requests still waiting.</string>
     <string name="ok">OK</string>
+    <string name="set_update">Update</string>
+    <string name="film_quality">Picture quality</string>
+    <string name="film_quality_auto">Automatic</string>
+    <string name="film_quality_original">Original</string>
+    <string name="film_quality_1080">Up to 1080p</string>
+    <string name="film_quality_720">Up to 720p</string>
+    <string name="preparing">The server is preparing a lighter version of the film…</string>
+    <string name="update_checking">Checking…</string>
 </resources>

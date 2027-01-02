@@ -61,6 +61,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -101,10 +104,18 @@ import pl.kinora.R
 import pl.kinora.data.Intro
 import pl.kinora.data.Item
 import pl.kinora.data.Jellyfin
+import pl.kinora.data.MediaSource
+import pl.kinora.data.MediaStream
+import pl.kinora.data.OldBravia
 import pl.kinora.data.Settings
+import pl.kinora.data.StutterMeter
 import pl.kinora.data.after
+import pl.kinora.data.firstAudio
+import pl.kinora.data.firstSubtitle
 import pl.kinora.data.TICKS_PER_SECOND
 import pl.kinora.data.formatTime
+import pl.kinora.data.lowerWidth
+import pl.kinora.data.startWidth
 import pl.kinora.ui.FocusButton
 import pl.kinora.ui.Load
 import pl.kinora.ui.NoScreensaver
@@ -120,7 +131,7 @@ fun PlayerScreen(api: Jellyfin, itemId: String, fromStart: Boolean, onExit: () -
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Load(itemId, { api.item(itemId) }, onExit) { item ->
             val source = item.mediaSources.firstOrNull()
-            if (source == null) Failure(onExit) else Playback(api, item, source.id, fromStart, onExit, onNext)
+            if (source == null) Failure(onExit) else Watch(api, item, source, fromStart, onExit, onNext)
         }
     }
 }
@@ -154,20 +165,77 @@ private fun ImmersiveLandscape() {
     }
 }
 
+/** Co i od którego miejsca odtwarzamy. [width] null: oryginalny plik. [fixed]: bez dalszego obniżania jakości. */
+private class Plan(val start: Double, val width: Int?, val audio: Int?, val fixed: Boolean = false)
+
+/** Zwykle oryginalny plik. Na starej Sony Bravia za duży albo klatkujący film przerabia serwer. */
 @Composable
-private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boolean, onExit: () -> Unit, onNext: (String) -> Unit) {
+private fun Watch(api: Jellyfin, item: Item, source: MediaSource, fromStart: Boolean, onExit: () -> Unit, onNext: (String) -> Unit) {
+    val context = LocalContext.current
+    val settings = remember { Settings(context) }
+    val appLanguage = LocalConfiguration.current.locales[0].language
+    val video = source.streams.firstOrNull { it.type == "Video" }
+    val preferred = remember { firstAudio(source.streams, settings.audio, appLanguage) }
+    var plan by remember {
+        val start = if (fromStart) 0.0 else (item.resumeTicks / TICKS_PER_SECOND).toDouble()
+        mutableStateOf(Plan(start, if (OldBravia.here) startWidth(settings.quality, settings.autoWidth, video) else null, preferred))
+    }
+    ImmersiveLandscape()
+    key(plan) {
+        val current = plan
+        var prepared by remember { mutableStateOf<Jellyfin.Transcode?>(null) }
+        // Serwer odmówił albo jego strumień nie działa: lepszy klatkujący oryginał niż nic.
+        fun original(at: Double) { plan = Plan(at, null, preferred, fixed = true) }
+        if (current.width != null && prepared == null) {
+            NoScreensaver()
+            LaunchedEffect(Unit) {
+                val answer = try {
+                    api.transcode(item.id, source.id, current.width, current.audio)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (answer == null) original(current.start) else prepared = answer
+            }
+            Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.preparing), Modifier.padding(16.dp), color = Color.White)
+            }
+        } else {
+            val lower = if (OldBravia.here && settings.quality.isEmpty() && !current.fixed) lowerWidth(current.width, video) else null
+            Playback(
+                api, item, source, current, prepared, onExit, onNext,
+                onStutter = lower?.let { width -> { at ->
+                    settings.autoWidth = width
+                    plan = Plan(at, width, current.audio)
+                } },
+                onAudio = { index, at -> plan = Plan(at, current.width, index, current.fixed) },
+                onBroken = { original(current.start) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun Playback(
+    api: Jellyfin, item: Item, source: MediaSource, plan: Plan, prepared: Jellyfin.Transcode?, onExit: () -> Unit, onNext: (String) -> Unit,
+    onStutter: ((Double) -> Unit)?, onAudio: (Int, Double) -> Unit, onBroken: () -> Unit,
+) {
+    val sourceId = source.id
     val context = LocalContext.current
     val settings = remember { Settings(context) }
     val scope = rememberCoroutineScope()
     val appLanguage = LocalConfiguration.current.locales[0].language
     val player = remember {
-        val external = item.mediaSources.first().streams
+        // Z przerobionym filmem napisy dochodzą osobno, niżej.
+        val external = if (prepared != null) emptyList() else source.streams
             .filter { it.type == "Subtitle" && it.isExternal }
             .map { api.subtitleUrl(item.id, sourceId, it) to (it.title ?: it.language ?: "sub") }
         runCatching {
             MpvPlayer(
-                context.applicationContext, api.streamUrl(item.id, sourceId), api.playerAuthorization(),
-                if (fromStart) 0.0 else (item.resumeTicks / TICKS_PER_SECOND).toDouble(), external,
+                context.applicationContext, prepared?.url ?: api.streamUrl(item.id, sourceId), api.playerAuthorization(),
+                plan.start, external,
                 settings.playerOptions(appLanguage),
             )
         }.getOrNull()
@@ -176,7 +244,6 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
         Failure(onExit)
         return
     }
-    ImmersiveLandscape()
 
     var failed by remember { mutableStateOf(false) }
     var controls by remember { mutableStateOf(true) }
@@ -200,7 +267,7 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
         if (!player.loaded) return
         val ticks = (player.position * TICKS_PER_SECOND).toLong()
         val paused = player.paused
-        reportScope.launch { runCatching { api.report(kind, item.id, sourceId, ticks, paused) } }
+        reportScope.launch { runCatching { api.report(kind, item.id, sourceId, ticks, paused, prepared?.session) } }
     }
 
     DisposableEffect(player) {
@@ -213,9 +280,10 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
                 if (next != null) onNext(next.id) else exit()
             }
         }
-        player.onError = { failed = true }
+        player.onError = { if (prepared != null && !player.loaded) onBroken() else failed = true }
         onDispose {
             report(Jellyfin.Report.STOP)
+            if (prepared != null) reportScope.launch { runCatching { api.stopTranscode(prepared.session) } }
             player.release()
         }
     }
@@ -233,6 +301,33 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
             report(Jellyfin.Report.PROGRESS)
         }
     }
+    if (onStutter != null) LaunchedEffect(player) {
+        val meter = StutterMeter()
+        var last = player.position
+        while (true) {
+            delay(1_000)
+            val now = player.position
+            val steady = player.loaded && !player.paused && !player.buffering && now - last in 0.3..2.5
+            last = now
+            if (meter.tick(player.drops, steady)) onStutter(now)
+        }
+    }
+    // Napisy z pliku, których nie ma w przerobionym filmie: pierwsze od razu, reszta z menu.
+    var waiting by remember { mutableStateOf(if (prepared == null) emptyList() else source.streams.filter { it.type == "Subtitle" && (it.isText || it.isExternal) }) }
+    fun attach(stream: MediaStream) {
+        waiting = waiting - stream
+        scope.launch {
+            try {
+                val file = api.subtitleFile(item.id, sourceId, stream, File(context.cacheDir, "subtitles"))
+                player.addSubtitle(file.path, stream.title ?: stream.language ?: "sub")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                waiting = waiting + stream
+            }
+        }
+    }
+    LaunchedEffect(player.loaded) { if (player.loaded) firstSubtitle(waiting, settings.subtitles)?.let { attach(it) } }
     LaunchedEffect(player) { snapshotFlow { player.paused }.drop(1).collect { report(Jellyfin.Report.PROGRESS) } }
     LaunchedEffect(controls, activity, player.paused, menu) {
         if (controls && !player.paused && menu == null) {
@@ -345,7 +440,17 @@ private fun Playback(api: Jellyfin, item: Item, sourceId: String, fromStart: Boo
                 onClose = { menu = null },
             )
         } else {
-            TrackMenu(player, type, onSearch = { menu = "search" }) { menu = null }
+            val sounds = source.streams.filter { it.type == "Audio" }
+            val own = prepared == null || type != "audio"
+            val extra = when {
+                prepared == null -> emptyList()
+                type == "sub" -> waiting.map { Choice(it.title ?: it.language ?: "sub", false) { attach(it) } }
+                else -> {
+                    val playing = sounds.firstOrNull { it.index == plan.audio } ?: sounds.firstOrNull { it.isDefault } ?: sounds.firstOrNull()
+                    sounds.map { Choice(it.title ?: it.language ?: "#${it.index}", it == playing) { if (it != playing) onAudio(it.index, player.position) } }
+                }
+            }
+            TrackMenu(player, type, own, extra, onSearch = { menu = "search" }) { menu = null }
         }
     }
 }
@@ -510,15 +615,18 @@ private fun Controls(
     }
 }
 
+/** Ścieżka z pliku na serwerze, której nie ma w przerobionym filmie. */
+private class Choice(val label: String, val selected: Boolean, val pick: () -> Unit)
+
 @Composable
-private fun TrackMenu(player: MpvPlayer, type: String, onSearch: () -> Unit, onClose: () -> Unit) {
+private fun TrackMenu(player: MpvPlayer, type: String, own: Boolean, extra: List<Choice>, onSearch: () -> Unit, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         modifier = Modifier.noKeyboard(),
         confirmButton = { FocusButton(stringResource(R.string.done), onClick = onClose) },
         title = { Text(stringResource(if (type == "audio") R.string.audio else R.string.subtitles)) },
         text = {
-            val tracks = player.tracks.filter { it.type == type }
+            val tracks = player.tracks.filter { own && it.type == type }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (type == "sub") item {
                     FocusButton(stringResource(R.string.off), primary = tracks.none { it.selected }) {
@@ -529,6 +637,12 @@ private fun TrackMenu(player: MpvPlayer, type: String, onSearch: () -> Unit, onC
                 items(tracks) { t ->
                     FocusButton(t.label, primary = t.selected) {
                         player.select(type, t.id)
+                        onClose()
+                    }
+                }
+                items(extra) { c ->
+                    FocusButton(c.label, primary = c.selected) {
+                        c.pick()
                         onClose()
                     }
                 }

@@ -157,4 +157,12 @@
     <string name="ask_withdraw_hint">Wycofać tę prośbę?</string>
     <string name="ask_refused">Nie można o to poprosić. Tytuł mógł już zostać dodany albo masz 10 próśb, które jeszcze czekają.</string>
     <string name="ok">Rozumiem</string>
+    <string name="set_update">Aktualizacja</string>
+    <string name="film_quality">Jakość obrazu</string>
+    <string name="film_quality_auto">Automatycznie</string>
+    <string name="film_quality_original">Oryginał</string>
+    <string name="film_quality_1080">Do 1080p</string>
+    <string name="film_quality_720">Do 720p</string>
+    <string name="preparing">Serwer przygotowuje lżejszą wersję filmu…</string>
+    <string name="update_checking">Sprawdzam…</string>
 </resources>
