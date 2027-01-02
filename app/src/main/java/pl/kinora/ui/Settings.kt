@@ -181,8 +181,11 @@ fun SettingsScreen(state: AppState, profile: Profile, onProfile: (Profile) -> Un
                 Icons.Outlined.Info, stringResource(R.string.set_about), stringResource(R.string.version, BuildConfig.VERSION_NAME),
                 open = open == "about", onClick = { flip("about") },
             ) {
-                FocusButton(stringResource(R.string.releases), primary = false) { checkUpdate() }
-                answer?.let { Text(stringResource(it), color = Muted, fontSize = 14.sp) }
+                // Stara Sony Bravia ma do tego osobną pozycję wyżej.
+                if (!OldBravia.here) {
+                    FocusButton(stringResource(R.string.releases), primary = false) { checkUpdate() }
+                    answer?.let { Text(stringResource(it), color = Muted, fontSize = 14.sp) }
+                }
                 Text("GPL-3.0 • mpv + FFmpeg", color = Muted, fontSize = 12.sp)
             }
         }

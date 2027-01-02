@@ -203,6 +203,11 @@ class KinoraServerTest {
         check(focusOn("playpause")) { "poza czołówką fokus jest na „Play”" }
         shot("82-po-czolowce")
 
+        // Przycisk wybrany pilotem mówi, do czego służy.
+        repeat(2) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
+        await("podpis przycisku") { seen(hasTestTag("hint")) }
+        shot("83-podpis-przycisku")
+
         // Z powrotem w czołówce: przycisk naciśnięty przy widocznym pasku oddaje fokus.
         app.onNode(hasTestTag("seek")).performSemanticsAction(SemanticsActions.RequestFocus)
         tick()
