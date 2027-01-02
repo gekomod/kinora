@@ -24,9 +24,15 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import pl.kinora.ui.AccentLight
 import pl.kinora.ui.RoundButton
@@ -73,6 +79,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -547,6 +554,27 @@ private fun SeekBar(player: MpvPlayer, onUse: () -> Unit) {
     }
 }
 
+/** Pod przyciskiem wybranym pilotem pokazuje, do czego służy. [side]: 0 podpis od lewej krawędzi przycisku, 0.5 na środku, 1 do prawej. */
+@Composable
+private fun Named(label: String, side: Float = 0.5f, button: @Composable (Modifier) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Box {
+        button(Modifier.onFocusChanged { focused = it.hasFocus })
+        if (focused) Text(
+            label,
+            Modifier.align(BiasAlignment(side * 2 - 1, 1f))
+                // Podpis nie zajmuje miejsca, więc nie rozsuwa przycisków.
+                .layout { text, _ ->
+                    val placed = text.measure(Constraints())
+                    layout(0, 0) { placed.place((-placed.width * side).toInt(), 4.dp.roundToPx()) }
+                }
+                // Czytnik ekranu zna już nazwę z ikony.
+                .clearAndSetSemantics { testTag = "hint" },
+            color = Color.White, fontSize = 13.sp, maxLines = 1,
+        )
+    }
+}
+
 @Composable
 private fun Controls(
     api: Jellyfin,
@@ -561,13 +589,15 @@ private fun Controls(
     val activity = LocalContext.current as Activity
     val audio = activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     var fill by remember { mutableStateOf(false) }
+    // Miejsce na podpisy pod dolnym rzędem; przy dotyku ich nie ma.
+    val hints = if (LocalInputModeManager.current.inputMode == InputMode.Keyboard) 20.dp else 0.dp
     Box(
         Modifier.fillMaxSize()
             .background(Brush.verticalGradient(0f to Color(0xCC000000), .3f to Color.Transparent, .65f to Color.Transparent, 1f to Color(0xEE000000)))
             .padding(24.dp, 16.dp),
     ) {
         Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onClick = onExit)
+            Named(stringResource(R.string.back), 0f) { RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), it, onClick = onExit) }
             Column(Modifier.padding(start = 14.dp)) {
                 val logo = api.logo(item)
                 if (logo != null) AsyncImage(logo, item.name, Modifier.height(56.dp).widthIn(max = 240.dp), alignment = Alignment.CenterStart)
@@ -583,32 +613,44 @@ private fun Controls(
             ) { player.togglePause(); onUse() }
             RoundButton(Icons.Rounded.Forward10, "+10 s", size = 56.dp) { player.seekBy(10); onUse() }
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = hints)) {
             SeekBar(player, onUse)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                RoundButton(Icons.Outlined.Lock, stringResource(R.string.lock), onClick = onLock)
-                RoundButton(Icons.Outlined.LightMode, stringResource(R.string.brightness)) {
-                    onUse()
-                    val window = activity.window
-                    window.attributes = window.attributes.apply {
-                        screenBrightness = when {
-                            screenBrightness < 0 -> 1f
-                            screenBrightness > 0.75f -> 0.25f
-                            else -> screenBrightness + 0.25f
+                Named(stringResource(R.string.lock), 0f) {
+                    RoundButton(Icons.Outlined.Lock, stringResource(R.string.lock), it, onClick = onLock)
+                }
+                Named(stringResource(R.string.brightness)) {
+                    RoundButton(Icons.Outlined.LightMode, stringResource(R.string.brightness), it) {
+                        onUse()
+                        val window = activity.window
+                        window.attributes = window.attributes.apply {
+                            screenBrightness = when {
+                                screenBrightness < 0 -> 1f
+                                screenBrightness > 0.75f -> 0.25f
+                                else -> screenBrightness + 0.25f
+                            }
                         }
                     }
                 }
-                RoundButton(Icons.Outlined.Tune, stringResource(R.string.audio)) { onMenu("audio") }
-                RoundButton(Icons.Outlined.Subtitles, stringResource(R.string.subtitles)) { onMenu("sub") }
-                RoundButton(Icons.Outlined.AspectRatio, stringResource(R.string.aspect)) {
-                    fill = !fill
-                    player.fill(fill)
-                    onUse()
+                Named(stringResource(R.string.audio)) {
+                    RoundButton(Icons.Outlined.Tune, stringResource(R.string.audio), it) { onMenu("audio") }
+                }
+                Named(stringResource(R.string.subtitles)) {
+                    RoundButton(Icons.Outlined.Subtitles, stringResource(R.string.subtitles), it) { onMenu("sub") }
+                }
+                Named(stringResource(R.string.aspect)) {
+                    RoundButton(Icons.Outlined.AspectRatio, stringResource(R.string.aspect), it) {
+                        fill = !fill
+                        player.fill(fill)
+                        onUse()
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                RoundButton(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.volume)) {
-                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
-                    onUse()
+                Named(stringResource(R.string.volume), 1f) {
+                    RoundButton(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.volume), it) {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+                        onUse()
+                    }
                 }
             }
         }
